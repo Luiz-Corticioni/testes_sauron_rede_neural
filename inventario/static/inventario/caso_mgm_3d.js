@@ -8,6 +8,7 @@
   const diasValor = id('dias-valor'), reducaoValor = id('reducao-valor');
   const painelDistribuicao = id('distribuicao'), resumoDistribuicao = id('distribuicao-resumo'), tabelaDistribuicao = id('distribuicao-tabela');
   const legendaContornos = id('contornos');
+  const statusRenderizador = id('renderizador');
   const matematica = window.SauronMGM3D;
   if (!tela || !bloco || !controle || !dias || !reducao || !metrica || !leitura || !volta || !diasValor || !reducaoValor || !matematica) return;
   const c = tela.getContext('2d');
@@ -25,11 +26,18 @@
   };
   const botoesCamera = [...document.querySelectorAll('[data-camera]')];
   let camera = cameras.isometrica, angulo = Number(controle.value);
+  let celulasAtuais = [];
   const maximo = Math.max(1, ...dados.p95.flat(), ...dados.valores.flat());
   const fator = (d, r) => matematica.fator(dados.fixo, d, r);
   const perda = (referencia, d, r) => referencia * fator(d, r);
   const excedencia = (d, r) => matematica.excedencia(dados.amostras_ordenadas, fator(d, r), dados.limiar);
   const central = () => metrica.value === 'p95' ? dados.p95_referencia : dados.media_referencia;
+  let renderizadorGL = null;
+  try {
+    if (window.SauronMGMGL) renderizadorGL = window.SauronMGMGL.criarRenderer(document, () => {
+      renderizadorGL = null; desenhar();
+    });
+  } catch (_) { renderizadorGL = null; }
 
   function projeta(d, r, valor) {
     const a = angulo * Math.PI / 180, x = d / 30 - .5, y = r / 100 - .5;
@@ -95,12 +103,26 @@
     for (let j = 0; j < dados.reducoes.length - 1; j++) {
       for (let i = 0; i < dados.dias.length - 1; i++) {
         const d1 = dados.dias[i], d2 = dados.dias[i + 1], r1 = dados.reducoes[j], r2 = dados.reducoes[j + 1];
-        const pontos = [[d1, r1], [d2, r1], [d2, r2], [d1, r2]].map(([d, r]) => projeta(d, r, perda(central(), d, r)));
+        const pontos = [[d1, r1], [d2, r1], [d2, r2], [d1, r2]].map(([d, r]) => ({
+          ...projeta(d, r, perda(central(), d, r)), dias: d, reducao: r,
+        }));
         const rgb = matematica.cor(excedencia((d1 + d2) / 2, (r1 + r2) / 2));
-        celulas.push({ pontos, cor: `rgb(${rgb.join(',')})`, profundidade: pontos.reduce((s, p) => s + p.profundidade, 0) / 4 });
+        celulas.push({ pontos, rgb, cor: `rgb(${rgb.join(',')})`, profundidade: pontos.reduce((s, p) => s + p.profundidade, 0) / 4 });
       }
     }
     celulas.sort((a, b) => a.profundidade - b.profundidade);
+    celulasAtuais = celulas;
+    if (renderizadorGL) {
+      try {
+        if (renderizadorGL.renderizar(celulas, central(), maximo, dados.fixo)) {
+          c.drawImage(renderizadorGL.canvas, 0, 0);
+          if (statusRenderizador) statusRenderizador.textContent = 'Superfície com aceleração WebGL; faixa e rótulos em canvas.';
+          return;
+        }
+      } catch (_) { /* A mesma malha é desenhada pelo fallback abaixo. */ }
+      renderizadorGL = null;
+    }
+    if (statusRenderizador) statusRenderizador.textContent = 'Superfície em canvas; aceleração WebGL indisponível.';
     for (const celula of celulas) poligono(celula.pontos, celula.cor, '#ffffff0c');
   }
   function desenharEixos() {
@@ -174,14 +196,35 @@
     dias.value = dados.selecionado.dias; reducao.value = dados.selecionado.reducao; metrica.value = 'media'; selecionarCamera('isometrica'); desenharDistribuicao();
   });
   botoesCamera.forEach(botao => botao.addEventListener('click', () => selecionarCamera(botao.dataset.camera)));
+  function selecionarNaTela(evento) {
+    const retangulo = tela.getBoundingClientRect();
+    if (!retangulo.width || !retangulo.height) return;
+    const ponto = { x: (evento.clientX - retangulo.left) * tela.width / retangulo.width,
+      y: (evento.clientY - retangulo.top) * tela.height / retangulo.height };
+    const selecionado = matematica.selecionarPonto(ponto, celulasAtuais);
+    if (!selecionado) return;
+    dias.value = Math.max(0, Math.min(30, selecionado.dias));
+    reducao.value = Math.max(0, Math.min(100, selecionado.reducao));
+    desenhar(); desenharDistribuicao();
+  }
   let arrasto = null;
-  tela.addEventListener('pointerdown', evento => { arrasto = { x: evento.clientX, angulo }; tela.setPointerCapture(evento.pointerId); });
+  tela.addEventListener('pointerdown', evento => {
+    if (evento.button !== 0 || !evento.isPrimary) return;
+    arrasto = { id: evento.pointerId, x: evento.clientX, y: evento.clientY, angulo, moveu: false };
+    tela.setPointerCapture(evento.pointerId);
+  });
   tela.addEventListener('pointermove', evento => {
-    if (!arrasto) return;
+    if (!arrasto || arrasto.id !== evento.pointerId) return;
+    if (Math.hypot(evento.clientX - arrasto.x, evento.clientY - arrasto.y) < 6 && !arrasto.moveu) return;
+    arrasto.moveu = true;
     angulo = Math.max(-75, Math.min(75, arrasto.angulo + (evento.clientX - arrasto.x) * .35));
     controle.value = angulo; desenhar();
   });
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(nome => tela.addEventListener(nome, () => { arrasto = null; }));
+  tela.addEventListener('pointerup', evento => {
+    if (arrasto && arrasto.id === evento.pointerId && !arrasto.moveu) selecionarNaTela(evento);
+    arrasto = null;
+  });
+  ['pointercancel', 'lostpointercapture'].forEach(nome => tela.addEventListener(nome, () => { arrasto = null; }));
   desenhar();
   desenharDistribuicao();
 })();
