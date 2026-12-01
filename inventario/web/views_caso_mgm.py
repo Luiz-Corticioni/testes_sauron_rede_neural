@@ -9,6 +9,7 @@ from django.views.decorators.http import require_http_methods
 
 from inventario.infraestrutura.limite_simulacoes import LimiteSimulacoes, vaga_simulacao
 from inventario.matematica.montecarlo import pert
+from inventario.matematica.superficie_mgm import preparar_faixa_visual
 
 
 class PremissasMGM(forms.Form):
@@ -73,6 +74,7 @@ def simular_mgm(dados, n=10000):
                   "fixo": fixo,
                   "selecionado": {"dias": dados["duracao"], "reducao": dados["reducao"],
                                   "media": float(depois.mean()), "p95": float(np.percentile(depois, 95))}}
+    superficie.update(preparar_faixa_visual(amostra_referencia, dados["limiar"]))
     tabela_superficie = [{"dias": d, "sem": media_cenario(d, 0), "metade": media_cenario(d, 50),
                           "integral": media_cenario(d, 100)} for d in (0, 5, 10, 20, 30)]
     quantidade_cauda = max(1, math.ceil(n * .05))

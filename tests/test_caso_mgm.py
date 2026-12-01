@@ -1,9 +1,12 @@
 from django.contrib.auth import get_user_model
 from django.test import Client, SimpleTestCase
 from django.urls import reverse
+from unittest.mock import patch
+import numpy as np
 
 from inventario.infraestrutura.exportacao import colecoes_json
 from inventario.web.views_caso_mgm import PremissasMGM, simular_mgm
+from inventario.matematica.superficie_mgm import preparar_faixa_visual
 from .base import BancoTeste
 
 
@@ -12,6 +15,29 @@ PREMISSAS = {"minimo": 60, "moda": 100, "maximo": 140, "duracao": 10, "percentua
 
 
 class ModeloCasoMGM(SimpleTestCase):
+    def test_resumo_visual_reaproveita_amostras_e_preserva_empates(self):
+        amostras = np.array([0., 10., 10., 30., 100.])
+        visual = preparar_faixa_visual(amostras, 10)
+        self.assertEqual(visual["amostras_ordenadas"], [0., 10., 10., 30., 100.])
+        self.assertEqual(visual["limiar"], 10)
+        self.assertAlmostEqual(visual["p5_referencia"], np.percentile(amostras, 5))
+        self.assertAlmostEqual(visual["p95_referencia"], np.percentile(amostras, 95))
+        for invalida in ([], [float("nan")], [[1., 2.]]):
+            with self.subTest(amostras=invalida), self.assertRaises(ValueError):
+                preparar_faixa_visual(invalida, 10)
+
+    def test_faixa_vem_do_mesmo_sorteio_e_tem_resultado_consistente(self):
+        from inventario.matematica.montecarlo import pert
+        with patch("inventario.web.views_caso_mgm.pert", wraps=pert) as sorteio:
+            resultado = simular_mgm({**PREMISSAS, "chance": 30})
+        self.assertEqual(sorteio.call_count, 1)
+        visual = resultado.superficie
+        amostras = np.asarray(visual["amostras_ordenadas"])
+        self.assertEqual(len(amostras), resultado.n)
+        self.assertAlmostEqual(visual["p5_referencia"], np.percentile(amostras, 5))
+        self.assertAlmostEqual(visual["p95_referencia"] * .75, visual["selecionado"]["p95"])
+        self.assertAlmostEqual(float((amostras * .75 > PREMISSAS["limiar"]).mean() * 100), resultado.depois_limiar)
+
     def test_comparacao_reprodutivel_e_histograma_completo(self):
         resultado = simular_mgm(PREMISSAS)
         repeticao = simular_mgm(PREMISSAS)
