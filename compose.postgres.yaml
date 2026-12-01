@@ -4,7 +4,9 @@ x-base: &base
   env_file: .env
   environment:
     SAURON_DEBUG: "0"
-    DATABASE_URL: ${DATABASE_URL:?Defina DATABASE_URL com TLS em produção}
+    DATABASE_URL: ${DATABASE_URL:?Defina DATABASE_URL da aplicação}
+    DATABASE_ADMIN_URL: ""
+    POSTGRES_PASSWORD: ""
     SAURON_DATA_DIR: /app/dados
   volumes: ["sauron_arquivos:/app/dados"]
   init: true
@@ -35,6 +37,13 @@ services:
   preparar:
     <<: *base
     restart: "no"
+    environment:
+      SAURON_DEBUG: "0"
+      SAURON_DATA_DIR: /app/dados
+      DATABASE_URL: ${DATABASE_ADMIN_URL:?Defina DATABASE_ADMIN_URL de preparação}
+      SAURON_POSTGRES_APP_URL: ${DATABASE_URL:?Defina DATABASE_URL da aplicação}
+      DATABASE_ADMIN_URL: ""
+      POSTGRES_PASSWORD: ""
     command: ["preparar"]
     depends_on:
       postgres:

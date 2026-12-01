@@ -5,6 +5,9 @@ case "$papel" in
   preparar)
     mkdir -p /app/dados
     python manage.py preparar_servidor --sem-estaticos
+    if [ -n "${SAURON_POSTGRES_APP_URL:-}" ]; then
+      python manage.py configurar_postgres_aplicacao
+    fi
     if [ "${SAURON_SEED:-0}" = "1" ]; then python manage.py seed_demo; fi
     ;;
   agendador)

@@ -14,12 +14,14 @@ o comando não sobrescreve um arquivo existente. Acrescente ou edite nele:
 
 ```dotenv
 POSTGRES_PASSWORD=SUBSTITUA_POR_SENHA_FORTE
-DATABASE_URL=postgresql://sauron:SUBSTITUA_POR_SENHA_FORTE@postgres:5432/sauron?sslmode=disable
+DATABASE_ADMIN_URL=postgresql://sauron:SUBSTITUA_POR_SENHA_FORTE@postgres:5432/sauron?sslmode=disable
+DATABASE_URL=postgresql://sauron_app:OUTRA_SENHA_FORTE@postgres:5432/sauron?sslmode=disable
 SAURON_POSTGRES_PORT=2229
 SAURON_CSRF_TRUSTED_ORIGINS=http://127.0.0.1:2229,http://localhost:2229
 ```
 
-As senhas devem ser idênticas. Caracteres especiais na senha dentro da URL devem
+`POSTGRES_PASSWORD` deve corresponder à senha da URL administrativa; use uma
+senha diferente para `sauron_app`. Caracteres especiais na senha dentro da URL devem
 ser codificados em percent-encoding. Não publique o `.env`, a URL ou a saída de
 `docker compose config`, pois contêm credenciais. O exemplo sem TLS serve somente
 para teste em host e rede Docker privados e confiáveis; para produção configure
@@ -38,8 +40,9 @@ A aplicação fica em `http://127.0.0.1:2229/`; preserve eventuais origens exist
 ao acrescentar as novas e ajuste `SAURON_ALLOWED_HOSTS` e
 `SAURON_CSRF_TRUSTED_ORIGINS` para o endereço usado. O PostgreSQL não
 publica porta no host. O projeto Compose separado cria volumes próprios para o
-banco e os arquivos; não copia o volume anterior. A URL de conexão é utilizada
-por preparação, aplicação e agendador. Para usuários novos, use os comandos de
+banco e os arquivos; não copia o volume anterior. Preparação usa a URL
+administrativa; web e agendador usam `DATABASE_URL` e não recebem as variáveis
+administrativas conhecidas do Compose. Para usuários novos, use os comandos de
 cadastro e MFA do guia Docker. Preserve as chaves originais de auditoria e backup
 ao ensaiar uma futura migração de dados: chaves novas não validam dados antigos.
 
@@ -71,7 +74,11 @@ comparar o resultado com uma carga. Contagens iguais não comprovam igualdade de
 conteúdo nem a integridade da auditoria. O comando retorna erro se a origem não
 existir, não contiver as migrações Django ou falhar nas verificações estruturais.
 
-No Compose de laboratório, o usuário `sauron` inicial também é superusuário do
-PostgreSQL. Antes de produção, separe a identidade administrativa da identidade
-da aplicação, aplique privilégios mínimos e ensaie as migrações e os gatilhos
-de auditoria sob essas permissões. A configuração atual não faz essa separação.
+O usuário inicial `sauron` continua superusuário e deve ser reservado à
+preparação. A conta `sauron_app` recebe permissões operacionais e não pode
+atualizar, apagar ou truncar a auditoria. A preparação aplica os grants depois
+de cada migração. A configuração recusa uma role existente com privilégios de
+administração, associações ou objetos próprios; trate manualmente roles externas
+conflitantes. O arquivo `.env` continua contendo segredos administrativos e deve
+ficar restrito ao operador. Migração de dados, restauração e TLS real ainda
+exigem ensaio; permissões mínimas devem ser reavaliadas conforme as funções usadas.
