@@ -66,6 +66,7 @@ durante a carga, verificando rollback dos registros e metadados. Dez testes de
 migração e concorrência passaram em PostgreSQL; seis testes dirigidos em SQLite
 passaram, com o teste exclusivo de PostgreSQL ignorado.
 
-Ainda faltam restauração diretamente para PostgreSQL, validação de âncoras
+Há também um [ensaio de restauração em PostgreSQL](ENSAIO_RESTAURACAO_POSTGRESQL.md)
+que usa SQLite temporário. Ainda faltam restauração operacional, validação de âncoras
 externas, arquivos e segredos, ensaios de volume e duração e homologação da
 troca e retorno no servidor real. O ensaio não garante operação em produção.

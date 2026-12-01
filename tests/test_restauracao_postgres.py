@@ -1,0 +1,94 @@
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from unittest import skipUnless
+from unittest.mock import patch
+
+from cryptography.fernet import Fernet
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.contrib.sessions.models import Session
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.db import connection
+from django.test import SimpleTestCase, override_settings
+from django_otp.plugins.otp_totp.models import TOTPDevice
+
+from inventario.models import Ativo, CredencialAPI, RegistroAuditoria
+from .base_transacional import BancoTransacionalTeste
+
+
+class GuardaRestauracao(SimpleTestCase):
+    def test_recusa_destino_antes_de_abrir_backup(self):
+        with patch("inventario.management.commands.ensaiar_restauracao_postgres.restaurar_backup") as restaurar:
+            with self.assertRaises(CommandError):
+                call_command("ensaiar_restauracao_postgres", arquivo=Path("inexistente"), destino_descartavel=False)
+            restaurar.assert_not_called()
+
+
+@skipUnless(connection.vendor == "postgresql", "Exige banco PostgreSQL de teste descartável.")
+class RestauracaoPostgres(BancoTransacionalTeste):
+    def test_restaura_backup_cifrado_e_recusa_erros_sem_sobrescrever(self):
+        with TemporaryDirectory(prefix="sauron-backup-origem-") as pasta:
+            raiz = Path(pasta)
+            chave = Fernet.generate_key().decode()
+            ambiente = dict(os.environ, SAURON_DEBUG="1", DATABASE_URL="", SAURON_DB_PATH=str(raiz / "origem.sqlite3"),
+                            SAURON_DATA_DIR=str(raiz / "dados"), SAURON_BACKUP_KEY=chave,
+                            SAURON_AUDIT_HMAC_KEY=settings.SAURON_AUDIT_HMAC_KEY, SAURON_ROTINAS_SEM_REDE="1")
+            ambiente.pop("SAURON_BACKUP_DESTINO_ADICIONAL", None)
+            manage = Path(settings.BASE_DIR) / "manage.py"
+
+            def executar(*argumentos):
+                resultado = subprocess.run([sys.executable, str(manage), *argumentos], env=ambiente,
+                                           capture_output=True, text=True)
+                self.assertEqual(resultado.returncode, 0, resultado.stderr[-3000:])
+
+            executar("migrate", "--noinput", "--verbosity", "0")
+            executar("seed_demo", "--empresa")
+            executar("shell", "-c", "\n".join([
+                "from django.contrib.auth import get_user_model",
+                "from django.contrib.auth.models import Group",
+                "from django_otp.plugins.otp_totp.models import TOTPDevice",
+                "from inventario.aplicacao.credenciais_api import criar",
+                "from django.contrib.sessions.models import Session",
+                "from django.utils import timezone",
+                "from datetime import timedelta",
+                "u = get_user_model().objects.create_superuser('backup-teste', 'teste@example.org', 'senha-ficticia')",
+                "u.groups.add(Group.objects.first())",
+                "TOTPDevice.objects.create(user=u, name='totp-teste', confirmed=True)",
+                "criar(u, ['ativos'], 1)",
+                "Session.objects.create(session_key='sessao-teste', session_data='teste', expire_date=timezone.now()+timedelta(days=1))",
+            ]))
+            executar("backup")
+            backups = list((raiz / "dados" / "backups").glob("*.fernet"))
+            self.assertEqual(len(backups), 1)
+            invalido = raiz / "invalido.fernet"
+            invalido.write_bytes(b"backup corrompido")
+            from inventario.infraestrutura.auditoria import verificar_cadeia
+
+            connection.ensure_connection()
+            with patch.dict(connection.settings_dict, {"NAME": "sauron_migracao_teste_isolado"}), \
+                    patch.object(type(self), "databases", self.databases | {"ensaio_origem_sqlite"}):
+                with override_settings(SAURON_BACKUP_KEY=Fernet.generate_key().decode()):
+                    with self.assertRaises(CommandError):
+                        call_command("ensaiar_restauracao_postgres", arquivo=backups[0], destino_descartavel=True)
+                with override_settings(SAURON_BACKUP_KEY=chave, SAURON_AUDIT_HMAC_KEY="chave-de-auditoria-incorreta"):
+                    with self.assertRaises(CommandError):
+                        call_command("ensaiar_restauracao_postgres", arquivo=backups[0], destino_descartavel=True)
+                with override_settings(SAURON_BACKUP_KEY=chave):
+                    with self.assertRaises(CommandError):
+                        call_command("ensaiar_restauracao_postgres", arquivo=invalido, destino_descartavel=True)
+                    self.assertEqual(Ativo.objects.count(), 0)
+                    call_command("ensaiar_restauracao_postgres", arquivo=backups[0], destino_descartavel=True)
+                    self.assertEqual(Ativo.objects.count(), 30)
+                    self.assertTrue(get_user_model().objects.get(username="backup-teste").groups.exists())
+                    self.assertEqual(TOTPDevice.objects.filter(name="totp-teste").count(), 1)
+                    self.assertEqual(CredencialAPI.objects.count(), 0)
+                    self.assertEqual(Session.objects.count(), 0)
+                    self.assertTrue(verificar_cadeia(verificar_ancora=False)["integra"])
+                    anterior = RegistroAuditoria.objects.count()
+                    with self.assertRaises(CommandError):
+                        call_command("ensaiar_restauracao_postgres", arquivo=backups[0], destino_descartavel=True)
+                    self.assertEqual(RegistroAuditoria.objects.count(), anterior)

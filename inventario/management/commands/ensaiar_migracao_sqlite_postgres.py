@@ -24,6 +24,12 @@ ALIAS = "ensaio_origem_sqlite"
 EXCLUIDOS = {"sessions.session"}
 
 
+def validar_destino_descartavel(confirmado):
+    nome = str(connection.settings_dict["NAME"])
+    if connection.vendor != "postgresql" or not nome.startswith("sauron_migracao_") or not confirmado:
+        raise CommandError("Exige PostgreSQL descartável com nome sauron_migracao_* e --destino-descartavel.")
+
+
 def modelos_transferidos():
     return [m for m in apps.get_models(include_auto_created=True) if m._meta.managed and not m._meta.proxy
             and m._meta.label_lower not in EXCLUIDOS]
@@ -63,9 +69,7 @@ class Command(BaseCommand):
 
     @no_translations
     def handle(self, *args, **options):
-        nome = str(connection.settings_dict["NAME"])
-        if connection.vendor != "postgresql" or not nome.startswith("sauron_migracao_") or not options["destino_descartavel"]:
-            raise CommandError("Exige PostgreSQL descartável com nome sauron_migracao_* e --destino-descartavel.")
+        validar_destino_descartavel(options["destino_descartavel"])
         try:
             origem = options["origem"].resolve(strict=True)
             if not origem.is_file():
