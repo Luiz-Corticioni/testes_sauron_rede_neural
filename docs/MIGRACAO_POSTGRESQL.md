@@ -63,6 +63,9 @@ PostgreSQL real deve ser registrada para cada ambiente antes de uso operacional.
 
 ## Conferência da origem SQLite
 
+Os resultados dos ensaios funcionais com dados migrados e restaurados estão em
+[VALIDACAO_FUNCIONAL_MIGRACAO_POSTGRESQL.md](VALIDACAO_FUNCIONAL_MIGRACAO_POSTGRESQL.md).
+
 O comando abaixo abre o arquivo existente em modo somente leitura e apresenta
 contagens por tabela, última migração de inventário, `quick_check` e número de
 violações de chaves estrangeiras. Ele não exporta registros nem credenciais:

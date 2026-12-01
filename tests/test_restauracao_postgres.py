@@ -13,7 +13,8 @@ from django.contrib.sessions.models import Session
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import connection
-from django.test import SimpleTestCase, override_settings
+from django.test import Client, SimpleTestCase, override_settings
+from django_otp.oath import totp
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from inventario.models import Ativo, CredencialAPI, RegistroAuditoria
@@ -87,6 +88,31 @@ class RestauracaoPostgres(BancoTransacionalTeste):
                     self.assertEqual(TOTPDevice.objects.filter(name="totp-teste").count(), 1)
                     self.assertEqual(CredencialAPI.objects.count(), 0)
                     self.assertEqual(Session.objects.count(), 0)
+                    self.assertTrue(verificar_cadeia(verificar_ancora=False)["integra"])
+                    dados_app = raiz / "dados-restaurado"
+                    dados_app.mkdir()
+                    with override_settings(ALLOWED_HOSTS=["testserver"], DATA_DIR=dados_app, SAURON_EXIGIR_ANCORA=False,
+                                           CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}},
+                                           STORAGES={"default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+                                                     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}}):
+                        cliente = Client(enforce_csrf_checks=True)
+                        self.assertEqual(cliente.get("/entrar/").status_code, 200)
+                        resposta = cliente.post("/entrar/", {
+                            "username": "backup-teste", "password": "senha-ficticia",
+                            "csrfmiddlewaretoken": cliente.cookies["csrftoken"].value,
+                        })
+                        self.assertEqual(resposta.status_code, 302)
+                        self.assertEqual(cliente.get("/ativos/").url, "/mfa/")
+                        dispositivo = TOTPDevice.objects.get(user__username="backup-teste", name="totp-teste")
+                        token = str(totp(dispositivo.bin_key, step=dispositivo.step, t0=dispositivo.t0,
+                                         digits=dispositivo.digits, drift=dispositivo.drift)).zfill(dispositivo.digits)
+                        resposta = cliente.post("/mfa/", {
+                            "acao": "totp", "dispositivo": dispositivo.pk, "password": "senha-ficticia",
+                            "token": token, "csrfmiddlewaretoken": cliente.cookies["csrftoken"].value,
+                        })
+                        self.assertEqual(resposta.status_code, 302)
+                        self.assertEqual(cliente.get("/ativos/").status_code, 200)
+                        self.assertEqual(cliente.get("/montecarlo/").status_code, 200)
                     self.assertTrue(verificar_cadeia(verificar_ancora=False)["integra"])
                     anterior = RegistroAuditoria.objects.count()
                     with self.assertRaises(CommandError):
