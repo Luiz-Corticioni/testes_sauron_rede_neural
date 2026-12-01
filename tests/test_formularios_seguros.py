@@ -53,3 +53,18 @@ class FormulariosSeguros(BancoTeste):
             resposta = self.client.post("/vulnerabilidades/nova/", dados)
         self.assertContains(resposta, "dados duplicados")
         self.assertNotContains(resposta, "DETALHE INTERNO DE SQL")
+
+    def test_componentes_na_incidencia_sao_identificados_e_limitados_ao_ativo_fixo(self):
+        from inventario.models import Software
+        local = Software.objects.create(ativo=self.a, nome="Apache HTTP Server", versao="2.4.50", fornecedor="Apache")
+        outro = Software.objects.create(ativo=self.b, nome="PostgreSQL", versao="13.2", fornecedor="PostgreSQL")
+        form = IncidenciaForm(ativo_fixo=self.a, usuario=self.usuario)
+        self.assertEqual(list(form.fields["software"].queryset), [local])
+        self.assertIn("Apache HTTP Server 2.4.50", form.fields["software"].label_from_instance(local))
+        edicao = IncidenciaForm(instance=self.i, usuario=self.usuario)
+        self.assertEqual(list(edicao.fields["software"].queryset), [local])
+        dados = {"vulnerabilidade": self.w.pk, "status": "SUGERIDA", "detectada_em": timezone.localdate().isoformat(),
+                 "software": outro.pk}
+        invalido = IncidenciaForm(dados, ativo_fixo=self.a, usuario=self.usuario)
+        self.assertFalse(invalido.is_valid())
+        self.assertIn("software", invalido.errors)

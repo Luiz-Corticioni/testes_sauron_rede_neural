@@ -134,6 +134,14 @@ class IncidenciaForm(forms.ModelForm):
             )
         if not self.instance._state.adding:
             self.fields["ativo"].disabled = self.fields["vulnerabilidade"].disabled = True
+        componentes = self.fields["software"]
+        componentes.queryset = componentes.queryset.select_related("ativo")
+        if ativo_fixo is not None or not self.instance._state.adding:
+            componentes.queryset = componentes.queryset.filter(ativo_id=self.instance.ativo_id)
+        componentes.label_from_instance = lambda software: (
+            f"{software.nome} {software.versao} · {software.ativo.hostname} ({software.ativo_id})"
+        )
+        componentes.help_text = "Selecione um componente do ativo escolhido, se houver."
         if usuario and not usuario.has_perm("inventario.add_incidencia"):
             for nome in ("detectada_em", "versao_afetada", "observacoes", "software"):
                 self.fields[nome].disabled = True

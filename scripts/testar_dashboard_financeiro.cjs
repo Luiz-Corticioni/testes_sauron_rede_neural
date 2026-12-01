@@ -23,7 +23,8 @@ laboratorio.elements = {incidencias:no("incidencias")};
 contexto.dados = {custo_hora:"1000", recuperacao:"2000", horas_min:"4", horas_moda:"8", horas_max:"24"};
 let temporizador, resposta, contador = 0;
 const ambiente = {
-  document: {addEventListener: (evento, fn) => { if (evento === "DOMContentLoaded") fn(); }, getElementById:no,
+  CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
+  document: {dispatchEvent: evento => { ambiente.ultimoEvento = evento; }, addEventListener: (evento, fn) => { if (evento === "DOMContentLoaded") fn(); }, getElementById:no,
     createElement: () => no(`criado-${contador++}`), createElementNS: () => no(`criado-${contador++}`),
     createDocumentFragment: () => no(`criado-${contador++}`)},
   FormData: class { constructor(form) { this.form = form; } get(chave) { return this.form.dados[chave]; } },
@@ -56,10 +57,13 @@ assert.equal(no("mc-contexto-aplicar").disabled, true);
   resposta = {horizonte_dias:30, disponivel:true, antes:resumo, depois:resumo, ganho_media:1000,
     excedencia:[{perda:0, probabilidade:.2, probabilidade_depois:.1}],
     histograma:[{minimo:0,maximo:10000,atual:80,depois:90},{minimo:10000,maximo:20000,atual:20,depois:10}],
-    modo_demonstracao:true, contribuicoes:[], entradas:[],
+    modo_demonstracao:true, contribuicoes:[], entradas:[], superficie_visual:{teste:true},
     hipotese_epss:"hipótese", escopo:"escopo", n:100, seed:42, quantidade_ativos:1, quantidade_incidencias:1,
     qualidade_dados:{score:null, aviso:"Não mede risco.", componentes:[{nome:"EPSS",percentual:100,origem:"teste"}]}};
   await temporizador();
+  assert.equal(ambiente.ultimoEvento.type, "sauron:superficie");
+  assert.equal(ambiente.ultimoEvento.detail.teste, true);
+  assert.equal(no("mc-3d-conteudo").hidden, false);
   assert.match(no("mc-kpi-media").textContent, /12\.000/);
   assert.match(no("mc-kpi-p95").textContent, /20\.000/);
   assert.match(no("mc-kpi-perda").textContent, /20%/);
@@ -76,5 +80,6 @@ assert.equal(no("mc-contexto-aplicar").disabled, true);
   await temporizador();
   assert.equal(no("mc-kpi-media").textContent, "—");
   assert.match(no("mc-status").textContent, /EPSS ausente/);
+  assert.equal(no("mc-3d-conteudo").hidden, true);
   console.log("OK: cálculo, aplicação explícita, limites, resumo, inventário vazio e EPSS ausente.");
 })().catch(erro => { console.error(erro); process.exitCode = 1; });
