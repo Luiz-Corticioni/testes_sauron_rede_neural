@@ -16,6 +16,9 @@ laboratório ou demonstração e seus resultados não comprovam eventos reais.
 
 | Necessidade | Documento |
 |---|---|
+| Preparar apresentação de 30 minutos e responder perguntas técnicas | [Roteiro de apresentação](ROTEIRO_APRESENTACAO.md) |
+| Repetir o ensaio de backup em PostgreSQL descartável | [Restauração PostgreSQL](ENSAIO_RESTAURACAO_POSTGRESQL.md) |
+| Conferir evidências e limites da validação mais recente | [Validação da entrega](VALIDACAO_ENTREGA_2026-12-01.md) |
 | Abrir no Windows, preparar banco, atualizar e iniciar o agendador | [Instalação Windows](INSTALACAO_WINDOWS.md) |
 | Instalar e atualizar em Fedora/RHEL | [Instalação Linux](INSTALACAO_LINUX.md) |
 | Aprender o fluxo de telas e cada grupo de recursos | [Manual de uso](GUIA_DE_USO.md) |
