@@ -49,9 +49,9 @@ ao ensaiar uma futura migração de dados: chaves novas não validam dados antig
 Antes de reconfigurar uma instalação real, identifique o banco SQLite e os
 volumes, interrompa escritas em uma janela controlada, faça backup cifrado e
 ensaie sua restauração. A cópia lógica atual omite sessões e algumas credenciais
-e contadores operacionais; a restauração existente cria somente SQLite. É preciso
-implementar e testar uma carga para PostgreSQL que preserve identidades, relações,
-sequências e cadeia de auditoria, além de conferir contagens e fluxos de login,
+e contadores operacionais; a restauração existente cria somente SQLite. Existe um
+[ensaio de carga restrito a banco descartável](ENSAIO_TRANSFERENCIA_SQLITE_POSTGRESQL.md),
+mas ainda é preciso homologar uma carga operacional, incluindo fluxos de login,
 MFA, cenários e arquivos. Somente após testes de integridade, rollback e backup
 de PostgreSQL deve ocorrer a mudança definitiva. Não apague o SQLite ou volumes
 antigos durante o ensaio.
