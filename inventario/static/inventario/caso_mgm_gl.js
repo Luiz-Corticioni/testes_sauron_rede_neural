@@ -34,15 +34,15 @@
     const campos = ['posicao', 'cor', 'luz'].map(nome => gl.getAttribLocation(programa, nome));
     if (campos.some(campo => campo < 0)) { gl.deleteBuffer(buffer); gl.deleteProgram(programa); return null; }
     canvas.addEventListener('webglcontextlost', () => { perdido = true; if (aoPerderContexto) aoPerderContexto(); });
-    function renderizar(celulas, referencia, maximo, fixo) {
+    function renderizar(celulas, referencia, maximo, fixo, diasBase = 10) {
       if (perdido || gl.isContextLost()) return false;
       try {
         const vertices = [];
         for (const celula of celulas) {
           for (const indice of [0, 1, 2, 0, 2, 3]) {
             const p = celula.pontos[indice], y = p.reducao / 100, x = p.dias / 30;
-            const dzdx = referencia / maximo * 3 * (1 - fixo) * (1 - y);
-            const dzdy = -referencia / maximo * (fixo + 3 * (1 - fixo) * x);
+            const dzdx = referencia / maximo * (30 / diasBase) * (1 - fixo) * (1 - y);
+            const dzdy = -referencia / maximo * (fixo + (30 / diasBase) * (1 - fixo) * x);
             const normal = Math.hypot(dzdx, dzdy, 1);
             const luz = Math.max(0, (-.3 * dzdx + .4 * dzdy + .866) / normal);
             vertices.push(p.x / 450 - 1, 1 - p.y / 270, -p.profundidade * .5,

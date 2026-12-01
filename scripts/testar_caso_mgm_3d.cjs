@@ -2,6 +2,8 @@ const assert = require('node:assert/strict');
 const { fator, excedencia, cor, histograma, quantil, pontoNoTriangulo, selecionarPonto } = require('../inventario/static/inventario/caso_mgm_math.js');
 
 assert.equal(fator(.2, 10, 25), .75);
+assert.equal(fator(0, 30, 0, 30), 1);
+assert.equal(fator(0, 15, 50, 30), .25);
 assert.equal(fator(.2, 0, 0), .2);
 assert.equal(fator(.2, 30, 100), 0);
 const amostras = [0, 10, 10, 30, 100];

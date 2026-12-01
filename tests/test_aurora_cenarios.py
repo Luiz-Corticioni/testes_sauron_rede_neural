@@ -75,6 +75,11 @@ class CenariosAurora(TestCase):
                     self.assertTrue(i.evidencia.startswith("SIMULAÇÃO"))
                     self.assertNotEqual(i.solicitada_por_id, i.aprovada_por_id)
                     self.assertFalse(i.solicitada_por.has_usable_password())
+                incidencia = Incidencia.objects.filter(status__in=("ABERTA", "TRATAMENTO")).first()
+                visual = calcular_montecarlo({"n": 100, "modo_demonstracao": True,
+                                               "incidencias_corrigidas": [incidencia.pk]})
+                self.assertAlmostEqual(visual["superficie_visual"]["media_referencia"] * 1_000_000,
+                                       visual["depois"]["media"])
                 risco = calcular_risco_banco()
                 resultados[cenario] = sum(risco["risco_efetivo"])
                 transaction.set_rollback(True)
@@ -105,5 +110,12 @@ class CenariosAurora(TestCase):
         resultado = calcular_montecarlo({"n": 100})
         self.assertTrue(resultado["disponivel"])
         self.assertEqual(resultado["quantidade_incidencias"], 32)
+        self.assertAlmostEqual(resultado["superficie_visual"]["media_referencia"] * 1_000_000,
+                               resultado["depois"]["media"])
+        incidencia = Incidencia.objects.filter(status="ABERTA").first()
+        corrigido = calcular_montecarlo({"n": 100, "incidencias_corrigidas": [incidencia.pk]})
+        self.assertEqual(resultado["antes"], corrigido["antes"])
+        self.assertAlmostEqual(corrigido["superficie_visual"]["p95_referencia"] * 1_000_000,
+                               corrigido["depois"]["P95"])
         self.assertEqual(self.client.post("/demonstracao/empresa/", {"cenario": "conturbado"}).status_code, 302)
         self.assertEqual(Ativo.objects.count(), 50)

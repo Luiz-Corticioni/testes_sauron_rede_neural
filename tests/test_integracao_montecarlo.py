@@ -43,6 +43,11 @@ class IntegracaoMonteCarlo(BancoTeste):
         self.assertEqual(r.json()["antes"], corrigido["antes"])
         cve = self.post({**self.parametros, "cves_corrigidas": [self.v.cve_id]}).json()
         self.assertEqual(corrigido["depois"], cve["depois"])
+        self.assertAlmostEqual(corrigido["superficie_visual"]["media_referencia"] * 1_000_000,
+                               corrigido["depois"]["media"])
+        self.assertAlmostEqual(corrigido["superficie_visual"]["p95_referencia"] * 1_000_000,
+                               corrigido["depois"]["P95"])
+        self.assertEqual(corrigido["superficie_visual"]["moeda"], "R$")
 
     def test_painel_executivo_e_calculadora_exigem_acesso_e_respondem(self):
         resposta = self.client.get(reverse("montecarlo"))

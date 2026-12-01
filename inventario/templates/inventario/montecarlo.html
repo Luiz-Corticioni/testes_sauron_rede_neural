@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Sauron — Cenários de custo em 30 dias{% endblock %}
 {% block eyebrow %}Perda financeira{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% static 'inventario/montecarlo.css' %}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'inventario/montecarlo.css' %}"><link rel="stylesheet" href="{% static 'inventario/caso_mgm.css' %}">{% endblock %}
 {% block content %}
 <div id="mc-painel">
 <nav class="mc-abas" aria-label="Páginas do Monte Carlo"><a class="mc-aba-ativa" aria-current="page" href="{% url 'montecarlo' %}">Simulador do inventário</a><a href="{% url 'caso_mgm' %}">Estudo real · MGM Resorts</a></nav>
@@ -96,6 +96,26 @@
   </form>
   </details>
 </section>
+<section class="panel caso-espaco" aria-labelledby="mc-3d-titulo">
+  <span class="caso-kicker">LABORATÓRIO VISUAL / INVENTÁRIO</span><h2 id="mc-3d-titulo">Explore o cenário em 3D</h2>
+  <p>O ponto de referência usa as mesmas perdas simuladas após as correções selecionadas acima. A duração e a redução abaixo exploram hipóteses adicionais sem alterar cadastros ou gerar novos sorteios.</p>
+  <p>Para visualizar a duração, supõe-se apenas nesta superfície que a perda varia proporcionalmente de zero a 30 dias, com probabilidade mantida fixa. Isso não recalcula EPSS nem demonstra que perdas reais sejam proporcionais ao tempo. A redução é aplicada ao impacto restante e não equivale a corrigir uma CVE específica.</p>
+  <p id="mc-3d-status" role="status">Aguardando simulação.</p>
+  <div id="mc-3d-conteudo" hidden>
+    <div class="caso-espaco-grade"><div><div class="caso-cena-moldura"><canvas id="caso-3d" width="900" height="540" role="img" aria-label="Superfície de perda com faixa P5 a P95; use os controles para explorar.">Consulte os valores abaixo.</canvas><div class="caso-cena-selo">PERDA SIMULADA · R$ MILHÕES</div></div>
+    <div class="caso-cena-rodape"><span><i></i> ponto explorado</span><span>Clique para explorar; arraste para girar.</span></div>
+    <div class="caso-legenda-superficie"><span id="caso-3d-limiar">Cor: frequência acima do P95 de referência</span><span class="caso-escala" aria-hidden="true"></span><span>0% · 100%</span><span>Contorno claro: P95 · tracejado: P5</span></div>
+    <p id="caso-3d-contornos" class="caso-nota"></p><p id="caso-3d-renderizador" class="caso-nota" role="status"></p><p class="caso-nota">A faixa P5–P95 descreve as perdas simuladas, não um intervalo de confiança. A cor mostra a fração das amostras acima do P95 de referência; não é uma probabilidade observada. Custos do controle não são incluídos.</p></div>
+    <div class="caso-cena-painel"><span class="caso-kicker">LEITURA DA CENA</span><p><strong>Horizontal</strong><br>Duração hipotética.</p><p><strong>Profundidade</strong><br>Redução adicional do impacto.</p><p><strong>Altura</strong><br>Perda média ou P95.</p>
+    <label for="caso-3d-metrica">Medida na altura</label><select id="caso-3d-metrica"><option value="media">Perda média</option><option value="p95">P95</option></select>
+    <label for="caso-3d-dias">Duração explorada <output id="caso-3d-dias-valor">30 dias</output></label><input id="caso-3d-dias" type="range" min="0" max="30" step="any" value="30">
+    <label for="caso-3d-reducao">Redução adicional <output id="caso-3d-reducao-valor">0%</output></label><input id="caso-3d-reducao" type="range" min="0" max="100" step="any" value="0">
+    <p id="caso-3d-leitura" class="caso-cena-leitura" aria-live="polite"></p><button class="button secondary" type="button" id="caso-3d-restaurar">Voltar ao cenário calculado</button>
+    <div class="caso-camera" role="group" aria-label="Predefinições de câmera"><span>Perspectiva</span><button class="button secondary" type="button" data-camera="isometrica" aria-pressed="true">Isométrica</button><button class="button secondary" type="button" data-camera="topo" aria-pressed="false">Topo</button><button class="button secondary" type="button" data-camera="perfil" aria-pressed="false">Perfil</button></div>
+    <label for="caso-3d-rotacao">Girar a visualização</label><input id="caso-3d-rotacao" type="range" min="-75" max="75" value="-25"></div></div>
+    <div class="caso-distribuicao-2d"><h3>Distribuição das perdas</h3><p>Mesmas amostras, transformadas pelas hipóteses de duração e redução.</p><canvas id="caso-3d-distribuicao" width="900" height="310" role="img" aria-label="Distribuições de perda por duração."></canvas><p id="caso-3d-distribuicao-resumo" class="caso-nota" aria-live="polite"></p><details><summary>Ver percentis por duração</summary><ul id="caso-3d-distribuicao-tabela"></ul></details></div>
+  </div>
+</section>
 <section class="panel" aria-labelledby="mc-tabelas-titulo">
   <span class="kicker">05 · TODOS OS VALORES DOS GRÁFICOS</span><h2 id="mc-tabelas-titulo">Leitura acessível dos resultados</h2>
   <details><summary>Frequência simulada de ultrapassagem</summary><div class="mc-tabela"><table><caption>Excedência simulada em 30 dias nos pontos desenhados</caption><thead><tr><th scope="col">Perder mais que</th><th scope="col">Cenário atual</th><th scope="col">Após correções</th></tr></thead><tbody id="mc-excedencia-tabela"></tbody></table></div></details>
@@ -104,4 +124,4 @@
 <noscript><p class="panel">Ative o JavaScript para calcular os cenários financeiros. O menu do terminal oferece o mesmo cálculo.</p></noscript>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{% static 'inventario/montecarlo.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'inventario/caso_mgm_math.js' %}" defer></script><script src="{% static 'inventario/caso_mgm_gl.js' %}" defer></script><script src="{% static 'inventario/caso_mgm_3d.js' %}" defer></script><script src="{% static 'inventario/montecarlo.js' %}" defer></script>{% endblock %}

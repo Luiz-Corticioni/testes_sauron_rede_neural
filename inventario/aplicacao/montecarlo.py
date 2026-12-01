@@ -55,7 +55,7 @@ def calcular_montecarlo(dados=None):
         versao = versao_dados("puro")
         assinatura = hashlib.sha256(json.dumps(parametros, sort_keys=True, allow_nan=False).encode()).hexdigest()
         hoje = timezone.now().date()
-        chave = f"montecarlo:30d-v1:histograma2:{namespace_risco()}:{versao}:{hoje}:{assinatura}"
+        chave = f"montecarlo:30d-v1:histograma3-visual:{namespace_risco()}:{versao}:{hoje}:{assinatura}"
         def construir():
             incidencias = list(incidencias_elegiveis())
             if parametros["modo_demonstracao"]:
@@ -103,7 +103,7 @@ def calcular_montecarlo(dados=None):
                                    if parametros["modo_demonstracao"] else None)
                 resultado = simular(entradas, **{k: parametros[k] for k in ("custos", "n", "seed", "teto")},
                     corrigidas=parametros["cves_corrigidas"] + parametros["incidencias_corrigidas"],
-                    probabilidades=probabilidades)
+                    probabilidades=probabilidades, incluir_visual=True)
             if parametros["modo_demonstracao"]:
                 for entrada in resultado["entradas"]:
                     entrada["origem_epss"] = "hipótese fictícia; EPSS não usado"

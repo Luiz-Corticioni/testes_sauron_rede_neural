@@ -79,6 +79,8 @@ document.addEventListener("DOMContentLoaded", () => {
     return {svg, x, y};
   };
   const limpar = () => {
+    porId("mc-3d-conteudo").hidden = true;
+    porId("mc-3d-status").textContent = "Aguardando resultado atualizado; a visualização anterior não representa os parâmetros atuais.";
     for (const id of ["mc-distribuicao", "mc-excedencia", "mc-comparacao", "mc-contribuicoes", "mc-excedencia-tabela", "mc-fontes", "mc-histograma-tabela", "mc-ranking"]) porId(id).replaceChildren();
     for (const id of ["mc-ganho", "mc-hipotese", "mc-escopo", "mc-qualidade"]) porId(id).textContent = "";
     for (const id of ["mc-kpi-media", "mc-kpi-p95", "mc-kpi-perda", "mc-kpi-reducao", "mc-percentil50", "mc-percentil90", "mc-percentil95"]) porId(id).textContent = "—";
@@ -97,6 +99,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (r.horizonte_dias !== 30) throw new Error("Resultado incompatível com o horizonte de 30 dias. Atualize a página.");
     mostrarQualidade(r.qualidade_dados);
     if (!r.disponivel) {
+      porId("mc-3d-conteudo").hidden = true;
+      porId("mc-3d-status").textContent = "Visualização indisponível: dados insuficientes.";
       for (const id of ["mc-kpi-media", "mc-kpi-p95", "mc-kpi-perda", "mc-kpi-reducao", "mc-percentil50", "mc-percentil90", "mc-percentil95"]) porId(id).textContent = "—";
       for (const id of ["mc-distribuicao", "mc-excedencia", "mc-comparacao", "mc-contribuicoes", "mc-excedencia-tabela", "mc-fontes", "mc-histograma-tabela", "mc-ranking"]) porId(id).replaceChildren();
       porId("mc-ganho").textContent = "";
@@ -115,6 +119,9 @@ document.addEventListener("DOMContentLoaded", () => {
       status.dataset.erro = "1";
       return;
     }
+    porId("mc-3d-conteudo").hidden = false;
+    document.dispatchEvent(new CustomEvent("sauron:superficie", {detail:r.superficie_visual}));
+    porId("mc-3d-status").textContent = "Superfície atualizada com as amostras após as correções selecionadas.";
     const a = r.antes, d = r.depois;
     porId("mc-kpi-media").textContent = moeda(a.media);
     porId("mc-kpi-p95").textContent = moeda(a.P95);

@@ -79,3 +79,18 @@ class NucleoMonteCarlo(SimpleTestCase):
         self.assertAlmostEqual(sum(c["media_atribuida"] for c in base["contribuicoes"]), base["antes"]["media"])
         probabilidades = [p["probabilidade"] for p in base["excedencia"]]
         self.assertEqual(probabilidades, sorted(probabilidades, reverse=True))
+
+    def test_superficie_usa_amostras_apos_correcao_sem_alterar_resultado(self):
+        entradas = [self.entrada(epss=.4), self.entrada(ativo="B", cve="outra", epss=.7)]
+        sem_visual = self.rodar(entradas, corrigidas=["CVE-1"])
+        com_visual = self.rodar(entradas, corrigidas=["CVE-1"], incluir_visual=True)
+        visual = com_visual.pop("superficie_visual")
+        self.assertEqual(com_visual, sem_visual)
+        self.assertEqual(len(visual["amostras_ordenadas"]), 2000)
+        self.assertAlmostEqual(visual["media_referencia"] * 1_000_000, sem_visual["depois"]["media"])
+        self.assertAlmostEqual(visual["p95_referencia"] * 1_000_000, sem_visual["depois"]["P95"])
+        self.assertAlmostEqual(visual["valores"][0][-1] * 1_000_000, sem_visual["depois"]["media"])
+        self.assertEqual(visual["valores"][-1][-1], 0)
+        self.assertEqual(visual["dias_base"], 30)
+        zerado = self.rodar(entradas, corrigidas=["CVE-1", "outra"], incluir_visual=True)
+        self.assertEqual(zerado["superficie_visual"]["p95_referencia"], 0)

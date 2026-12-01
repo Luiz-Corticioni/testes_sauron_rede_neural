@@ -219,3 +219,20 @@ class CenarioOperacional(TestCase):
         self.assertTrue(r['disponivel'])
         self.assertTrue(all(e['epss'] is None for e in r['entradas']))
         self.assertEqual(sum(item['atual'] for item in r['histograma']), 100)
+
+    def test_auroras_anteriores_alimentam_visualizacao_apos_correcao(self):
+        from django.db import transaction
+        from inventario.aplicacao.montecarlo import calcular_montecarlo
+        from django.core.cache import cache
+        for opcao in ("empresa", "empresa_realista"):
+            with self.subTest(opcao=opcao), transaction.atomic():
+                cache.clear()
+                call_command("seed_demo", stdout=StringIO(), **{opcao: True})
+                incidencia = Incidencia.objects.filter(status__in=("ABERTA", "TRATAMENTO", "MITIGADA", "ACEITA")).first()
+                self.assertIsNotNone(incidencia)
+                resultado = calcular_montecarlo({"n": 100, "modo_demonstracao": True,
+                                                "incidencias_corrigidas": [incidencia.pk]})
+                self.assertTrue(resultado["disponivel"])
+                self.assertAlmostEqual(resultado["superficie_visual"]["media_referencia"] * 1_000_000,
+                                       resultado["depois"]["media"])
+                transaction.set_rollback(True)

@@ -10,12 +10,11 @@
   const legendaContornos = id('contornos');
   const statusRenderizador = id('renderizador');
   const matematica = window.SauronMGM3D;
-  if (!tela || !bloco || !controle || !dias || !reducao || !metrica || !leitura || !volta || !diasValor || !reducaoValor || !matematica) return;
+  if (!tela || !controle || !dias || !reducao || !metrica || !leitura || !volta || !diasValor || !reducaoValor || !matematica) return;
   const c = tela.getContext('2d');
   if (!c) return;
   let dados;
-  try { dados = JSON.parse(bloco.textContent); } catch (_) { return; }
-  if (!dados.valores || !dados.p95 || !dados.amostras_ordenadas || !dados.selecionado) return;
+  try { dados = bloco ? JSON.parse(bloco.textContent) : null; } catch (_) { dados = null; }
 
   const formatos = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
   const moeda = valor => formatos.format(valor);
@@ -27,8 +26,8 @@
   const botoesCamera = [...document.querySelectorAll('[data-camera]')];
   let camera = cameras.isometrica, angulo = Number(controle.value);
   let celulasAtuais = [];
-  const maximo = Math.max(1, ...dados.p95.flat(), ...dados.valores.flat());
-  const fator = (d, r) => matematica.fator(dados.fixo, d, r);
+  let maximo = 1;
+  const fator = (d, r) => matematica.fator(dados.fixo, d, r, dados.dias_base || 10);
   const perda = (referencia, d, r) => referencia * fator(d, r);
   const excedencia = (d, r) => matematica.excedencia(dados.amostras_ordenadas, fator(d, r), dados.limiar);
   const central = () => metrica.value === 'p95' ? dados.p95_referencia : dados.media_referencia;
@@ -114,7 +113,7 @@
     celulasAtuais = celulas;
     if (renderizadorGL) {
       try {
-        if (renderizadorGL.renderizar(celulas, central(), maximo, dados.fixo)) {
+        if (renderizadorGL.renderizar(celulas, central(), maximo, dados.fixo, dados.dias_base || 10)) {
           c.drawImage(renderizadorGL.canvas, 0, 0);
           if (statusRenderizador) statusRenderizador.textContent = 'Superfície com aceleração WebGL; faixa e rótulos em canvas.';
           return;
@@ -133,14 +132,14 @@
     rotulo('REDUÇÃO · 100%', ry.x - 80, ry.y + 28);
     rotulo(metrica.value === 'p95' ? 'PERDA · P95' : 'PERDA MÉDIA', altura.x - 42, altura.y - 18);
     c.font = '16px system-ui, sans-serif'; c.fillStyle = '#d8c8bf';
-    rotulo(`US$ ${moeda(maximo)} mi`, altura.x - 42, altura.y + 1);
+    rotulo(`${dados.moeda || 'US$'} ${moeda(maximo)} mi`, altura.x - 42, altura.y + 1);
   }
   function desenharMarcador(d, r) {
     const ponto = projeta(d, r, perda(central(), d, r)), base = projeta(d, r, 0);
     linha(base, ponto, '#fff4dfe0', 1.7, true);
     c.beginPath(); c.arc(ponto.x, ponto.y, 10, 0, 2 * Math.PI); c.fillStyle = '#fff2d966'; c.fill();
     c.beginPath(); c.arc(ponto.x, ponto.y, 5, 0, 2 * Math.PI); c.fillStyle = '#fff5df'; c.fill();
-    const textos = [`MÉDIA · US$ ${moeda(perda(dados.media_referencia, d, r))} mi`, `P95 · US$ ${moeda(perda(dados.p95_referencia, d, r))} mi`];
+    const textos = [`MÉDIA · ${dados.moeda || 'US$'} ${moeda(perda(dados.media_referencia, d, r))} mi`, `P95 · ${dados.moeda || 'US$'} ${moeda(perda(dados.p95_referencia, d, r))} mi`];
     c.font = 'bold 16px system-ui, sans-serif';
     const largura = Math.max(...textos.map(texto => c.measureText(texto).width)) + 24;
     c.fillStyle = '#16141deF'; c.fillRect(888 - largura, 40, largura, 53);
@@ -166,19 +165,19 @@
       grafico.lineTo(850, base); grafico.strokeStyle = cores[linhaIndice]; grafico.lineWidth = 2; grafico.stroke();
     });
     grafico.fillStyle = '#dfd2c9'; grafico.fillText('US$ 0 mi', 100, 303);
-    grafico.textAlign = 'right'; grafico.fillText(`US$ ${moeda(extremo)} mi`, 850, 303); grafico.textAlign = 'left';
+    grafico.textAlign = 'right'; grafico.fillText(`${dados.moeda || 'US$'} ${moeda(extremo)} mi`, 850, 303); grafico.textAlign = 'left';
     resumoDistribuicao.textContent = `Redução explorada: ${moeda(r)}%. As alturas representam contagens por faixa, na mesma escala para todas as durações.`;
     tabelaDistribuicao.replaceChildren(...duracoes.map(d => {
       const escala = fator(d, r), item = document.createElement('li');
-      item.textContent = `${d} dias: P5 US$ ${moeda(matematica.quantil(amostras, .05) * escala)} mi; mediana US$ ${moeda(matematica.quantil(amostras, .5) * escala)} mi; P95 US$ ${moeda(matematica.quantil(amostras, .95) * escala)} mi.`;
+      item.textContent = `${d} dias: P5 ${dados.moeda || 'US$'} ${moeda(matematica.quantil(amostras, .05) * escala)} mi; mediana ${dados.moeda || 'US$'} ${moeda(matematica.quantil(amostras, .5) * escala)} mi; P95 ${dados.moeda || 'US$'} ${moeda(matematica.quantil(amostras, .95) * escala)} mi.`;
       return item;
     }));
   }
   function desenhar() {
     const d = Number(dias.value), r = Number(reducao.value);
     diasValor.textContent = `${moeda(d)} dias`; reducaoValor.textContent = `${moeda(r)}%`;
-    leitura.textContent = `Ponto explorado: média US$ ${moeda(perda(dados.media_referencia, d, r))} mi; P5 US$ ${moeda(perda(dados.p5_referencia, d, r))} mi; P95 US$ ${moeda(perda(dados.p95_referencia, d, r))} mi; ${moeda(excedencia(d, r) * 100)}% acima de US$ ${moeda(dados.limiar)} mi. Sem incluir o custo do controle.`;
-    if (legendaContornos) legendaContornos.textContent = `Contornos projetados no piso: US$ ${moeda(maximo * .25)}, ${moeda(maximo * .5)} e ${moeda(maximo * .75)} mi, quando atingidos pela superfície selecionada.`;
+    leitura.textContent = `Ponto explorado: média ${dados.moeda || 'US$'} ${moeda(perda(dados.media_referencia, d, r))} mi; P5 ${dados.moeda || 'US$'} ${moeda(perda(dados.p5_referencia, d, r))} mi; P95 ${dados.moeda || 'US$'} ${moeda(perda(dados.p95_referencia, d, r))} mi; ${moeda(excedencia(d, r) * 100)}% acima de ${dados.moeda || 'US$'} ${moeda(dados.limiar)} mi. Sem incluir o custo do controle.`;
+    if (legendaContornos) legendaContornos.textContent = `Contornos projetados no piso: ${dados.moeda || 'US$'} ${moeda(maximo * .25)}, ${moeda(maximo * .5)} e ${moeda(maximo * .75)} mi, quando atingidos pela superfície selecionada.`;
     c.clearRect(0, 0, tela.width, tela.height);
     const fundo = c.createLinearGradient(0, 0, 900, 540);
     fundo.addColorStop(0, '#1d1b25'); fundo.addColorStop(1, '#10131b'); c.fillStyle = fundo; c.fillRect(0, 0, 900, 540);
@@ -225,6 +224,18 @@
     arrasto = null;
   });
   ['pointercancel', 'lostpointercapture'].forEach(nome => tela.addEventListener(nome, () => { arrasto = null; }));
-  desenhar();
-  desenharDistribuicao();
+  function atualizar(novos) {
+    if (!novos || !novos.valores || !novos.p95 || !novos.amostras_ordenadas || !novos.selecionado) return;
+    dados = novos;
+    maximo = Math.max(1, ...dados.p95.flat(), ...dados.valores.flat());
+    dias.value = dados.selecionado.dias;
+    reducao.value = dados.selecionado.reducao;
+    metrica.value = 'media';
+    const legenda = document.getElementById('caso-3d-limiar');
+    if (legenda) legenda.textContent = `Cor: cenários acima de ${dados.moeda || 'US$'} ${moeda(dados.limiar)} mi`;
+    desenhar();
+    desenharDistribuicao();
+  }
+  document.addEventListener('sauron:superficie', evento => atualizar(evento.detail));
+  if (dados) atualizar(dados);
 })();

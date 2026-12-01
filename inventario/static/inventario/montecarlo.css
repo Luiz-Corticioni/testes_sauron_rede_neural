@@ -50,3 +50,5 @@
 #mc-painel>.mc-abas{grid-area:abas}
 #mc-painel{grid-template-areas:"abas abas" "links links" "intro intro" "dados dados" "resumo resumo" "hist controles" "exced controles" "ranking ranking" "correcao correcao" "tabelas tabelas"}
 @media(max-width:1250px){#mc-painel{grid-template-areas:"abas" "links" "intro" "dados" "resumo" "hist" "exced" "controles" "ranking" "correcao" "tabelas"}}
+
+#mc-painel>section.caso-espaco{grid-column:1/-1}

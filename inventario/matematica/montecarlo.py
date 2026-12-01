@@ -79,7 +79,7 @@ def resumo(x):
 
 
 def simular(vulns, custos=None, n=20_000, seed=42, teto=None, corrigidas=None,
-            probabilidades=None, uniformes=None, limite_excedencia=None):
+            probabilidades=None, uniformes=None, limite_excedencia=None, incluir_visual=False):
     """Um evento por vínculo/30 dias; maior perda por ativo e soma entre ativos.
     Amostras comuns mantêm a comparação reprodutível. Ganhos marginais não somam.
     """
@@ -179,6 +179,20 @@ def simular(vulns, custos=None, n=20_000, seed=42, teto=None, corrigidas=None,
                         "probabilidade_depois": float((depois > x).mean())} for x in limites],
         "contribuicoes": contribuicao, "entradas": metadados,
         "aviso": "Estimativa, não previsão. Cenário hipotético de 30 dias; custos e fatores não calibrados. Não estima a chance de comprometimento de um ativo e não implementa FAIR completo."}
+    if incluir_visual:
+        from inventario.matematica.superficie_mgm import preparar_faixa_visual
+        amostras = depois / 1_000_000
+        media = float(amostras.mean())
+        p95 = float(np.percentile(amostras, 95))
+        dias = list(range(0, 31, 2))
+        reducoes = list(range(0, 101, 10))
+        superficie = {"dias": dias, "reducoes": reducoes, "fixo": 0, "dias_base": 30,
+                      "moeda": "R$", "media_referencia": media, "p95_referencia": p95,
+                      "selecionado": {"dias": 30, "reducao": 0},
+                      "valores": [[media * d / 30 * (1-r/100) for d in dias] for r in reducoes],
+                      "p95": [[p95 * d / 30 * (1-r/100) for d in dias] for r in reducoes]}
+        superficie.update(preparar_faixa_visual(amostras, p95))
+        resultado["superficie_visual"] = superficie
     if limite_excedencia is not None:
         resultado["probabilidade_acima_limite"] = float((total > limite_excedencia).mean())
     return resultado

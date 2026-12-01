@@ -1,8 +1,8 @@
 /* Cálculos visuais puros sobre as amostras já produzidas pelo servidor. */
 ((raiz) => {
   'use strict';
-  function fator(fixo, dias, reducao) {
-    return (fixo + (1 - fixo) * dias / 10) * (1 - reducao / 100);
+  function fator(fixo, dias, reducao, diasBase = 10) {
+    return (fixo + (1 - fixo) * dias / diasBase) * (1 - reducao / 100);
   }
   function excedencia(ordenadas, escala, limiar) {
     if (!ordenadas.length) return 0;
