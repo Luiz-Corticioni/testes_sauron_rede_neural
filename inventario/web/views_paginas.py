@@ -40,6 +40,11 @@ def dashboard(request: HttpRequest):
     from inventario.aplicacao.demo_realista import FONTE as FONTE_REALISTA
     contexto['empresa_ficticia'] = Vulnerabilidade.objects.filter(fonte__in=[FONTE, FONTE_REALISTA]).exists()
     contexto['demo_realista'] = Vulnerabilidade.objects.filter(fonte=FONTE_REALISTA).exists()
+    exemplo = Ativo.objects.filter(nome__startswith='DEMO · ').values_list('atributos', flat=True).first() or {}
+    contexto['cenario_aurora'] = exemplo.get('cenario_aurora')
+    if contexto['cenario_aurora']:
+        from inventario.aplicacao.aurora_cenarios import catalogo
+        contexto['aurora_epss_data'] = catalogo()['epss_data']
     from inventario.aplicacao.mudancas_risco import PERMISSOES as PERMISSOES_MUDANCAS, mudancas
     if request.user.has_perms(PERMISSOES_MUDANCAS) and not contexto['recorte']['ativo'] and contexto['perfil'] == 'puro':
         contexto['mudancas_risco'] = mudancas()
@@ -112,9 +117,10 @@ def carregar_empresa_ficticia(request):
         raise PermissionDenied
     saida = StringIO()
     cenario = request.POST.get('cenario', 'ficticio')
-    if cenario not in ('ficticio', 'realista'):
+    if cenario not in ('ficticio', 'realista', 'conturbado', 'controlado'):
         return HttpResponseBadRequest('Cenário desconhecido.')
-    call_command('seed_demo', empresa=cenario == 'ficticio', empresa_realista=cenario == 'realista', stdout=saida)
+    call_command('seed_demo', empresa=cenario == 'ficticio', empresa_realista=cenario == 'realista',
+                 cenario_aurora=cenario if cenario in ('conturbado', 'controlado') else None, stdout=saida)
     if 'Seed ignorado' in saida.getvalue():
         messages.warning(request, 'A empresa fictícia só pode ser carregada em um inventário vazio. Use uma base de demonstração separada.')
     else:

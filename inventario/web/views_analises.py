@@ -144,5 +144,6 @@ def montecarlo(request):
         grupo = grupos.setdefault(codigo, {"cve": codigo, "incidencias": [], "ativos": 0})
         grupo["incidencias"].append(i.id)
         grupo["ativos"] += 1
+    aurora_evidencias = Ativo.objects.filter(atributos__cenario_aurora__in=['conturbado', 'controlado']).exists()
     return render(request, "inventario/montecarlo.html", {"cves": sorted(grupos.values(), key=lambda g: g["cve"]),
-        "demonstracao_disponivel": demonstracao_disponivel})
+        "demonstracao_disponivel": demonstracao_disponivel, "aurora_evidencias": aurora_evidencias})

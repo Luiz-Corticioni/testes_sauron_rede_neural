@@ -15,7 +15,7 @@
   <span class="kicker">SAURON / LABORATÓRIO DE RISCO FINANCEIRO</span>
   <h1 id="mc-titulo">Explore o impacto.<br><em>Compare as decisões.</em></h1>
   <p class="mc-subtitulo">Simulações de perda em 30 dias para entender a distribuição dos cenários e o efeito hipotético de correções.</p>
-  {% if demonstracao_disponivel %}<label class="mc-demo-toggle"><input type="checkbox" id="mc-modo-demo" checked> <span><strong>Modo demonstração Aurora</strong><br>Usa hipótese fictícia de 10% por vínculo, ajustada pela exposição. Não utiliza EPSS e não representa risco real.</span></label>{% endif %}
+  {% if demonstracao_disponivel %}<label class="mc-demo-toggle"><input type="checkbox" id="mc-modo-demo" {% if not aurora_evidencias %}checked{% endif %}> <span><strong>Modo demonstração Aurora</strong><br>Usa hipótese fictícia de 10% por vínculo, ajustada pela exposição. Não utiliza EPSS e não representa risco real. Desmarcado, utiliza EPSS recente quando disponível.</span></label>{% endif %}
   <p id="mc-frase" class="mc-frase">Calculando os cenários do seu inventário…</p>
   <p id="mc-status" role="status" aria-live="polite">Preparando a simulação.</p>
   <details class="mc-contexto-evidencia"><summary>Qualidade dos dados e premissas</summary><p id="mc-qualidade">Qualidade das evidências: aguardando simulação.</p><p>Os custos e fatores são hipóteses. EPSS descreve exploração da CVE no mundo real; não é uma probabilidade local de perda.</p></details>

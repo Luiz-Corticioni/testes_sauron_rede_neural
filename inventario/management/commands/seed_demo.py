@@ -24,6 +24,8 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--empresa", action="store_true", help="Amplia o cenário para a empresa fictícia Aurora.")
         parser.add_argument("--empresa-realista", action="store_true", help="Empresa fictícia com produtos e avisos públicos reais.")
+        parser.add_argument("--cenario-aurora", choices=("conturbado", "controlado"),
+                            help="Cria uma das duas Auroras de 50 ativos em inventário vazio.")
         parser.add_argument(
             "--operacional",
             action="store_true",
@@ -34,11 +36,19 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         from inventario.infraestrutura.auditoria import travar_escrita
         travar_escrita()
+        cenario = options.get('cenario_aurora')
+        if cenario and (options['empresa'] or options['empresa_realista'] or options['operacional']):
+            raise ValueError("Escolha apenas um cenário de demonstração.")
         configurar_grupos()
         # Um banco parcialmente preenchido pertence ao usuário e não recebe o demo.
         modelos = (Sala, Ativo, Vulnerabilidade, Incidencia, Dependencia)
         if any(modelo.objects.exists() for modelo in modelos):
             self.stdout.write("Seed ignorado: o banco já contém dados do inventário.")
+            return
+        if cenario:
+            from inventario.aplicacao.aurora_cenarios import criar_cenario
+            criar_cenario(cenario)
+            self.stdout.write(f'Aurora {cenario}: 50 ativos fictícios, 32 CVEs reais e fotografias EPSS/KEV datadas.')
             return
         if options['empresa'] or options['empresa_realista']:
             from inventario.aplicacao.demo_realista import criar_empresa
