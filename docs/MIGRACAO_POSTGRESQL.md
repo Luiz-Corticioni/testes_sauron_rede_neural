@@ -65,6 +65,8 @@ PostgreSQL real deve ser registrada para cada ambiente antes de uso operacional.
 
 Os resultados dos ensaios funcionais com dados migrados e restaurados estão em
 [VALIDACAO_FUNCIONAL_MIGRACAO_POSTGRESQL.md](VALIDACAO_FUNCIONAL_MIGRACAO_POSTGRESQL.md).
+O [plano de troca e retorno](PLANO_TROCA_ROLLBACK_POSTGRESQL.md) reúne os
+pré-requisitos pendentes para o servidor e os resultados finais de laboratório.
 
 O comando abaixo abre o arquivo existente em modo somente leitura e apresenta
 contagens por tabela, última migração de inventário, `quick_check` e número de
