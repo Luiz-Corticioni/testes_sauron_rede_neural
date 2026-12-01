@@ -1,5 +1,10 @@
 # 007 — Banco configurável e backups cifrados
 
+Atualização: o driver PostgreSQL agora faz parte de `requirements.txt` e o
+Compose específico constrói a imagem do projeto. Veja
+[MIGRACAO_POSTGRESQL.md](../MIGRACAO_POSTGRESQL.md) para o estado atual; o texto
+abaixo registra a decisão e limitações anteriores.
+
 DATABASE_URL aceita SQLite/PostgreSQL; SQLite continua padrão. PRAGMAs e INSERT OR
 IGNORE ficam isolados por vendor; PostgreSQL usa trava transacional advisory.
 O pacote não acrescenta psycopg à lista de dependências autorizadas: a alternativa
