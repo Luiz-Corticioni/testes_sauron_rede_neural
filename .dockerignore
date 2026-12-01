@@ -38,3 +38,11 @@ dados/backups/
 *.db
 *.log
 **/ancoras-auditoria.jsonl
+
+# Certificados e chaves não devem integrar a imagem.
+/tls/
+/certificados/
+*.key
+*.pem
+*.p12
+*.pfx

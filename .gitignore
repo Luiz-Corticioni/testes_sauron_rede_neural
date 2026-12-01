@@ -46,4 +46,12 @@ __pycache__/
 *.fernet
 **/ancoras-auditoria.jsonl
 
+# Certificados e chaves operacionais ficam fora do repositório.
+/tls/
+/certificados/
+*.key
+*.pem
+*.p12
+*.pfx
+
 .venv-linux/
