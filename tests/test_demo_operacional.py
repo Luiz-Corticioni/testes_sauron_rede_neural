@@ -184,3 +184,38 @@ class CenarioOperacional(TestCase):
         resultado = calcular_montecarlo({'n': 100})
         self.assertFalse(resultado['disponivel'])
         self.assertEqual(resultado['pendencias_total'], 32)
+
+    def test_aurora_funciona_sem_epss_em_modo_demonstrativo(self):
+        from inventario.aplicacao.montecarlo import calcular_montecarlo
+        from inventario.models import Vulnerabilidade
+        call_command('seed_demo', empresa=True, stdout=StringIO())
+        Vulnerabilidade.objects.update(epss=None, epss_data=None, epss_observacao=None)
+        self.assertFalse(calcular_montecarlo({'n': 100})['disponivel'])
+        r = calcular_montecarlo({'n': 100, 'modo_demonstracao': True})
+        self.assertTrue(r['disponivel'])
+        self.assertTrue(r['modo_demonstracao'])
+        self.assertIn('EPSS não é usado', r['hipotese_epss'])
+        self.assertTrue(all(e['epss'] is None and e['probabilidade_cenario_30d'] == .1 for e in r['entradas']))
+        self.assertEqual(sum(f['atual'] for f in r['histograma']), 100)
+        self.assertEqual(sum(f['depois'] for f in r['histograma']), 100)
+        self.assertFalse(Vulnerabilidade.objects.filter(epss__isnull=False).exists())
+
+    def test_modo_demonstrativo_recusa_inventario_misto(self):
+        from inventario.aplicacao.montecarlo import calcular_montecarlo
+        from inventario.models import Vulnerabilidade
+        call_command('seed_demo', empresa=True, stdout=StringIO())
+        Vulnerabilidade.objects.filter(pk='VUL-REAL-0001').update(fonte='Manual')
+        with self.assertRaisesMessage(ValueError, 'apenas incidências'):
+            calcular_montecarlo({'n': 100, 'modo_demonstracao': True})
+
+    def test_aurora_original_sem_cves_pode_simular_sem_fabricar_epss(self):
+        from inventario.aplicacao.demo_empresa import ampliar_empresa
+        from inventario.aplicacao.montecarlo import calcular_montecarlo
+        from inventario.models import Vulnerabilidade
+        call_command('seed_demo', stdout=StringIO())
+        ampliar_empresa()
+        self.assertFalse(Vulnerabilidade.objects.filter(cve_id__isnull=False).exists())
+        r = calcular_montecarlo({'n': 100, 'modo_demonstracao': True})
+        self.assertTrue(r['disponivel'])
+        self.assertTrue(all(e['epss'] is None for e in r['entradas']))
+        self.assertEqual(sum(item['atual'] for item in r['histograma']), 100)

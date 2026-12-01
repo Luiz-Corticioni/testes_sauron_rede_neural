@@ -6,7 +6,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const parametros = porId("mc-parametros"), laboratorio = porId("simulacao-montecarlo");
   const status = porId("mc-status"), saida = laboratorio.querySelector("#resultado-simulacao");
   const selecao = porId("mc-selecao");
+  const modoDemo = porId("mc-modo-demo");
   const moeda = v => new Intl.NumberFormat("pt-BR", {style:"currency", currency:"BRL", maximumFractionDigits:0}).format(v);
+  const moedaEixo = v => new Intl.NumberFormat("pt-BR", {style:"currency", currency:"BRL", notation:"compact", maximumFractionDigits:1}).format(v);
   const percentual = v => new Intl.NumberFormat("pt-BR", {style:"percent", maximumFractionDigits:1}).format(v);
   const numero = v => new Intl.NumberFormat("pt-BR").format(v);
   const contexto = porId("mc-contexto"), aplicarContexto = porId("mc-contexto-aplicar");
@@ -77,9 +79,9 @@ document.addEventListener("DOMContentLoaded", () => {
     return {svg, x, y};
   };
   const limpar = () => {
-    for (const id of ["mc-distribuicao", "mc-excedencia", "mc-comparacao", "mc-contribuicoes", "mc-excedencia-tabela", "mc-fontes"]) porId(id).replaceChildren();
+    for (const id of ["mc-distribuicao", "mc-excedencia", "mc-comparacao", "mc-contribuicoes", "mc-excedencia-tabela", "mc-fontes", "mc-histograma-tabela", "mc-ranking"]) porId(id).replaceChildren();
     for (const id of ["mc-ganho", "mc-hipotese", "mc-escopo", "mc-qualidade"]) porId(id).textContent = "";
-    for (const id of ["mc-kpi-media", "mc-kpi-p95", "mc-kpi-perda", "mc-kpi-reducao"]) porId(id).textContent = "—";
+    for (const id of ["mc-kpi-media", "mc-kpi-p95", "mc-kpi-perda", "mc-kpi-reducao", "mc-percentil50", "mc-percentil90", "mc-percentil95"]) porId(id).textContent = "—";
     saida.textContent = "";
   };
   const mostrarQualidade = qualidade => {
@@ -95,8 +97,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (r.horizonte_dias !== 30) throw new Error("Resultado incompatível com o horizonte de 30 dias. Atualize a página.");
     mostrarQualidade(r.qualidade_dados);
     if (!r.disponivel) {
-      for (const id of ["mc-kpi-media", "mc-kpi-p95", "mc-kpi-perda", "mc-kpi-reducao"]) porId(id).textContent = "—";
-      for (const id of ["mc-distribuicao", "mc-excedencia", "mc-comparacao", "mc-contribuicoes", "mc-excedencia-tabela", "mc-fontes"]) porId(id).replaceChildren();
+      for (const id of ["mc-kpi-media", "mc-kpi-p95", "mc-kpi-perda", "mc-kpi-reducao", "mc-percentil50", "mc-percentil90", "mc-percentil95"]) porId(id).textContent = "—";
+      for (const id of ["mc-distribuicao", "mc-excedencia", "mc-comparacao", "mc-contribuicoes", "mc-excedencia-tabela", "mc-fontes", "mc-histograma-tabela", "mc-ranking"]) porId(id).replaceChildren();
       porId("mc-ganho").textContent = "";
       porId("mc-frase").textContent = "Dados insuficientes para calcular perdas em 30 dias.";
       status.textContent = `${r.aviso} ${r.pendencias_total} vínculo(s) pendente(s).`;
@@ -118,18 +120,33 @@ document.addEventListener("DOMContentLoaded", () => {
     porId("mc-kpi-p95").textContent = moeda(a.P95);
     porId("mc-kpi-perda").textContent = percentual(a.probabilidade_perda);
     porId("mc-kpi-reducao").textContent = moeda(r.ganho_media);
-    const campos = ["media", "P50", "P90", "P95"];
-    const {svg, x, y} = quadro("Comparação de perdas em 30 dias: média, mediana, P90 e P95. Consulte a tabela com os mesmos valores.", Math.max(1, ...campos.map(c => a[c])), moeda, ["Média", "Mediana", "P90", "P95"]);
-    campos.forEach((campo,i) => {
-      for (const [valor, deslocamento, cor] of [[a[campo],-18,"#e85d5d"],[d[campo],2,"#62c4a1"]]) {
-        const barra = svgNo("rect", {x:x(i)+deslocamento, y:y(valor), width:16, height:Math.max(0,y(0)-y(valor)), fill:cor});
-        barra.append(svgNo("title", {}, `${campo}: ${moeda(valor)} em 30 dias`));
+    for (const p of [50,90,95]) porId(`mc-percentil${p}`).textContent = moeda(a[`P${p}`]);
+    const faixas = Array.isArray(r.histograma) ? r.histograma : [];
+    const maior = faixas.length ? faixas[faixas.length-1].maximo : 0;
+    const {svg, y} = quadro("Histograma de perdas em 30 dias. Os valores por faixa estão na tabela de distribuição.",
+      Math.max(1, ...faixas.flatMap(f => [f.atual, f.depois])), numero,
+      Array.from({length:5}, (_, i) => moedaEixo(maior*i/4)));
+    faixas.forEach((f, i) => {
+      const largura = 780 / faixas.length;
+      for (const [valor, deslocamento, cor] of [[f.atual, 0, "#e6a46f"], [f.depois, largura*.46, "#8bd7be"]]) {
+        const barra = svgNo("rect", {x:140+i*largura+deslocamento, y:y(valor), width:Math.max(1, largura*.44), height:Math.max(0,y(0)-y(valor)), fill:cor});
+        barra.append(svgNo("title", {}, `${moeda(f.minimo)} a ${moeda(f.maximo)}: ${numero(valor)} cenários`));
         svg.append(barra);
       }
     });
+    if (faixas.length && maior > 0) {
+      [["P50", a.P50, 23], ["P95", a.P95, 46]].forEach(([rotulo, valor, altura]) => {
+        const pos = Math.max(140, Math.min(920, 140 + valor / maior * 780));
+        svg.append(svgNo("line", {x1:pos, y1:52, x2:pos, y2:292, class:"mc-percentil-linha"}));
+        const texto = svgNo("text", {x:pos, y:altura, "text-anchor":"middle", class:"mc-percentil-rotulo"}, rotulo);
+        texto.append(svgNo("title", {}, `${rotulo}: ${moeda(valor)}`));
+        svg.append(texto);
+      });
+    }
     porId("mc-distribuicao").replaceChildren(svg);
+    tabela("mc-histograma-tabela", faixas.map(f => [`${moeda(f.minimo)} a ${moeda(f.maximo)}`, numero(f.atual), numero(f.depois)]));
     const maxPerda = Math.max(1, ...r.excedencia.map(p => p.perda));
-    const q = quadro("Frequência simulada em 30 dias de ultrapassar cada perda: cenário atual e após correções. Valores na tabela de excedência.", 1, percentual, Array.from({length:5},(_,i) => moeda(maxPerda*i/4)));
+    const q = quadro("Frequência simulada em 30 dias de ultrapassar cada perda: cenário atual e após correções. Valores na tabela de excedência.", 1, percentual, Array.from({length:5},(_,i) => moedaEixo(maxPerda*i/4)));
     const xPerda = valor => 140 + valor/maxPerda*780;
     for (const [campo, classe] of [["probabilidade", "mc-linha"], ["probabilidade_depois", "mc-linha-depois"]]) {
       const d = r.excedencia.map((p,i) => `${i ? "L" : "M"}${xPerda(p.perda)},${q.y(p[campo])}`).join(" ");
@@ -142,12 +159,36 @@ document.addEventListener("DOMContentLoaded", () => {
       ["P95", moeda(a.P95), moeda(d.P95)], ["P99", moeda(a.P99), moeda(d.P99)], ["Cenários com alguma perda", percentual(a.probabilidade_perda), percentual(d.probabilidade_perda)]]);
     porId("mc-ganho").textContent = `Redução estimada da perda média em 30 dias: ${moeda(r.ganho_media)}.`;
     tabela("mc-contribuicoes", r.contribuicoes.map(c => [c.cve, moeda(c.media_atribuida), moeda(c.ganho_correcao)]));
+    const ranking = [...r.contribuicoes].sort((x, y) => y.ganho_correcao - x.ganho_correcao).slice(0, 8);
+    const maiorGanho = Math.max(0, ...ranking.map(c => c.ganho_correcao));
+    const bloco = document.createDocumentFragment();
+    ranking.forEach((item, i) => {
+      const botao = document.createElement("button");
+      botao.type = "button";
+      botao.className = "mc-ranking-item";
+      botao.setAttribute("aria-pressed", String([...selecao.querySelectorAll("input:checked")].some(c => c.value === item.cve)));
+      botao.setAttribute("aria-label", `Comparar correção de ${item.cve}: redução marginal ${moeda(item.ganho_correcao)}`);
+      const topo = document.createElement("span"); topo.className = "mc-ranking-topo";
+      const titulo = document.createElement("strong"); titulo.textContent = `${String(i+1).padStart(2,"0")}  ${item.cve}`;
+      const valor = document.createElement("span"); valor.textContent = moeda(item.ganho_correcao);
+      topo.append(titulo, valor);
+      const fundo = document.createElement("span"); fundo.className = "mc-ranking-fundo";
+      const faixa = document.createElement("span"); faixa.className = "mc-ranking-barra";
+      faixa.setAttribute("style", `width:${maiorGanho > 0 ? Math.max(0, Math.min(100, item.ganho_correcao / maiorGanho * 100)) : 0}%`);
+      fundo.append(faixa); botao.append(topo, fundo);
+      botao.addEventListener("click", () => {
+        const entrada = [...selecao.querySelectorAll("input")].find(c => c.value === item.cve);
+        if (entrada) { entrada.checked = !entrada.checked; agendar(true); }
+      });
+      bloco.append(botao);
+    });
+    porId("mc-ranking").replaceChildren(bloco);
     tabela("mc-excedencia-tabela", r.excedencia.map(p => [moeda(p.perda), percentual(p.probabilidade), percentual(p.probabilidade_depois)]));
-    tabela("mc-fontes", r.entradas.map(e => [e.ativo, e.cve, percentual(e.epss), e.origem_epss, e.epss_data || "—", percentual(e.probabilidade_cenario_30d), e.impacto_estimado ? "estimado por CVSS" : "vetor CVSS 3.x"]));
+    tabela("mc-fontes", r.entradas.map(e => [e.ativo, e.cve, e.epss == null ? "Não utilizado" : percentual(e.epss), e.origem_epss, e.epss_data || "—", percentual(e.probabilidade_cenario_30d), e.impacto_estimado ? "estimado por CVSS" : "vetor CVSS 3.x"]));
     porId("mc-hipotese").textContent = r.hipotese_epss;
     porId("mc-escopo").textContent = r.escopo;
     saida.textContent = `SIMULAÇÃO SEM GRAVAÇÃO\nPerda média: ${moeda(a.media)} → ${moeda(d.media)}\nRedução: ${moeda(r.ganho_media)}`;
-    status.textContent = `${numero(r.n)} cenários hipotéticos de 30 dias · seed ${r.seed} · ${numero(r.quantidade_ativos)} ativos · ${numero(r.quantidade_incidencias)} vínculos. Custos e fatores são hipóteses, sem garantia de ocorrência ou perda. Valores arredondados ao real.`;
+    status.textContent = `${r.modo_demonstracao ? "DEMONSTRAÇÃO · Probabilidade fictícia; EPSS não utilizado. · " : ""}${numero(r.n)} cenários hipotéticos de 30 dias · seed ${r.seed} · ${numero(r.quantidade_ativos)} ativos · ${numero(r.quantidade_incidencias)} vínculos. Custos e fatores são hipóteses, sem garantia de ocorrência ou perda. Valores arredondados ao real.`;
     status.dataset.erro = "0";
   };
   const ler = () => {
@@ -158,7 +199,8 @@ document.addEventListener("DOMContentLoaded", () => {
     return {custos, n:valor("n"), seed:valor("seed"), teto:campos.get("teto") === "" ? null : valor("teto"),
       exposicao_internet:valor("exposicao_internet"), exposicao_interna:valor("exposicao_interna"),
       cves_corrigidas:[...selecao.querySelectorAll("input:checked")].map(c => c.value),
-      incidencias_corrigidas:laboratorio.elements.incidencias.value.split(",").map(v => v.trim()).filter(Boolean)};
+      incidencias_corrigidas:laboratorio.elements.incidencias.value.split(",").map(v => v.trim()).filter(Boolean),
+      modo_demonstracao: Boolean(modoDemo?.checked)};
   };
   const executar = async atual => {
     try {
@@ -197,6 +239,7 @@ document.addEventListener("DOMContentLoaded", () => {
   laboratorio.addEventListener("submit", e => {e.preventDefault(); agendar(true);});
   laboratorio.elements.incidencias.addEventListener("input", () => agendar());
   selecao.addEventListener("change", () => agendar());
+  modoDemo?.addEventListener("change", () => agendar(true));
   laboratorio.querySelector("#reset-simulation").addEventListener("click", () => {
     laboratorio.elements.incidencias.value = "";
     selecao.querySelectorAll("input").forEach(c => {c.checked=false;});

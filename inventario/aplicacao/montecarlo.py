@@ -14,7 +14,7 @@ from inventario.aplicacao.qualidade_dados import qualidade_montecarlo
 
 STATUS_CONSIDERADOS = ("ABERTA", "TRATAMENTO", "MITIGADA", "ACEITA")
 CAMPOS = {"custos", "n", "seed", "teto", "exposicao_internet", "exposicao_interna",
-          "cves_corrigidas", "incidencias_corrigidas"}
+          "cves_corrigidas", "incidencias_corrigidas", "modo_demonstracao"}
 
 
 def validar_parametros(dados):
@@ -31,6 +31,10 @@ def validar_parametros(dados):
          "teto": None if dados.get("teto") is None else numero(dados["teto"], "Teto para 30 dias"),
          "exposicao_internet": numero(dados.get("exposicao_internet", 1), "Exposição internet", 0, 1),
          "exposicao_interna": numero(dados.get("exposicao_interna", 1), "Fator de cenário interno", 0, 1)}
+    modo = dados.get("modo_demonstracao", False)
+    if type(modo) is not bool:
+        raise ValueError("Modo de demonstração deve ser verdadeiro ou falso.")
+    r["modo_demonstracao"] = modo
     for campo in ("cves_corrigidas", "incidencias_corrigidas"):
         ids = dados.get(campo, [])
         if not isinstance(ids, list) or len(ids) > 10000 or any(not isinstance(i, str) or not 1 <= len(i) <= 60 for i in ids):
@@ -51,9 +55,13 @@ def calcular_montecarlo(dados=None):
         versao = versao_dados("puro")
         assinatura = hashlib.sha256(json.dumps(parametros, sort_keys=True, allow_nan=False).encode()).hexdigest()
         hoje = timezone.now().date()
-        chave = f"montecarlo:30d-v1:qualidade1:{namespace_risco()}:{versao}:{hoje}:{assinatura}"
+        chave = f"montecarlo:30d-v1:histograma2:{namespace_risco()}:{versao}:{hoje}:{assinatura}"
         def construir():
             incidencias = list(incidencias_elegiveis())
+            if parametros["modo_demonstracao"]:
+                fontes_demo = {"Aurora fictícia - avisos reais", "Empresa Aurora fictícia", "Cenário demonstrativo"}
+                if not incidencias or any(i.vulnerabilidade.fonte not in fontes_demo for i in incidencias):
+                    raise ValueError("Modo demonstrativo requer apenas incidências identificadas como dados de demonstração.")
             # Limite explícito de trabalho/memória para requisições locais concorrentes.
             if len(incidencias) * parametros["n"] > 8_000_000:
                 raise ValueError("Cenário muito grande: reduza o número de simulações (limite de 8 milhões de vínculos × cenários).")
@@ -72,7 +80,7 @@ def calcular_montecarlo(dados=None):
             pendentes_ids = {p["incidencia"] for p in pendencias}
             datas = [i.vulnerabilidade.epss_data for i in incidencias if i.pk not in pendentes_ids]
             qualidade = qualidade_montecarlo(len(incidencias), len(pendencias), min(datas).isoformat() if datas else None)
-            if pendencias:
+            if pendencias and not parametros["modo_demonstracao"]:
                 return {"versao_modelo": "sauron.montecarlo/30d-v1", "horizonte_dias": 30, "disponivel": False,
                     "n": parametros["n"], "versao_dados": versao, "quantidade_incidencias": len(incidencias), "pendencias_total": len(pendencias),
                     "pendencias": pendencias[:100], "pendencias_limitadas": len(pendencias) > 100,
@@ -81,19 +89,33 @@ def calcular_montecarlo(dados=None):
             entradas = []
             for i in incidencias:
                 v = i.vulnerabilidade
+                demonstracao = parametros["modo_demonstracao"]
                 entradas.append({"id": i.id, "ativo": i.ativo_id, "cve": v.cve_id or v.id,
-                    "cvss": v.cvss, "epss": v.epss, "observacao_epss_id": v.epss_observacao_id,
-                    "epss_situacao": situacao_epss(v), "epss_fonte": v.epss_observacao.fonte if v.epss_observacao_id else None, "epss_data": v.epss_data.isoformat() if v.epss_data else None,
+                    "cvss": v.cvss, "epss": None if demonstracao else v.epss,
+                    "observacao_epss_id": None if demonstracao else v.epss_observacao_id,
+                    "epss_situacao": "Não utilizado" if demonstracao else situacao_epss(v),
+                    "epss_fonte": None if demonstracao else (v.epss_observacao.fonte if v.epss_observacao_id else None),
+                    "epss_data": None if demonstracao else (v.epss_data.isoformat() if v.epss_data else None),
                     "vetor": v.cvss_vetor, "kev": v.kev,
                     "exposicao": parametros["exposicao_internet" if i.ativo.exposto_internet else "exposicao_interna"]})
             with vaga_simulacao():
+                probabilidades = ({i["id"]: .1 * i["exposicao"] for i in entradas}
+                                   if parametros["modo_demonstracao"] else None)
                 resultado = simular(entradas, **{k: parametros[k] for k in ("custos", "n", "seed", "teto")},
-                    corrigidas=parametros["cves_corrigidas"] + parametros["incidencias_corrigidas"])
+                    corrigidas=parametros["cves_corrigidas"] + parametros["incidencias_corrigidas"],
+                    probabilidades=probabilidades)
+            if parametros["modo_demonstracao"]:
+                for entrada in resultado["entradas"]:
+                    entrada["origem_epss"] = "hipótese fictícia; EPSS não usado"
             resultado.update(parametros=parametros, versao_dados=versao,
                 qualidade_dados=qualidade,
                 quantidade_incidencias=len(incidencias), quantidade_ativos=len({i.ativo_id for i in incidencias}),
                 hipotese_epss="EPSS observado em até 2 dias é usado somente no horizonte de 30 dias. KEV é evidência de exploração e não cria piso numérico. Fatores de cenário, custos e independência entre vínculos são hipóteses, não calibração local.",
                 escopo="Abertas, em tratamento, mitigadas e aceitas em ativos ativos/em manutenção. Corrigidas e sugeridas excluídas.")
+            resultado["modo_demonstracao"] = parametros["modo_demonstracao"]
+            if parametros["modo_demonstracao"]:
+                resultado["hipotese_epss"] = ("DEMONSTRAÇÃO: probabilidade hipotética de 10% por vínculo, "
+                    "ajustada pelo fator de cenário; EPSS não é usado. Não representa risco real.")
             return resultado
 
 

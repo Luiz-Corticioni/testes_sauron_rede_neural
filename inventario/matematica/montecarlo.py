@@ -165,9 +165,16 @@ def simular(vulns, custos=None, n=20_000, seed=42, teto=None, corrigidas=None,
     contribuicao = [{"cve": c, "media_atribuida": float((atribuicoes[c]*fator).mean()),
         "ganho_correcao": float((total-(np.minimum(bruto-reducoes[c], teto) if teto is not None else bruto-reducoes[c])).mean())} for c in ids]
     limites = np.unique(np.r_[0., np.percentile(total, np.linspace(0, 100, 41))])
+    # Faixas comuns permitem comparar os mesmos limites sem transmitir as amostras.
+    maximo = float(max(total.max(), depois.max()))
+    bordas = np.linspace(0, maximo if maximo > 0 else 1., 25)
+    contagem, _ = np.histogram(total, bins=bordas)
+    contagem_depois, _ = np.histogram(depois, bins=bordas)
     resultado = {"versao_modelo": "sauron.montecarlo/30d-v1", "horizonte_dias": 30, "disponivel": True,
         "n": n, "seed": seed, "antes": resumo(total), "depois": resumo(depois),
         "ganho_media": float((total-depois).mean()),
+        "histograma": [{"minimo": float(bordas[i]), "maximo": float(bordas[i+1]),
+                        "atual": int(contagem[i]), "depois": int(contagem_depois[i])} for i in range(24)],
         "excedencia": [{"perda": float(x), "probabilidade": float((total > x).mean()),
                         "probabilidade_depois": float((depois > x).mean())} for x in limites],
         "contribuicoes": contribuicao, "entradas": metadados,

@@ -136,9 +136,13 @@ def montecarlo_v2(request):
 @require_GET
 def montecarlo(request):
     grupos = {}
-    for i in incidencias_elegiveis():
+    incidencias = list(incidencias_elegiveis())
+    fontes_demo = {"Aurora fictícia - avisos reais", "Empresa Aurora fictícia", "Cenário demonstrativo"}
+    demonstracao_disponivel = bool(incidencias) and all(i.vulnerabilidade.fonte in fontes_demo for i in incidencias)
+    for i in incidencias:
         codigo = i.vulnerabilidade.cve_id or i.vulnerabilidade_id
         grupo = grupos.setdefault(codigo, {"cve": codigo, "incidencias": [], "ativos": 0})
         grupo["incidencias"].append(i.id)
         grupo["ativos"] += 1
-    return render(request, "inventario/montecarlo.html", {"cves": sorted(grupos.values(), key=lambda g: g["cve"])})
+    return render(request, "inventario/montecarlo.html", {"cves": sorted(grupos.values(), key=lambda g: g["cve"]),
+        "demonstracao_disponivel": demonstracao_disponivel})

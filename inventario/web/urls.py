@@ -40,6 +40,7 @@ from inventario.web import views_comparacao
 from inventario.web import views_cves
 from inventario.web import views_vinculos
 from inventario.web import views_analises, views_operacionais
+from inventario.web import views_caso_mgm
 from functools import partial
 from inventario.web.views_mfa import verificar_mfa
 
@@ -52,6 +53,7 @@ PERMISSOES_RISCO = (
 
 
 urlpatterns = [
+    path("montecarlo/caso-mgm/", proteger(views_caso_mgm.caso_mgm, *PERMISSOES_RISCO), name="caso_mgm"),
     path("observacoes/retencao/", proteger(views_observacoes.retencao, *PERMISSOES_RETENCAO_OBSERVACOES), name="observacoes_retencao"),
     path("executivo/", proteger(views_executivo.painel, *LEITURA_EXECUTIVO), name="visao_executiva"),
     path("executivo/exportar/", proteger(views_executivo.baixar, *EXPORTACAO_EXECUTIVO), name="exportar_executivo"),

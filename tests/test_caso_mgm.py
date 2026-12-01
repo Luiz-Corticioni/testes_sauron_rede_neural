@@ -1,0 +1,86 @@
+from django.contrib.auth import get_user_model
+from django.test import Client, SimpleTestCase
+from django.urls import reverse
+
+from inventario.infraestrutura.exportacao import colecoes_json
+from inventario.web.views_caso_mgm import PremissasMGM, simular_mgm
+from .base import BancoTeste
+
+
+PREMISSAS = {"minimo": 60, "moda": 100, "maximo": 140, "duracao": 10, "percentual_fixo": 20, "chance": 100,
+             "reducao": 25, "custo": 1, "limiar": 100, "seed": 42}
+
+
+class ModeloCasoMGM(SimpleTestCase):
+    def test_comparacao_reprodutivel_e_histograma_completo(self):
+        resultado = simular_mgm(PREMISSAS)
+        repeticao = simular_mgm(PREMISSAS)
+        self.assertEqual(resultado.media, repeticao.media)
+        self.assertAlmostEqual(resultado.media_depois, resultado.media * .75)
+        self.assertAlmostEqual(resultado.liquido, resultado.media * .25 - 1)
+        self.assertEqual(sum(b["atual"] for b in resultado.barras), 10000)
+        self.assertEqual(sum(b["depois"] for b in resultado.barras), 10000)
+        self.assertLess(resultado.p50, resultado.p95)
+        self.assertEqual(resultado.sem_perda, 0)
+        self.assertAlmostEqual(resultado.superficie["selecionado"]["media"], resultado.media_depois)
+        self.assertAlmostEqual(resultado.superficie["valores"][0][5], resultado.media)
+        self.assertAlmostEqual(resultado.superficie["valores"][5][5], resultado.media * .5)
+        self.assertEqual(resultado.superficie["valores"][10][5], 0)
+        self.assertAlmostEqual(resultado.superficie["selecionado"]["p95"], resultado.p95 * .75)
+        self.assertAlmostEqual(resultado.superficie["p95"][5][5], resultado.p95 * .5)
+        self.assertGreaterEqual(resultado.cauda95, resultado.p95)
+        self.assertGreater(resultado.erro_media, 0)
+        self.assertAlmostEqual(resultado.media_analitica, 100)
+        self.assertLess(resultado.depois_limiar, resultado.acima_limiar)
+
+    def test_ocorrencia_zero_e_controle_total(self):
+        sem_evento = simular_mgm({**PREMISSAS, "chance": 0})
+        self.assertEqual(sem_evento.media, 0)
+        self.assertEqual(sem_evento.sem_perda, 100)
+        self.assertEqual(sem_evento.cauda95, 0)
+        self.assertEqual(sem_evento.erro_media, 0)
+        self.assertEqual(sem_evento.liquido, -1)
+        completo = simular_mgm({**PREMISSAS, "reducao": 100})
+        self.assertEqual(completo.media_depois, 0)
+        self.assertAlmostEqual(completo.liquido, completo.media - 1)
+        metade = simular_mgm({**PREMISSAS, "duracao": 5})
+        integral = simular_mgm(PREMISSAS)
+        self.assertAlmostEqual(metade.media, integral.media * .6)
+        self.assertAlmostEqual(metade.sensibilidades[0]["media"], integral.media * .5)
+        self.assertAlmostEqual(metade.sensibilidades[2]["media"], integral.media * .75)
+        sem_dias = simular_mgm({**PREMISSAS, "duracao": 0})
+        self.assertAlmostEqual(sem_dias.media, integral.media * .2)
+
+    def test_formulario_rejeita_faixa_e_valores_invalidos(self):
+        for dados in ({**PREMISSAS, "minimo": 100}, {**PREMISSAS, "chance": 101},
+                      {**PREMISSAS, "custo": "NaN"}, {**PREMISSAS, "seed": -1},
+                      {**PREMISSAS, "percentual_fixo": 101}):
+            with self.subTest(dados=dados):
+                self.assertFalse(PremissasMGM(dados).is_valid())
+
+
+class PaginaCasoMGM(BancoTeste):
+    def test_pagina_e_simulacao_sem_alterar_inventario(self):
+        antes = colecoes_json()
+        resposta = self.client.get(reverse("caso_mgm"))
+        self.assertEqual(resposta.status_code, 200)
+        for texto in ("MGM Resorts", "Matriz SWOT", "Adjusted Property EBITDAR", "inventada para o exercício", "10000 CENÁRIOS", "Change Healthcare", "Sensibilidade à parcela"):
+            self.assertContains(resposta, texto)
+        resposta = self.client.post(reverse("caso_mgm"), {**PREMISSAS, "chance": 0})
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(resposta.context["resultado"].sem_perda, 100)
+        self.assertEqual(antes, colecoes_json())
+        self.assertContains(self.client.get(reverse("montecarlo")), reverse("caso_mgm"))
+
+    def test_acesso_permissoes_csrf_e_formulario_invalido(self):
+        invalido = self.client.post(reverse("caso_mgm"), {**PREMISSAS, "minimo": 100})
+        self.assertIsNone(invalido.context["resultado"])
+        self.assertContains(invalido, "mínimo &lt; mais provável &lt; máximo")
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("caso_mgm")).status_code, 302)
+        usuario = get_user_model().objects.create_user("sem-permissao")
+        self.autenticar(usuario)
+        self.assertEqual(self.client.get(reverse("caso_mgm")).status_code, 403)
+        seguro = Client(enforce_csrf_checks=True)
+        self.autenticar(self.usuario, cliente=seguro)
+        self.assertEqual(seguro.post(reverse("caso_mgm"), PREMISSAS).status_code, 403)

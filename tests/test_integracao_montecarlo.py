@@ -46,7 +46,7 @@ class IntegracaoMonteCarlo(BancoTeste):
 
     def test_painel_executivo_e_calculadora_exigem_acesso_e_respondem(self):
         resposta = self.client.get(reverse("montecarlo"))
-        for texto in ("RESUMO PARA DECISÃO", "mc-kpi-media", "mc-kpi-p95", "mc-contexto", "enviada à API", "Loja Aurora"):
+        for texto in ("VISÃO GERAL", "mc-kpi-media", "mc-kpi-p95", "mc-contexto", "enviada à API", "Loja Aurora", "mc-ranking", "mc-percentil95"):
             self.assertContains(resposta, texto)
         self.client.logout()
         self.assertEqual(self.client.get(reverse("montecarlo")).status_code, 302)
@@ -153,7 +153,7 @@ class IntegracaoMonteCarlo(BancoTeste):
         r = self.client.get(reverse("montecarlo"))
         self.assertEqual(r.status_code, 200)
         self.assertTemplateUsed(r, "inventario/montecarlo.html")
-        self.assertContains(r, "Estimativa, não previsão")
+        self.assertContains(r, "não são previsão")
         self.assertContains(r, "simulacao-montecarlo")
         self.assertContains(r, self.v.cve_id)
         self.assertContains(r, "montecarlo.js")

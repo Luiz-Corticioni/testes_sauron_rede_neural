@@ -5,23 +5,26 @@
 {% block head %}<link rel="stylesheet" href="{% static 'inventario/montecarlo.css' %}">{% endblock %}
 {% block content %}
 <div id="mc-painel">
+<nav class="mc-abas" aria-label="Páginas do Monte Carlo"><a class="mc-aba-ativa" aria-current="page" href="{% url 'montecarlo' %}">Simulador do inventário</a><a href="{% url 'caso_mgm' %}">Estudo real · MGM Resorts</a></nav>
+<div class="mc-links">
 {% if perms.inventario.view_relacaoativos %}<p><a class="button secondary" href="{% url 'montecarlo_v2' %}">Abrir simulação contextual v2</a></p>{% endif %}
 {% if perms.inventario.view_ativo and perms.inventario.view_cenariofinanceiro %}<p><a class="button secondary" href="{% url 'cenarios_financeiros' %}">Abrir cenários de negócio contextualizados</a></p>{% endif %}
+</div>
 
 <section class="panel mc-resumo" aria-labelledby="mc-titulo">
-  <span class="kicker">LABORATÓRIO DE CUSTO · HORIZONTE DE 30 DIAS</span>
-  <h1 id="mc-titulo">Compare cenários de custo em 30 dias</h1>
-  <p><b>Como usar:</b> atualize o EPSS, informe custos justificáveis e compare correções. Exemplo didático: se a média passa de R$ 10 mil para R$ 7 mil, a redução modelada é R$ 3 mil no período; não representa economia comprovada.</p>
+  <span class="kicker">SAURON / LABORATÓRIO DE RISCO FINANCEIRO</span>
+  <h1 id="mc-titulo">Explore o impacto.<br><em>Compare as decisões.</em></h1>
+  <p class="mc-subtitulo">Simulações de perda em 30 dias para entender a distribuição dos cenários e o efeito hipotético de correções.</p>
+  {% if demonstracao_disponivel %}<label class="mc-demo-toggle"><input type="checkbox" id="mc-modo-demo" checked> <span><strong>Modo demonstração Aurora</strong><br>Usa hipótese fictícia de 10% por vínculo, ajustada pela exposição. Não utiliza EPSS e não representa risco real.</span></label>{% endif %}
   <p id="mc-frase" class="mc-frase">Calculando os cenários do seu inventário…</p>
   <p id="mc-status" role="status" aria-live="polite">Preparando a simulação.</p>
-  <p id="mc-qualidade">Qualidade das evidências: aguardando simulação.</p>
-  <p class="muted">Estimativa, não previsão. Os custos padrão são exemplos didáticos e os fatores de cenário são hipóteses. EPSS descreve exploração da CVE no mundo real; não é uma probabilidade local de perda.</p>
+  <details class="mc-contexto-evidencia"><summary>Qualidade dos dados e premissas</summary><p id="mc-qualidade">Qualidade das evidências: aguardando simulação.</p><p>Os custos e fatores são hipóteses. EPSS descreve exploração da CVE no mundo real; não é uma probabilidade local de perda.</p></details>
+  <p class="mc-alerta">Resultados hipotéticos · não são previsão de ataque ou perda comprovada.</p>
   <nav class="mc-navegacao" aria-label="Atalhos da análise financeira"><a class="button secondary" href="#mc-executivo-titulo">Ver resumo</a><a class="button secondary" href="#mc-controles-titulo">Informar contexto</a><a class="button secondary" href="#mc-corrigir-titulo">Comparar correções</a><a class="button secondary" href="#mc-tabelas-titulo">Conferir hipóteses</a></nav>
 </section>
-<details class="panel"><summary>Dados necessários e atualização do EPSS</summary><p>O cálculo exige EPSS com observação de origem coerente e data de até dois dias para todas as incidências elegíveis. Não ter dados suficientes não significa risco zero. Se sua conta permite atualização, a ação abaixo consulta a FIRST pela internet; caso contrário, peça a atualização ao responsável pelo inventário.</p>{% if perms.inventario.change_vulnerabilidade %}<form method="post" action="{% url 'atualizar_epss' %}">{% csrf_token %}<button class="button secondary" type="submit">Consultar FIRST e atualizar EPSS (até 50 CVEs)</button></form>{% endif %}</details>
+<details class="panel mc-dados"><summary>Dados necessários e atualização do EPSS</summary><p>Fora do modo demonstrativo, o cálculo exige EPSS com observação de origem coerente e data de até dois dias para todas as incidências elegíveis. Não ter dados suficientes não significa risco zero. Se sua conta permite atualização, a ação abaixo consulta a FIRST pela internet; caso contrário, peça a atualização ao responsável pelo inventário.</p>{% if perms.inventario.change_vulnerabilidade %}<form method="post" action="{% url 'atualizar_epss' %}">{% csrf_token %}<button class="button secondary" type="submit">Consultar FIRST e atualizar EPSS (até 50 CVEs)</button></form>{% endif %}</details>
 <section class="panel" aria-labelledby="mc-executivo-titulo">
-  <span class="kicker">RESUMO PARA DECISÃO · 30 DIAS</span><h2 id="mc-executivo-titulo">O que os cenários mostram</h2>
-  <p>Os números dependem dos custos e fatores informados abaixo. São resultados do modelo exploratório, não probabilidades verificadas para esta empresa.</p>
+  <span class="kicker">VISÃO GERAL · JANELA DE 30 DIAS</span><h2 id="mc-executivo-titulo">Os números do cenário</h2>
   <div class="mc-executivo">
     <article><h3>Perda média simulada</h3><p id="mc-kpi-media">—</p><small>Média dos cenários, não uma cobrança prevista.</small></article>
     <article><h3>P95 simulado</h3><p id="mc-kpi-p95">—</p><small>95% dos cenários ficam até esse valor; não é perda máxima.</small></article>
@@ -30,15 +33,23 @@
   </div>
 </section>
 <section class="panel" aria-labelledby="mc-distribuicao-titulo">
-  <span class="kicker">01 · DISTRIBUIÇÃO DOS CENÁRIOS</span><h2 id="mc-distribuicao-titulo">Perdas simuladas no período de 30 dias</h2>
-  <p>As barras comparam média e percentis. Mediana: metade dos cenários fica de cada lado. P90: 90% dos cenários calculados ficam até esse valor. Não há previsão diária ou data de ataque.</p>
-  <div class="mc-legenda"><span class="mc-atual">Vermelho: cenário atual</span><span class="mc-depois">Verde: após correções hipotéticas</span></div>
+  <div class="mc-cabecalho-grafico"><div><span class="kicker">DISTRIBUIÇÃO DE PERDAS</span><h2 id="mc-distribuicao-titulo">Uma visão das possibilidades</h2><p>Quantos cenários caem em cada faixa de perda simulada.</p></div><span class="mc-periodo">30 DIAS</span></div>
+  <div class="mc-legenda"><span class="mc-atual">● Cenário atual</span><span class="mc-depois">● Após correções</span><span class="mc-marcador">┆ P50 e P95 atuais</span></div>
   <div id="mc-distribuicao" class="mc-grafico"></div>
+  <div class="mc-percentis" aria-label="Percentis da distribuição atual"><div><span>P50 · MEDIANA</span><strong id="mc-percentil50">—</strong></div><div><span>P90</span><strong id="mc-percentil90">—</strong></div><div><span>P95</span><strong id="mc-percentil95">—</strong></div><p>Os percentis descrevem as amostras geradas, não uma garantia.</p></div>
+  <details><summary>Ver dados da distribuição</summary><div class="mc-tabela"><table><caption>Frequência por faixa de perda simulada</caption><thead><tr><th>Faixa de perda</th><th>Atual</th><th>Após correções</th></tr></thead><tbody id="mc-histograma-tabela"></tbody></table></div></details>
 </section>
 <section class="panel" aria-labelledby="mc-chance-titulo">
-  <span class="kicker">02 · FREQUÊNCIA SIMULADA</span><h2 id="mc-chance-titulo">Quantos cenários ultrapassam cada valor?</h2>
+  <span class="kicker">CURVA DE EXCEDÊNCIA</span><h2 id="mc-chance-titulo">Qual é a frequência de perdas maiores?</h2>
   <p>A tabela mostra a proporção de cenários simulados que ultrapassam cada valor em 30 dias; ela não é uma chance medida para a empresa. Os pontos resumem os cenários; o traçado entre pontos é aproximado.</p>
+  <div class="mc-legenda"><span class="mc-atual">● Cenário atual</span><span class="mc-depois">● Após correções</span></div>
   <div id="mc-excedencia" class="mc-grafico"></div>
+</section>
+<section class="panel mc-prioridades" aria-labelledby="mc-ranking-titulo">
+  <span class="kicker">OPORTUNIDADES DE CORREÇÃO</span><h2 id="mc-ranking-titulo">Onde a correção pode fazer diferença</h2>
+  <p>Redução da perda média simulada ao corrigir cada CVE separadamente. Os ganhos marginais não devem ser somados.</p>
+  <div id="mc-ranking" class="mc-ranking" aria-live="polite"><p>Aguardando simulação.</p></div>
+  <p class="muted">Selecione uma CVE abaixo para comparar o resultado. Essa ordenação é uma simulação, não uma recomendação automática.</p>
 </section>
 <section class="panel" aria-labelledby="mc-corrigir-titulo">
   <span class="kicker">03 · EXPERIMENTE CORRIGIR</span><h2 id="mc-corrigir-titulo">Antes × depois</h2>
@@ -54,7 +65,9 @@
   <p class="muted">No mesmo ativo vale a maior perda, e as perdas entre ativos são somadas. As contribuições atribuem o máximo ao vencedor; empates seguem a ordem dos IDs. Ganhos individuais não devem ser somados.</p>
 </section>
 <section class="panel" aria-labelledby="mc-controles-titulo">
-  <span class="kicker">04 · CONTEXTO DA EMPRESA</span><h2 id="mc-controles-titulo">Comece pela paralisação de um serviço</h2>
+  <span class="kicker">CONTROLES DA SIMULAÇÃO</span><h2 id="mc-controles-titulo">Ajuste o cenário</h2>
+  <p>Defina os custos, a exposição e a quantidade de cenários. Os gráficos são recalculados ao alterar os parâmetros.</p>
+  <details><summary>Editar custos e parâmetros</summary>
   <p>Estime quanto uma interrupção pode custar usando dados da empresa. <strong>Exemplo fictício:</strong> o portal de vendas da Loja Aurora tem uma perda econômica hipotética de R$ 1.000 por hora e R$ 2.000 de recuperação. Para 4, 8 e 24 horas, a faixa é de R$ 6.000, R$ 10.000 e R$ 26.000 por incidente. Todos esses valores foram inventados para demonstração.</p>
   <p>Use perda econômica por hora, não faturamento integral automaticamente. Some apenas custos extras ainda não incluídos no valor por hora; não inclua vazamento ou fraude se já forem informados em outras categorias. Horas simultâneas e despesas comuns entre serviços não devem ser contadas duas vezes.</p>
   <form id="mc-contexto" class="form">
@@ -81,6 +94,7 @@
     <button class="button" type="submit">Recalcular agora</button>
     <p class="muted">As alterações recalculam após uma breve pausa. A seed fixa mantém os mesmos sorteios ao comparar correções. Os parâmetros deste cliente valem apenas nesta página.</p>
   </form>
+  </details>
 </section>
 <section class="panel" aria-labelledby="mc-tabelas-titulo">
   <span class="kicker">05 · TODOS OS VALORES DOS GRÁFICOS</span><h2 id="mc-tabelas-titulo">Leitura acessível dos resultados</h2>
