@@ -55,3 +55,23 @@ antigos durante o ensaio.
 
 O Compose e o driver foram preparados nesta etapa; a validação em servidor
 PostgreSQL real deve ser registrada para cada ambiente antes de uso operacional.
+
+## Conferência da origem SQLite
+
+O comando abaixo abre o arquivo existente em modo somente leitura e apresenta
+contagens por tabela, última migração de inventário, `quick_check` e número de
+violações de chaves estrangeiras. Ele não exporta registros nem credenciais:
+
+```sh
+python scripts/inspecionar_sqlite_migracao.py caminho/para/sauron.sqlite3
+```
+
+Use uma cópia consistente ou execute sem alterações concorrentes quando precisar
+comparar o resultado com uma carga. Contagens iguais não comprovam igualdade de
+conteúdo nem a integridade da auditoria. O comando retorna erro se a origem não
+existir, não contiver as migrações Django ou falhar nas verificações estruturais.
+
+No Compose de laboratório, o usuário `sauron` inicial também é superusuário do
+PostgreSQL. Antes de produção, separe a identidade administrativa da identidade
+da aplicação, aplique privilégios mínimos e ensaie as migrações e os gatilhos
+de auditoria sob essas permissões. A configuração atual não faz essa separação.
