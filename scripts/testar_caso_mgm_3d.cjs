@@ -1,0 +1,23 @@
+const assert = require('node:assert/strict');
+const { fator, excedencia, cor, histograma, quantil } = require('../inventario/static/inventario/caso_mgm_math.js');
+
+assert.equal(fator(.2, 10, 25), .75);
+assert.equal(fator(.2, 0, 0), .2);
+assert.equal(fator(.2, 30, 100), 0);
+const amostras = [0, 10, 10, 30, 100];
+assert.equal(excedencia(amostras, 1, 10), .4);
+assert.equal(excedencia(amostras, .5, 5), .4);
+assert.equal(excedencia(amostras, 0, 0), 0);
+assert.equal(excedencia(amostras, 1, 0), .8);
+assert.equal(excedencia([], 1, 0), 0);
+assert.deepEqual(cor(0), [68, 1, 84]);
+assert.deepEqual(cor(1), [253, 231, 37]);
+assert.deepEqual(cor(-1), cor(0));
+assert.deepEqual(cor(2), cor(1));
+assert.deepEqual(histograma(amostras, 1, 100, 2), [4, 1]);
+assert.deepEqual(histograma(amostras, 0, 0, 2), [5, 0]);
+assert.deepEqual(histograma(amostras, .5, 50, 2), [4, 1]);
+assert.equal(quantil(amostras, .5), 10);
+assert.equal(quantil([0, 10], .5), 5);
+assert.equal(quantil([], .95), 0);
+console.log('OK: fator, excedência estrita, empates, extremos, escala, histograma e quantis.');

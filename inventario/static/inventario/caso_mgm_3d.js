@@ -1,105 +1,181 @@
-/* Projeção interativa dos resultados calculados no servidor; sem bibliotecas externas. */
+/* A cena projeta os resumos e as amostras existentes, sem novos sorteios. */
 (() => {
   'use strict';
+  const id = nome => document.getElementById(`caso-3d-${nome}`);
   const tela = document.getElementById('caso-3d');
-  const controle = document.getElementById('caso-3d-rotacao');
-  const bloco = document.getElementById('caso-3d-dados');
-  const dias = document.getElementById('caso-3d-dias');
-  const reducao = document.getElementById('caso-3d-reducao');
-  const metrica = document.getElementById('caso-3d-metrica');
-  const leitura = document.getElementById('caso-3d-leitura');
-  const volta = document.getElementById('caso-3d-restaurar');
-  const diasValor = document.getElementById('caso-3d-dias-valor');
-  const reducaoValor = document.getElementById('caso-3d-reducao-valor');
-  if (!tela || !controle || !bloco || !dias || !reducao || !metrica || !leitura || !volta || !diasValor || !reducaoValor || !tela.getContext) return;
-  const contexto = tela.getContext('2d');
-  if (!contexto) return;
+  const bloco = id('dados'), controle = id('rotacao'), dias = id('dias'), reducao = id('reducao');
+  const metrica = id('metrica'), leitura = id('leitura'), volta = id('restaurar');
+  const diasValor = id('dias-valor'), reducaoValor = id('reducao-valor');
+  const painelDistribuicao = id('distribuicao'), resumoDistribuicao = id('distribuicao-resumo'), tabelaDistribuicao = id('distribuicao-tabela');
+  const legendaContornos = id('contornos');
+  const matematica = window.SauronMGM3D;
+  if (!tela || !bloco || !controle || !dias || !reducao || !metrica || !leitura || !volta || !diasValor || !reducaoValor || !matematica) return;
+  const c = tela.getContext('2d');
+  if (!c) return;
   let dados;
   try { dados = JSON.parse(bloco.textContent); } catch (_) { return; }
-  if (!dados.valores || !dados.p95 || !dados.dias || !dados.reducoes || !dados.selecionado) return;
-  let maximo = 1;
-  const formato = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
-  let angulo = Number(controle.value);
-  function valorExplorado(referencia) {
-    return referencia * (dados.fixo + (1 - dados.fixo) * Number(dias.value) / 10) * (1 - Number(reducao.value) / 100);
-  }
-  function projeta(dias, reducao, perda) {
-    const a = angulo * Math.PI / 180;
-    const x = dias / 30 - .5, y = reducao / 100 - .5;
+  if (!dados.valores || !dados.p95 || !dados.amostras_ordenadas || !dados.selecionado) return;
+
+  const formatos = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+  const moeda = valor => formatos.format(valor);
+  const cameras = {
+    isometrica: { angulo: -25, profundidade: 175, altura: 195, centro: 350 },
+    topo: { angulo: 0, profundidade: 300, altura: 30, centro: 300 },
+    perfil: { angulo: -25, profundidade: 75, altura: 230, centro: 390 },
+  };
+  const botoesCamera = [...document.querySelectorAll('[data-camera]')];
+  let camera = cameras.isometrica, angulo = Number(controle.value);
+  const maximo = Math.max(1, ...dados.p95.flat(), ...dados.valores.flat());
+  const fator = (d, r) => matematica.fator(dados.fixo, d, r);
+  const perda = (referencia, d, r) => referencia * fator(d, r);
+  const excedencia = (d, r) => matematica.excedencia(dados.amostras_ordenadas, fator(d, r), dados.limiar);
+  const central = () => metrica.value === 'p95' ? dados.p95_referencia : dados.media_referencia;
+
+  function projeta(d, r, valor) {
+    const a = angulo * Math.PI / 180, x = d / 30 - .5, y = r / 100 - .5;
     const horizontal = x * Math.cos(a) - y * Math.sin(a);
     const profundidade = x * Math.sin(a) + y * Math.cos(a);
-    return { x: 450 + 470 * horizontal, y: 350 + 175 * profundidade - 195 * perda / maximo, profundidade };
+    return { x: 450 + 470 * horizontal, y: camera.centro + camera.profundidade * profundidade - camera.altura * valor / maximo, profundidade };
   }
-  function linha(a, b, cor, largura = 1) {
-    contexto.beginPath(); contexto.moveTo(a.x, a.y); contexto.lineTo(b.x, b.y);
-    contexto.strokeStyle = cor; contexto.lineWidth = largura; contexto.stroke();
+  function linha(a, b, cor, largura = 1, tracejada = false) {
+    c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y);
+    c.strokeStyle = cor; c.lineWidth = largura; c.setLineDash(tracejada ? [5, 5] : []); c.stroke(); c.setLineDash([]);
   }
-  function desenhar() {
-    const c = contexto;
-    const valores = metrica.value === 'p95' ? dados.p95 : dados.valores;
-    const perda = valorExplorado(metrica.value === 'p95' ? dados.p95_referencia : dados.media_referencia);
-    maximo = Math.max(1, ...valores.flat(), perda);
-    diasValor.textContent = `${formato.format(Number(dias.value))} dias`;
-    reducaoValor.textContent = `${formato.format(Number(reducao.value))}%`;
-    leitura.textContent = `Ponto explorado: média US$ ${formato.format(valorExplorado(dados.media_referencia))} mi; P95 US$ ${formato.format(valorExplorado(dados.p95_referencia))} mi. Sem incluir o custo do controle.`;
-    c.clearRect(0, 0, tela.width, tela.height);
-    const fundo = c.createLinearGradient(0, 0, 900, 540);
-    fundo.addColorStop(0, '#1b1a23'); fundo.addColorStop(1, '#100f15');
-    c.fillStyle = fundo; c.fillRect(0, 0, 900, 540);
-    for (let i = 0; i <= 10; i++) {
-      linha(projeta(i * 3, 0, 0), projeta(i * 3, 100, 0), '#8d7a7955');
-      linha(projeta(0, i * 10, 0), projeta(30, i * 10, 0), '#8d7a7955');
+  function rotulo(texto, x, y) {
+    c.fillText(texto, Math.max(12, Math.min(888 - c.measureText(texto).width, x)), Math.max(42, Math.min(525, y)));
+  }
+  function poligono(pontos, preenchimento, borda) {
+    c.beginPath(); pontos.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.closePath();
+    c.fillStyle = preenchimento; c.fill();
+    if (borda) { c.strokeStyle = borda; c.lineWidth = .7; c.stroke(); }
+  }
+  function desenharPiso() {
+    for (let i = 0; i <= 5; i++) {
+      linha(projeta(i * 6, 0, 0), projeta(i * 6, 100, 0), '#c1b0a329');
+      linha(projeta(0, i * 20, 0), projeta(30, i * 20, 0), '#c1b0a329');
     }
+    // Para uma altura fixa, a redução é resolvida a partir do mesmo modelo multiplicativo.
+    [0.25, 0.5, 0.75].forEach(fracao => {
+      const nivel = maximo * fracao;
+      let anterior = null;
+      for (let d = 0; d <= 30; d += .5) {
+        const semControle = perda(central(), d, 0);
+        const r = semControle > 0 ? 100 * (1 - nivel / semControle) : -1;
+        if (r < 0 || r > 100) { anterior = null; continue; }
+        const ponto = projeta(d, r, 0);
+        if (anterior) linha(anterior, ponto, '#f5e5bd99', 1.6, true);
+        anterior = ponto;
+      }
+    });
+  }
+  function desenharFaixa() {
+    const lados = [
+      dados.dias.map(d => [d, 0]), dados.dias.map(d => [d, 100]),
+      dados.reducoes.map(r => [0, r]), dados.reducoes.map(r => [30, r]),
+    ];
+    for (const lado of lados) {
+      for (let i = 0; i < lado.length - 1; i++) {
+        const [d1, r1] = lado[i], [d2, r2] = lado[i + 1];
+        poligono([projeta(d1, r1, perda(dados.p5_referencia, d1, r1)),
+          projeta(d2, r2, perda(dados.p5_referencia, d2, r2)),
+          projeta(d2, r2, perda(dados.p95_referencia, d2, r2)),
+          projeta(d1, r1, perda(dados.p95_referencia, d1, r1))], '#83cbd722');
+      }
+    }
+    for (const lado of lados) {
+      for (let i = 0; i < lado.length - 1; i++) {
+        const [d1, r1] = lado[i], [d2, r2] = lado[i + 1];
+        linha(projeta(d1, r1, perda(dados.p95_referencia, d1, r1)), projeta(d2, r2, perda(dados.p95_referencia, d2, r2)), '#eaf4ebbb', 1.8);
+        linha(projeta(d1, r1, perda(dados.p5_referencia, d1, r1)), projeta(d2, r2, perda(dados.p5_referencia, d2, r2)), '#d8d7f5aa', 1.4, true);
+      }
+    }
+  }
+  function desenharSuperficie() {
     const celulas = [];
     for (let j = 0; j < dados.reducoes.length - 1; j++) {
       for (let i = 0; i < dados.dias.length - 1; i++) {
-        const pontos = [projeta(dados.dias[i], dados.reducoes[j], valores[j][i]),
-          projeta(dados.dias[i + 1], dados.reducoes[j], valores[j][i + 1]),
-          projeta(dados.dias[i + 1], dados.reducoes[j + 1], valores[j + 1][i + 1]),
-          projeta(dados.dias[i], dados.reducoes[j + 1], valores[j + 1][i])];
-        celulas.push({ pontos, profundidade: pontos.reduce((s, p) => s + p.profundidade, 0) / 4,
-          intensidade: (valores[j][i] + valores[j + 1][i + 1]) / (2 * maximo) });
+        const d1 = dados.dias[i], d2 = dados.dias[i + 1], r1 = dados.reducoes[j], r2 = dados.reducoes[j + 1];
+        const pontos = [[d1, r1], [d2, r1], [d2, r2], [d1, r2]].map(([d, r]) => projeta(d, r, perda(central(), d, r)));
+        const rgb = matematica.cor(excedencia((d1 + d2) / 2, (r1 + r2) / 2));
+        celulas.push({ pontos, cor: `rgb(${rgb.join(',')})`, profundidade: pontos.reduce((s, p) => s + p.profundidade, 0) / 4 });
       }
     }
     celulas.sort((a, b) => a.profundidade - b.profundidade);
-    for (const celula of celulas) {
-      const t = celula.intensidade;
-      c.beginPath(); celula.pontos.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.closePath();
-      c.fillStyle = `rgb(${Math.round(51 + 184 * t)},${Math.round(132 - 43 * t)},${Math.round(143 - 74 * t)})`;
-      c.fill(); c.strokeStyle = '#dec7b44a'; c.lineWidth = .8; c.stroke();
-    }
+    for (const celula of celulas) poligono(celula.pontos, celula.cor, '#ffffff0c');
+  }
+  function desenharEixos() {
     const origem = projeta(0, 0, 0), dx = projeta(30, 0, 0), ry = projeta(0, 100, 0), altura = projeta(0, 0, maximo);
-    linha(origem, dx, '#e6c8ae', 2); linha(origem, ry, '#a9d9cc', 2); linha(origem, altura, '#d7d0d2', 2);
-    function rotulo(texto, x, y) {
-      c.fillText(texto, Math.max(12, Math.min(888 - c.measureText(texto).width, x)), Math.max(42, Math.min(525, y)));
-    }
-    c.font = 'bold 18px system-ui, sans-serif'; c.fillStyle = '#f4e5d9';
+    linha(origem, dx, '#ead6bf', 2); linha(origem, ry, '#bce4d9', 2); linha(origem, altura, '#ece4e3', 2);
+    c.font = 'bold 17px system-ui, sans-serif'; c.fillStyle = '#f4e5d9';
     rotulo('DURAÇÃO · 30 dias', dx.x - 25, dx.y + 26);
     rotulo('REDUÇÃO · 100%', ry.x - 80, ry.y + 28);
     rotulo(metrica.value === 'p95' ? 'PERDA · P95' : 'PERDA MÉDIA', altura.x - 42, altura.y - 18);
-    c.font = '17px system-ui, sans-serif'; c.fillStyle = '#d8c8bf';
-    rotulo(`US$ ${formato.format(maximo)} mi`, altura.x - 42, altura.y + 1);
-    const ponto = projeta(Number(dias.value), Number(reducao.value), perda);
-    const base = projeta(Number(dias.value), Number(reducao.value), 0);
-    linha(base, ponto, '#fff4dfaa', 1.5);
+    c.font = '16px system-ui, sans-serif'; c.fillStyle = '#d8c8bf';
+    rotulo(`US$ ${moeda(maximo)} mi`, altura.x - 42, altura.y + 1);
+  }
+  function desenharMarcador(d, r) {
+    const ponto = projeta(d, r, perda(central(), d, r)), base = projeta(d, r, 0);
+    linha(base, ponto, '#fff4dfe0', 1.7, true);
     c.beginPath(); c.arc(ponto.x, ponto.y, 10, 0, 2 * Math.PI); c.fillStyle = '#fff2d966'; c.fill();
     c.beginPath(); c.arc(ponto.x, ponto.y, 5, 0, 2 * Math.PI); c.fillStyle = '#fff5df'; c.fill();
-    c.font = 'bold 18px system-ui, sans-serif'; c.fillStyle = '#fff5df';
-    const valorPonto = `PONTO · US$ ${formato.format(perda)} mi`;
-    const larguraPonto = c.measureText(valorPonto).width + 24;
-    c.fillStyle = '#16141dea'; c.fillRect(888 - larguraPonto, 43, larguraPonto, 30);
-    c.fillStyle = '#fff5df'; c.fillText(valorPonto, 900 - larguraPonto, 64);
+    const textos = [`MÉDIA · US$ ${moeda(perda(dados.media_referencia, d, r))} mi`, `P95 · US$ ${moeda(perda(dados.p95_referencia, d, r))} mi`];
+    c.font = 'bold 16px system-ui, sans-serif';
+    const largura = Math.max(...textos.map(texto => c.measureText(texto).width)) + 24;
+    c.fillStyle = '#16141deF'; c.fillRect(888 - largura, 40, largura, 53);
+    c.fillStyle = '#fff5df'; textos.forEach((texto, i) => c.fillText(texto, 900 - largura, 60 + i * 22));
+  }
+  function desenharDistribuicao() {
+    if (!painelDistribuicao || !resumoDistribuicao || !tabelaDistribuicao) return;
+    const grafico = painelDistribuicao.getContext('2d');
+    if (!grafico) return;
+    const r = Number(reducao.value), duracoes = [0, 5, 10, 20, 30], amostras = dados.amostras_ordenadas;
+    const extremo = (amostras[amostras.length - 1] || 0) * fator(30, r);
+    const historicos = duracoes.map(d => matematica.histograma(amostras, fator(d, r), extremo, 30));
+    const frequenciaMaxima = Math.max(1, ...historicos.flat());
+    grafico.clearRect(0, 0, 900, 310); grafico.fillStyle = '#15151c'; grafico.fillRect(0, 0, 900, 310);
+    grafico.font = '15px system-ui, sans-serif'; grafico.lineWidth = 2;
+    const cores = ['#bdc8f3', '#89b5db', '#82d3cf', '#b4d9a1', '#e4bf8f'];
+    historicos.forEach((hist, linhaIndice) => {
+      const base = 50 + linhaIndice * 48;
+      grafico.strokeStyle = '#7e777844'; grafico.beginPath(); grafico.moveTo(100, base); grafico.lineTo(850, base); grafico.stroke();
+      grafico.fillStyle = '#dfd2c9'; grafico.fillText(`${duracoes[linhaIndice]} dias`, 12, base);
+      grafico.beginPath(); grafico.moveTo(100, base);
+      hist.forEach((quantidade, i) => grafico.lineTo(100 + (i + .5) * 750 / hist.length, base - 32 * quantidade / frequenciaMaxima));
+      grafico.lineTo(850, base); grafico.strokeStyle = cores[linhaIndice]; grafico.lineWidth = 2; grafico.stroke();
+    });
+    grafico.fillStyle = '#dfd2c9'; grafico.fillText('US$ 0 mi', 100, 303);
+    grafico.textAlign = 'right'; grafico.fillText(`US$ ${moeda(extremo)} mi`, 850, 303); grafico.textAlign = 'left';
+    resumoDistribuicao.textContent = `Redução explorada: ${moeda(r)}%. As alturas representam contagens por faixa, na mesma escala para todas as durações.`;
+    tabelaDistribuicao.replaceChildren(...duracoes.map(d => {
+      const escala = fator(d, r), item = document.createElement('li');
+      item.textContent = `${d} dias: P5 US$ ${moeda(matematica.quantil(amostras, .05) * escala)} mi; mediana US$ ${moeda(matematica.quantil(amostras, .5) * escala)} mi; P95 US$ ${moeda(matematica.quantil(amostras, .95) * escala)} mi.`;
+      return item;
+    }));
+  }
+  function desenhar() {
+    const d = Number(dias.value), r = Number(reducao.value);
+    diasValor.textContent = `${moeda(d)} dias`; reducaoValor.textContent = `${moeda(r)}%`;
+    leitura.textContent = `Ponto explorado: média US$ ${moeda(perda(dados.media_referencia, d, r))} mi; P5 US$ ${moeda(perda(dados.p5_referencia, d, r))} mi; P95 US$ ${moeda(perda(dados.p95_referencia, d, r))} mi; ${moeda(excedencia(d, r) * 100)}% acima de US$ ${moeda(dados.limiar)} mi. Sem incluir o custo do controle.`;
+    if (legendaContornos) legendaContornos.textContent = `Contornos projetados no piso: US$ ${moeda(maximo * .25)}, ${moeda(maximo * .5)} e ${moeda(maximo * .75)} mi, quando atingidos pela superfície selecionada.`;
+    c.clearRect(0, 0, tela.width, tela.height);
+    const fundo = c.createLinearGradient(0, 0, 900, 540);
+    fundo.addColorStop(0, '#1d1b25'); fundo.addColorStop(1, '#10131b'); c.fillStyle = fundo; c.fillRect(0, 0, 900, 540);
+    desenharPiso(); desenharFaixa(); desenharSuperficie(); desenharFaixa(); desenharEixos(); desenharMarcador(d, r);
+  }
+  function selecionarCamera(nome) {
+    camera = cameras[nome]; angulo = camera.angulo; controle.value = angulo;
+    botoesCamera.forEach(botao => botao.setAttribute('aria-pressed', String(botao.dataset.camera === nome)));
+    desenhar();
   }
   controle.addEventListener('input', () => { angulo = Number(controle.value); desenhar(); });
   [dias, reducao, metrica].forEach(elemento => elemento.addEventListener('input', desenhar));
+  reducao.addEventListener('input', desenharDistribuicao);
   volta.addEventListener('click', () => {
-    dias.value = dados.selecionado.dias; reducao.value = dados.selecionado.reducao;
-    metrica.value = 'media'; angulo = -25; controle.value = angulo; desenhar();
+    dias.value = dados.selecionado.dias; reducao.value = dados.selecionado.reducao; metrica.value = 'media'; selecionarCamera('isometrica'); desenharDistribuicao();
   });
+  botoesCamera.forEach(botao => botao.addEventListener('click', () => selecionarCamera(botao.dataset.camera)));
   let arrasto = null;
-  tela.addEventListener('pointerdown', evento => {
-    arrasto = { x: evento.clientX, angulo }; tela.setPointerCapture(evento.pointerId);
-  });
+  tela.addEventListener('pointerdown', evento => { arrasto = { x: evento.clientX, angulo }; tela.setPointerCapture(evento.pointerId); });
   tela.addEventListener('pointermove', evento => {
     if (!arrasto) return;
     angulo = Math.max(-75, Math.min(75, arrasto.angulo + (evento.clientX - arrasto.x) * .35));
@@ -107,4 +183,5 @@
   });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(nome => tela.addEventListener(nome, () => { arrasto = null; }));
   desenhar();
+  desenharDistribuicao();
 })();
