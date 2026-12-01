@@ -36,7 +36,25 @@
     const fracao = posicao - inferior;
     return ordenadas[inferior] * (1 - fracao) + ordenadas[Math.min(inferior + 1, ordenadas.length - 1)] * fracao;
   }
-  const api = { fator, excedencia, cor, histograma, quantil };
+  function pontoNoTriangulo(ponto, a, b, c) {
+    const determinante = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
+    if (Math.abs(determinante) < 1e-9) return null;
+    const u = ((b.y - c.y) * (ponto.x - c.x) + (c.x - b.x) * (ponto.y - c.y)) / determinante;
+    const v = ((c.y - a.y) * (ponto.x - c.x) + (a.x - c.x) * (ponto.y - c.y)) / determinante;
+    const w = 1 - u - v;
+    if (u < -1e-9 || v < -1e-9 || w < -1e-9) return null;
+    return { dias: u * a.dias + v * b.dias + w * c.dias,
+      reducao: u * a.reducao + v * b.reducao + w * c.reducao };
+  }
+  function selecionarPonto(ponto, celulas) {
+    for (let i = celulas.length - 1; i >= 0; i--) {
+      const [a, b, c, d] = celulas[i].pontos;
+      const resultado = pontoNoTriangulo(ponto, a, b, c) || pontoNoTriangulo(ponto, a, c, d);
+      if (resultado) return resultado;
+    }
+    return null;
+  }
+  const api = { fator, excedencia, cor, histograma, quantil, pontoNoTriangulo, selecionarPonto };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.SauronMGM3D = api;
 })(typeof window === 'undefined' ? globalThis : window);

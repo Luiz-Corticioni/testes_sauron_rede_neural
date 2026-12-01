@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { fator, excedencia, cor, histograma, quantil } = require('../inventario/static/inventario/caso_mgm_math.js');
+const { fator, excedencia, cor, histograma, quantil, pontoNoTriangulo, selecionarPonto } = require('../inventario/static/inventario/caso_mgm_math.js');
 
 assert.equal(fator(.2, 10, 25), .75);
 assert.equal(fator(.2, 0, 0), .2);
@@ -20,4 +20,14 @@ assert.deepEqual(histograma(amostras, .5, 50, 2), [4, 1]);
 assert.equal(quantil(amostras, .5), 10);
 assert.equal(quantil([0, 10], .5), 5);
 assert.equal(quantil([], .95), 0);
-console.log('OK: fator, excedência estrita, empates, extremos, escala, histograma e quantis.');
+const a = {x: 0, y: 0, dias: 0, reducao: 0};
+const b = {x: 10, y: 0, dias: 10, reducao: 0};
+const c = {x: 10, y: 10, dias: 10, reducao: 100};
+const d = {x: 0, y: 10, dias: 0, reducao: 100};
+assert.deepEqual(pontoNoTriangulo({x: 7.5, y: 2.5}, a, b, c), {dias: 7.5, reducao: 25});
+assert.deepEqual(selecionarPonto({x: 2.5, y: 7.5}, [{pontos: [a, b, c, d]}]), {dias: 2.5, reducao: 75});
+assert.equal(selecionarPonto({x: 15, y: 5}, [{pontos: [a, b, c, d]}]), null);
+assert.equal(pontoNoTriangulo({x: 0, y: 0}, a, a, a), null);
+const frente = [a, b, c, d].map(p => ({...p, dias: p.dias + 10}));
+assert.deepEqual(selecionarPonto({x: 2.5, y: 7.5}, [{pontos: [a, b, c, d]}, {pontos: frente}]), {dias: 12.5, reducao: 75});
+console.log('OK: cenários, distribuição, cores e seleção projetada.');
