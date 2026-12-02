@@ -182,6 +182,11 @@ IMUNE_TOLERANCIA_DIAS = int(os.getenv("SAURON_IMUNE_TOLERANCIA", "30"))
 IMUNE_TAXA_REJEICAO = float(os.getenv("SAURON_IMUNE_REJEICAO", ".6"))
 IMUNE_MIN_REJEICOES = int(os.getenv("SAURON_IMUNE_MIN_REJEICOES", "3"))
 import math
+SAURON_FILA_CVSS_LIMIAR = float(os.getenv("SAURON_FILA_CVSS_LIMIAR", "9"))
+SAURON_FILA_EPSS_LIMIAR = float(os.getenv("SAURON_FILA_EPSS_LIMIAR", "0.5"))
+if (not math.isfinite(SAURON_FILA_CVSS_LIMIAR) or not 0 <= SAURON_FILA_CVSS_LIMIAR <= 10
+        or not math.isfinite(SAURON_FILA_EPSS_LIMIAR) or not 0 <= SAURON_FILA_EPSS_LIMIAR <= 1):
+    raise ValueError("Limiares da fila devem ser finitos: CVSS entre 0 e 10 e EPSS entre 0 e 1.")
 
 if not (
     0 < IMUNE_LIMIAR <= 1

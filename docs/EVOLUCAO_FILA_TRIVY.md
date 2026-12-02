@@ -6,14 +6,18 @@ Em **Fila de decisões**, usuários com as permissões de leitura de ativo,
 vulnerabilidade e incidência podem pesquisar incidências não corrigidas. A
 ordem é calculada pelo banco, com paginação: decisões pendentes, vínculos
 sugeridos, prazos internos vencidos, KEV em ativo declarado exposto, demais
-KEV, CVSS base a partir de 9 e, por fim, os demais casos. Em cada grupo vêm
+KEV, EPSS recente acima do limiar, CVSS acima do limiar e, por fim, os demais casos. Em cada grupo vêm
 primeiro os registros detectados há mais tempo. Ela não altera os registros,
 o modelo linear ou o cálculo de Monte Carlo.
 
 A fila apresenta responsável pelo ativo, prazo e EPSS com seu estado de
-atualização. EPSS e SSVC **não participam da ordenação**; KEV e exposição são
+atualização. EPSS recente participa da ordenação, enquanto SSVC não participa; KEV e exposição são
 declarações/observações locais, não prova de comprometimento. A regra é fixa,
-não é política configurável por organização ou recomendação automática.
+não é recomendação automática. Os limiares globais podem ser configurados no
+`.env`: `SAURON_FILA_CVSS_LIMIAR` de 0 a 10 (padrão 9) e
+`SAURON_FILA_EPSS_LIMIAR` de 0 a 1 (padrão 0,5). EPSS sem data, com data futura
+ou com mais de dois dias não ativa a regra. Os critérios de ordenação são fixos;
+não há política individual por organização nem edição pela interface.
 Usuários que também têm as permissões de observações e revisões veem até 20
 observações não revisadas ou inconclusivas, respeitando a retenção; elas não
 são tratadas como incidências confirmadas.
@@ -46,4 +50,4 @@ e seus limites estão em [acesso de rede](ACESSO_REDE_PRIVADA.md).
 Trivy, Jira/GLPI e dados externos ainda requerem validação com fontes reais e
 credenciais autorizadas para cada ambiente. Esta entrega não acrescenta SBOM,
 novos coletores Nmap/GLPI, novos relatórios financeiros ou interface de política
-configurável; são trabalhos posteriores.
+por organização; são trabalhos posteriores.

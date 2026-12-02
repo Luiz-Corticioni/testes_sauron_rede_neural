@@ -1,4 +1,5 @@
 from django.core.paginator import Paginator
+from django.conf import settings
 from django.db.models import OuterRef, Q, Subquery
 from django.shortcuts import render
 from django.views.decorators.http import require_GET
@@ -23,6 +24,8 @@ def fila(request):
         "itens": [explicar(i) for i in pagina], "pagina": pagina,
         "busca": request.GET.get("q", "").strip()[:100],
         "observacoes": observacoes,
+        "limiar_cvss": settings.SAURON_FILA_CVSS_LIMIAR,
+        "limiar_epss": settings.SAURON_FILA_EPSS_LIMIAR,
     })
     resposta["Cache-Control"] = "no-store"
     return resposta

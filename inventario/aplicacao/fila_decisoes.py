@@ -1,4 +1,6 @@
 """Fila consultiva baseada em regras explícitas, independente do modelo linear."""
+from datetime import timedelta
+from django.conf import settings
 from django.db.models import Case, IntegerField, Value, When
 from django.utils import timezone
 
@@ -8,6 +10,7 @@ from inventario.models import Incidencia
 
 def consultar_fila():
     hoje = timezone.localdate()
+    hoje_epss = timezone.now().date()
     return (Incidencia.objects.exclude(status=Incidencia.Status.CORRIGIDA)
             .select_related("ativo", "vulnerabilidade", "solicitada_por")
             .annotate(ordem_fila=Case(
@@ -20,8 +23,11 @@ def consultar_fila():
                 When(status__in=[Incidencia.Status.ABERTA, Incidencia.Status.TRATAMENTO],
                      vulnerabilidade__kev=True, then=Value(4)),
                 When(status__in=[Incidencia.Status.ABERTA, Incidencia.Status.TRATAMENTO],
-                     vulnerabilidade__cvss__gte=9, then=Value(5)),
-                default=Value(6), output_field=IntegerField(),
+                     vulnerabilidade__epss__gte=settings.SAURON_FILA_EPSS_LIMIAR,
+                     vulnerabilidade__epss_data__range=(hoje_epss-timedelta(days=2), hoje_epss), then=Value(5)),
+                When(status__in=[Incidencia.Status.ABERTA, Incidencia.Status.TRATAMENTO],
+                     vulnerabilidade__cvss__gte=settings.SAURON_FILA_CVSS_LIMIAR, then=Value(6)),
+                default=Value(7), output_field=IntegerField(),
             )).order_by("ordem_fila", "detectada_em", "pk"))
 
 
@@ -32,8 +38,9 @@ def explicar(incidencia):
         2: ("Prazo vencido", "O prazo interno de correção foi ultrapassado."),
         3: ("KEV e exposição declarada", "A CVE consta como KEV e o ativo foi marcado como exposto."),
         4: ("KEV", "A CVE consta como KEV no registro local."),
-        5: ("CVSS crítico", "A severidade base informada é igual ou superior a 9."),
-        6: ("Acompanhar", "Nenhuma das regras anteriores se aplicou."),
+        5: ("EPSS recente acima do limiar", "O EPSS local recente atinge o limiar configurado."),
+        6: ("CVSS acima do limiar", "A severidade base atinge o limiar configurado."),
+        7: ("Acompanhar", "Nenhuma das regras anteriores se aplicou."),
     }
     titulo, motivo = descricoes[incidencia.ordem_fila]
     return {"incidencia": incidencia, "titulo": titulo, "motivo": motivo,

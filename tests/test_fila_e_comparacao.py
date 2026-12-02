@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from inventario.aplicacao.comparacao_trivy import comparar_trivy
 from inventario.aplicacao.fila_decisoes import consultar_fila, explicar
-from inventario.models import Incidencia, ObservacaoImportada
+from inventario.models import Incidencia, ObservacaoImportada, Vulnerabilidade
 from .base import BancoTeste
 
 
@@ -45,6 +45,21 @@ class ComparacaoTrivy(SimpleTestCase):
 
 
 class FilaEComparacaoWeb(BancoTeste):
+    @override_settings(SAURON_FILA_EPSS_LIMIAR=0.5, SAURON_FILA_CVSS_LIMIAR=9)
+    def test_regra_epss_apenas_recente_e_limiares_configuraveis(self):
+        Vulnerabilidade.objects.filter(pk=self.v.pk).update(kev=False, cvss=5, epss=.8,
+                                                           epss_data=timezone.now().date())
+        Incidencia.objects.filter(pk=self.i.pk).update(prazo_correcao=None)
+        item = consultar_fila().get(pk=self.i.pk)
+        self.assertEqual(explicar(item)["titulo"], "EPSS recente acima do limiar")
+        for data in (timezone.now().date()-timedelta(days=3), timezone.now().date()+timedelta(days=1), None):
+            with self.subTest(data=data):
+                Vulnerabilidade.objects.filter(pk=self.v.pk).update(epss_data=data)
+                self.assertEqual(consultar_fila().get(pk=self.i.pk).ordem_fila, 7)
+        Vulnerabilidade.objects.filter(pk=self.v.pk).update(epss_data=timezone.now().date())
+        with self.settings(SAURON_FILA_EPSS_LIMIAR=.9, SAURON_FILA_CVSS_LIMIAR=4):
+            self.assertEqual(explicar(consultar_fila().get(pk=self.i.pk))["titulo"], "CVSS acima do limiar")
+
     def test_fila_explicavel_e_filtravel_sem_alterar_incidencias(self):
         hoje = timezone.localdate()
         Incidencia.objects.filter(pk=self.i.pk).update(status="SUGERIDA")
