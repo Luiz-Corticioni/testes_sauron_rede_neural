@@ -31,6 +31,53 @@ class GuardaMigracao(SimpleTestCase):
 
 
 @skipUnless(connection.vendor == "postgresql", "Exige banco PostgreSQL de teste descartável.")
+class ParidadeAuroraMigrada(BancoTransacionalTeste):
+    def comparar_cenario(self, cenario):
+        from inventario.aplicacao.montecarlo import calcular_montecarlo
+        from inventario.infraestrutura.auditoria import verificar_cadeia
+
+        campos = ("antes", "depois", "quantidade_incidencias", "quantidade_ativos", "n")
+        with TemporaryDirectory(prefix="sauron-paridade-aurora-") as pasta:
+            raiz = Path(pasta)
+            origem = raiz / "origem.sqlite3"
+            ambiente = dict(os.environ, SAURON_DEBUG="1", DATABASE_URL="", SAURON_DB_PATH=str(origem),
+                            SAURON_DATA_DIR=str(raiz / "dados"), SAURON_AUDIT_HMAC_KEY=settings.SAURON_AUDIT_HMAC_KEY,
+                            SAURON_ROTINAS_SEM_REDE="1")
+            manage = Path(settings.BASE_DIR) / "manage.py"
+
+            def executar(*args):
+                resultado = subprocess.run([sys.executable, str(manage), *args], env=ambiente,
+                                           capture_output=True, text=True, timeout=180)
+                self.assertEqual(resultado.returncode, 0, resultado.stderr[-3000:])
+                return resultado.stdout
+
+            executar("migrate", "--noinput", "--verbosity", "0")
+            executar("seed_demo", "--cenario-aurora", cenario)
+            saida = executar("shell", "--no-imports", "-c", "\n".join([
+                "import json",
+                "from inventario.aplicacao.montecarlo import calcular_montecarlo",
+                "r = calcular_montecarlo({'n': 100, 'seed': 42, 'modo_demonstracao': True})",
+                f"print(json.dumps({{k: r[k] for k in {campos!r}}}))",
+            ]))
+            esperado = json.loads(saida.strip().splitlines()[-1])
+            connection.ensure_connection()
+            with patch.dict(connection.settings_dict, {"NAME": "sauron_migracao_teste_isolado"}), \
+                    patch.object(type(self), "databases", self.databases | {"ensaio_origem_sqlite"}):
+                call_command("ensaiar_migracao_sqlite_postgres", origem=origem, destino_descartavel=True)
+                self.assertEqual(Ativo.objects.count(), 50)
+                self.assertGreaterEqual(Vulnerabilidade.objects.count(), 30)
+                self.assertTrue(verificar_cadeia(verificar_ancora=False)["integra"])
+                resultado = calcular_montecarlo({"n": 100, "seed": 42, "modo_demonstracao": True})
+                self.assertEqual({campo: resultado[campo] for campo in campos}, esperado)
+
+    def test_aurora_conturbada(self):
+        self.comparar_cenario("conturbado")
+
+    def test_aurora_controlada(self):
+        self.comparar_cenario("controlado")
+
+
+@skipUnless(connection.vendor == "postgresql", "Exige banco PostgreSQL de teste descartável.")
 class EnsaioMigracao(BancoTransacionalTeste):
     def test_preserva_dados_auditoria_relacoes_e_recusa_repeticao(self):
         with TemporaryDirectory(prefix="sauron-origem-teste-") as pasta:
