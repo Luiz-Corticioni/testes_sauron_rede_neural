@@ -23,7 +23,7 @@ from inventario.aplicacao.tickets import PERMISSOES_TICKET
 from inventario.aplicacao.observacoes import LEITURA as LEITURA_OBSERVACOES, IMPORTAR as IMPORTAR_OBSERVACOES
 from inventario.aplicacao.retencao_observacoes import PERMISSOES as PERMISSOES_RETENCAO_OBSERVACOES
 from inventario.aplicacao.fair import LEITURA as LEITURA_FAIR, ESCRITA as ESCRITA_FAIR
-from inventario.web import views_documentos
+from inventario.web import views_documentos, views_comparacao_sbom
 from inventario.web import views_scanner
 from inventario.web import views_relacoes
 from inventario.web import views_cobertura
@@ -115,6 +115,7 @@ urlpatterns = [
     path("grafo-relacoes/", proteger(views_relacoes.painel, *LEITURA_RELACOES), name="grafo_relacoes"),
     path("api/grafo-relacoes/", proteger(views_relacoes.api, *LEITURA_RELACOES), name="api_grafo_relacoes"),
     path("documentos/", proteger(views_documentos.lista, *LEITURA_DOCUMENTOS), name="documentos"),
+    path("documentos/comparar-sbom/", proteger(views_comparacao_sbom.comparar_web, *LEITURA_DOCUMENTOS), name="comparar_sbom"),
     path("scanner/", proteger(views_scanner.importar, *ESCRITA_DOCUMENTOS), name="scanner_importar"),
     path("observacoes/", proteger(views_observacoes.lista, *LEITURA_OBSERVACOES), name="observacoes_lista"),
     path("observacoes/importar/", proteger(views_observacoes.importar_web, *IMPORTAR_OBSERVACOES), name="observacoes_importar"),

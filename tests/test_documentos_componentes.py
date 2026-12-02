@@ -292,18 +292,13 @@ class DocumentosIntegrados(BancoTesteComBackup):
     def test_upload_web_grava_mesmo_fluxo_e_escapa_textos(self):
         d = sbom()
         d["components"][0]["name"] = "<script>alert(1)</script>"
-        r = self.client.post(
-            "/documentos/",
-            {
-                "ativo": self.a.pk,
-                "escopo": "App",
-                "origem": "Scanner",
-                "aplicar": "on",
-                "arquivo": SimpleUploadedFile(
-                    "sbom.json", dados(d), content_type="application/json"
-                ),
-            },
-        )
+        campos = {"ativo": self.a.pk, "escopo": "App", "origem": "Scanner"}
+        upload = lambda: SimpleUploadedFile("sbom.json", dados(d), content_type="application/json")
+        previa = self.client.post("/documentos/", {**campos, "arquivo": upload()})
+        self.assertContains(previa, "Prévia concluída")
+        self.assertEqual(DocumentoInventario.objects.count(), 0)
+        r = self.client.post("/documentos/", {**campos, "aplicar": "on", "arquivo": upload(),
+                                              "confirmacao": previa.context["form"].initial["confirmacao"]})
         self.assertEqual(r.status_code, 200)
         self.assertEqual(DocumentoInventario.objects.count(), 1)
         doc = DocumentoInventario.objects.get()

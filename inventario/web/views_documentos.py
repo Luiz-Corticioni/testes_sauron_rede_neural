@@ -1,6 +1,7 @@
 """Interface de documentos: leitura paginada; escrita autorizada e sem rede."""
 from django import forms
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core import signing
 from django.db.models import Prefetch
 from django.http import HttpResponse
 import hashlib
@@ -18,6 +19,7 @@ class ImportacaoDocumento(forms.Form):
     escopo = forms.CharField(max_length=200, label="Aplicação/implantação descrita")
     origem = forms.CharField(max_length=200, label="Origem declarada (ferramenta ou fornecedor)")
     aplicar = forms.BooleanField(required=False, label="Gravar após validar (desmarcado: apenas prévia)")
+    confirmacao = forms.CharField(required=False, widget=forms.HiddenInput)
 
     def clean_arquivo(self):
         arquivo = self.cleaned_data["arquivo"]
@@ -37,13 +39,28 @@ def lista(request):
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
         try:
-            resultado = importar(d["ativo"].pk, d["arquivo"].read(MAX_BYTES+1), request.user, d["escopo"], d["origem"], d["aplicar"])
+            conteudo = d["arquivo"].read(MAX_BYTES+1)
+            vinculo = {"usuario": request.user.pk, "ativo": d["ativo"].pk, "escopo": d["escopo"],
+                       "origem": d["origem"], "arquivo_sha256": hashlib.sha256(conteudo).hexdigest()}
+            if d["aplicar"]:
+                try:
+                    validado = signing.loads(d["confirmacao"], salt="documento-previa-v1", max_age=600)
+                except signing.BadSignature as erro:
+                    raise ValidationError("Prévia ausente, inválida ou expirada; gere outra.") from erro
+                if validado != vinculo:
+                    raise ValidationError("Arquivo ou contexto mudou; gere outra prévia.")
+            resultado = importar(d["ativo"].pk, conteudo, request.user, d["escopo"], d["origem"], d["aplicar"])
+            if not d["aplicar"]:
+                form = ImportacaoDocumento(initial={"ativo": d["ativo"], "escopo": d["escopo"],
+                    "origem": d["origem"], "confirmacao": signing.dumps(vinculo, salt="documento-previa-v1")})
         except (ValueError, ValidationError) as erro:
             form.add_error(None, erro)
     docs = DocumentoInventario.objects.select_related("ativo", "importado_por").defer("conteudo")
     if request.GET.get("ativo"):
         docs = docs.filter(ativo_id=request.GET["ativo"])
-    return render(request, "inventario/documentos.html", {**paginar(docs, request), "form": form, "resultado": resultado, "pode_importar": pode})
+    resposta = render(request, "inventario/documentos.html", {**paginar(docs, request), "form": form, "resultado": resultado, "pode_importar": pode})
+    resposta["Cache-Control"] = "no-store"
+    return resposta
 
 
 @require_http_methods(["GET", "POST"])

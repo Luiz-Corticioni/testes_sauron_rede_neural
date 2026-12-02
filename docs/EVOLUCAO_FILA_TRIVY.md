@@ -48,6 +48,7 @@ Os ensaios de PostgreSQL e recuperação estão em
 depende de acesso, backup, ensaio e homologação. O acesso HTTP direto solicitado
 e seus limites estão em [acesso de rede](ACESSO_REDE_PRIVADA.md).
 Trivy, Jira/GLPI e dados externos ainda requerem validação com fontes reais e
-credenciais autorizadas para cada ambiente. Esta entrega não acrescenta SBOM,
+credenciais autorizadas para cada ambiente. O projeto já tinha importação de
+SBOM e ganhou [comparação de versões](COMPARACAO_SBOM.md). Esta entrega não acrescenta
 novos coletores Nmap/GLPI, novos relatórios financeiros ou interface de política
 por organização; são trabalhos posteriores.

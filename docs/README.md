@@ -21,6 +21,7 @@ laboratório ou demonstração e seus resultados não comprovam eventos reais.
 | Conferir evidências e limites da validação mais recente | [Validação da entrega](VALIDACAO_ENTREGA_2026-12-01.md) |
 | Comparar testes e migração em SQLite e PostgreSQL | [Paridade PostgreSQL](PARIDADE_POSTGRESQL_2026-12-02.md) |
 | Triar incidências e comparar dois relatórios Trivy | [Fila e comparação Trivy](EVOLUCAO_FILA_TRIVY.md) |
+| Revisar e comparar versões de documentos CycloneDX | [Comparação de SBOMs](COMPARACAO_SBOM.md) |
 | Abrir no Windows, preparar banco, atualizar e iniciar o agendador | [Instalação Windows](INSTALACAO_WINDOWS.md) |
 | Instalar e atualizar em Fedora/RHEL | [Instalação Linux](INSTALACAO_LINUX.md) |
 | Aprender o fluxo de telas e cada grupo de recursos | [Manual de uso](GUIA_DE_USO.md) |

@@ -76,6 +76,9 @@ def importar(ativo_id, conteudo, usuario, escopo, origem, aplicar=False):
         resumo = {"tipo": dados["tipo"], "sha256": assinatura, "previa": not aplicar,
                   "componentes": len(dados.get("itens", [])), "identidades_unicas": len(componentes), "achados": len(dados.get("achados", [])), "declaracoes": len(dados.get("declaracoes", []))}
         if not aplicar:
+            resumo.update(itens_previa=dados.get("itens", [])[:50],
+                          achados_previa=dados.get("achados", [])[:50],
+                          declaracoes_previa=dados.get("declaracoes", [])[:50])
             return resumo
         documento, novo = DocumentoInventario.objects.get_or_create(ativo=ativo, tipo=dados["tipo"], sha256=assinatura, origem=origem, escopo=escopo,
             defaults={"identificador": identificador, "versao": dados["versao"], "conteudo": serializar(bruto), "importado_por": usuario})
