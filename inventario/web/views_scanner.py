@@ -1,4 +1,5 @@
 from django import forms
+import hashlib
 from django.contrib import messages
 from django.core import signing
 from django.core.exceptions import ValidationError
@@ -7,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 from inventario.aplicacao.scanner import LIMITE, extrair_relatorio, gravar, revisar
+from inventario.aplicacao.comparacao_scanner import comparar_relatorios
 from inventario.models import Ativo, RelatorioScanner, RevisaoAchadoScanner
 from inventario.web.paginacao import paginar
 
@@ -28,6 +30,23 @@ class ScannerForm(forms.Form):
         return arquivo
 
 
+class CompararScannerForm(forms.Form):
+    anterior = forms.ModelChoiceField(queryset=RelatorioScanner.objects.select_related("ativo"), label="Relatório anterior")
+    atual = forms.ModelChoiceField(queryset=RelatorioScanner.objects.select_related("ativo"), label="Relatório atual")
+
+
+@require_GET
+def comparacao(request):
+    form = CompararScannerForm(request.GET or None)
+    resultado = None
+    if form.is_valid():
+        try:
+            resultado = comparar_relatorios(form.cleaned_data["anterior"], form.cleaned_data["atual"])
+        except ValidationError as erro:
+            form.add_error(None, erro)
+    return render(request, "inventario/scanner_comparar.html", {"form": form, "resultado": resultado})
+
+
 @require_http_methods(["GET", "POST"])
 def importar(request):
     form = ScannerForm(request.POST or None, request.FILES or None)
@@ -39,7 +58,7 @@ def importar(request):
             formato = dados['formato'] or 'trivy'
             data, achados, ignorados, assinatura = extrair_relatorio(conteudo, formato, dados['observado_em'])
             vinculo = {"usuario": request.user.pk, "ativo": dados["ativo"].pk, "escopo": dados["escopo"],
-                       "origem": dados["origem"], "sha256": assinatura, "formato": formato, "observado_em": dados['observado_em']}
+                       "origem": dados["origem"], "sha256": assinatura, "arquivo_sha256": hashlib.sha256(conteudo).hexdigest(), "formato": formato, "observado_em": dados['observado_em']}
             if dados["confirmacao"]:
                 try:
                     validado = signing.loads(dados["confirmacao"], salt="scanner-previa", max_age=600)

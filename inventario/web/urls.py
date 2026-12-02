@@ -117,6 +117,7 @@ urlpatterns = [
     path("documentos/", proteger(views_documentos.lista, *LEITURA_DOCUMENTOS), name="documentos"),
     path("documentos/comparar-sbom/", proteger(views_comparacao_sbom.comparar_web, *LEITURA_DOCUMENTOS), name="comparar_sbom"),
     path("scanner/", proteger(views_scanner.importar, *ESCRITA_DOCUMENTOS), name="scanner_importar"),
+    path("scanner/comparar/", proteger(views_scanner.comparacao, *LEITURA_DOCUMENTOS), name="scanner_comparar"),
     path("observacoes/", proteger(views_observacoes.lista, *LEITURA_OBSERVACOES), name="observacoes_lista"),
     path("observacoes/importar/", proteger(views_observacoes.importar_web, *IMPORTAR_OBSERVACOES), name="observacoes_importar"),
     path("observacoes/<int:pk>/", proteger(views_observacoes.detalhe, *LEITURA_OBSERVACOES), name="observacao_detalhe"),

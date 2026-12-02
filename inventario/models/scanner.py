@@ -8,6 +8,8 @@ class RelatorioScanner(models.Model):
     origem = models.CharField(max_length=200)
     observado_em = models.DateTimeField()
     sha256 = models.CharField(max_length=64)
+    formato = models.CharField(max_length=20, default="legado")
+    alvo_sha256 = models.CharField(max_length=64, blank=True, default="")
     achados = models.JSONField()
     ignorados = models.PositiveIntegerField(default=0)
     importado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)

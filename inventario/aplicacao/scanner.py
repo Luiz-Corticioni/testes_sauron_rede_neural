@@ -13,6 +13,21 @@ from inventario.models import Ativo, RelatorioScanner, RevisaoAchadoScanner
 LIMITE = 2 * 1024 * 1024
 
 
+def identificar_alvo_trivy(conteudo):
+    """Só um alvo explícito e cobertura de vulnerabilidades permitem comparação."""
+    doc = json.loads(conteudo.decode("utf-8"))
+    grupos = doc.get("Results")
+    if not isinstance(grupos, list) or len(grupos) != 1:
+        return ""
+    grupo = grupos[0]
+    if not isinstance(grupo, dict) or not isinstance(grupo.get("Vulnerabilities"), list):
+        return ""
+    campos = [grupo.get(chave, "") for chave in ("Target", "Class", "Type")]
+    if not all(isinstance(campo, str) for campo in campos) or not campos[0].strip():
+        return ""
+    return hashlib.sha256(json.dumps(campos, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
 def extrair(conteudo):
     if not isinstance(conteudo, bytes) or len(conteudo) > LIMITE:
         raise ValidationError("Arquivo inválido ou maior que 2 MB.")
@@ -72,6 +87,7 @@ def gravar(ativo_id, escopo, origem, conteudo, usuario, formato='trivy', observa
 def _gravar(ativo_id, escopo, origem, conteudo, usuario, formato='trivy', observado_em=''):
     usuario = autorizar(usuario)
     data, achados, ignorados, assinatura = extrair_relatorio(conteudo, formato, observado_em)
+    alvo_sha256 = identificar_alvo_trivy(conteudo) if formato == 'trivy' else ''
     if formato == 'osv':
         origem = f'OSV-Scanner: {origem}'
         if len(origem) > 200:
@@ -83,7 +99,10 @@ def _gravar(ativo_id, escopo, origem, conteudo, usuario, formato='trivy', observ
         raise ValidationError("Selecione um ativo ativo ou em manutenção.")
     with usar_usuario(usuario):
         relatorio, novo = RelatorioScanner.objects.get_or_create(ativo=ativo, escopo=escopo, origem=origem, sha256=assinatura,
-            defaults={"observado_em": data, "achados": achados, "ignorados": ignorados, "importado_por": usuario})
+            defaults={"observado_em": data, "achados": achados, "ignorados": ignorados, "importado_por": usuario,
+                      "formato": formato, "alvo_sha256": alvo_sha256})
+        if not novo and relatorio.formato != 'legado' and (relatorio.formato != formato or relatorio.alvo_sha256 != alvo_sha256):
+            raise ValidationError("Relatório equivalente já importado com outro alvo ou formato; revise a procedência.")
         registrar_evento("IMPORTAR_SCANNER", "RelatorioScanner", relatorio.pk, {"novo": novo, "achados": len(achados), "ignorados": ignorados})
     return relatorio, novo
 
