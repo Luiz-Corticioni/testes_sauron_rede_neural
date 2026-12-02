@@ -53,7 +53,7 @@ services:
   sauron:
     <<: *base
     command: ["web"]
-    ports: ["127.0.0.1:${SAURON_POSTGRES_PORT:-2229}:8000"]
+    ports: ["${SAURON_BIND_ADDRESS:-127.0.0.1}:${SAURON_POSTGRES_PORT:-2229}:8000"]
     shm_size: 64m
     mem_limit: 512m
     cpus: 1.0

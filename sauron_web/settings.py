@@ -254,11 +254,37 @@ EMAIL_USE_TLS = os.getenv("SAURON_EMAIL_USE_TLS", "1") == "1"
 EMAIL_USE_SSL = os.getenv("SAURON_EMAIL_USE_SSL", "0") == "1"
 EMAIL_TIMEOUT = 10
 
-# Hosts externos não podem iniciar com transporte de sessão inseguro.
+# HTTP direto exige opção explícita e hosts limitados a endereços privados.
 if not DEBUG and any(h not in ("localhost", "127.0.0.1", "[::1]") for h in ALLOWED_HOSTS):
-    if not SESSION_COOKIE_SECURE or not SECURE_SSL_REDIRECT:
+    if os.getenv("SAURON_HTTP_REDE_PRIVADA", "0") == "1":
+        from ipaddress import ip_address, ip_network
+        from urllib.parse import urlsplit
         from django.core.exceptions import ImproperlyConfigured
-        raise ImproperlyConfigured("Hosts externos exigem SAURON_SECURE_COOKIES=1 e SAURON_SSL_REDIRECT=1.")
-    if any(not origin.startswith("https://") for origin in CSRF_TRUSTED_ORIGINS):
-        from django.core.exceptions import ImproperlyConfigured
-        raise ImproperlyConfigured("Origens CSRF externas exigem HTTPS.")
+
+        redes = tuple(ip_network(rede) for rede in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
+        hosts = set(ALLOWED_HOSTS) - {"localhost", "127.0.0.1", "[::1]"}
+        try:
+            privados = all(any(ip_address(host) in rede for rede in redes) for host in hosts)
+            origens_validas = all(
+                urlsplit(origem).scheme == "http"
+                and urlsplit(origem).hostname in set(ALLOWED_HOSTS)
+                and not urlsplit(origem).path
+                and not urlsplit(origem).query
+                and not urlsplit(origem).fragment
+                and urlsplit(origem).username is None
+                and urlsplit(origem).port is not None
+                for origem in CSRF_TRUSTED_ORIGINS
+            )
+        except ValueError:
+            privados = origens_validas = False
+        if not privados or not origens_validas or not CSRF_TRUSTED_ORIGINS:
+            raise ImproperlyConfigured("HTTP de rede privada exige IPs privados explícitos e origens HTTP válidas.")
+        if SESSION_COOKIE_SECURE or CSRF_COOKIE_SECURE or SECURE_SSL_REDIRECT:
+            raise ImproperlyConfigured("HTTP de rede privada exige cookies HTTP e redirecionamento HTTPS desativado.")
+    else:
+        if not SESSION_COOKIE_SECURE or not SECURE_SSL_REDIRECT:
+            from django.core.exceptions import ImproperlyConfigured
+            raise ImproperlyConfigured("Hosts externos exigem SAURON_SECURE_COOKIES=1 e SAURON_SSL_REDIRECT=1.")
+        if any(not origin.startswith("https://") for origin in CSRF_TRUSTED_ORIGINS):
+            from django.core.exceptions import ImproperlyConfigured
+            raise ImproperlyConfigured("Origens CSRF externas exigem HTTPS.")
