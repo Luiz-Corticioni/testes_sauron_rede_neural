@@ -13,19 +13,35 @@ from inventario.models import Ativo, RelatorioScanner, RevisaoAchadoScanner
 LIMITE = 2 * 1024 * 1024
 
 
-def identificar_alvo_trivy(conteudo):
-    """Só um alvo explícito e cobertura de vulnerabilidades permitem comparação."""
+def _achado_trivy(item):
+    cve, nome, versao = (item.get(k) for k in ("VulnerabilityID", "PkgName", "InstalledVersion"))
+    if not all(isinstance(v, str) for v in (cve, nome, versao)) or not re.fullmatch(r"CVE-\d{4}-\d{4,}", cve) or not nome or not versao or len(nome) > 200 or len(versao) > 200:
+        return None
+    return cve, nome, versao
+
+
+def identificar_grupos_trivy(conteudo):
+    """Retém hashes de alvos e achados por grupo somente com cobertura explícita."""
     doc = json.loads(conteudo.decode("utf-8"))
     grupos = doc.get("Results")
-    if not isinstance(grupos, list) or len(grupos) != 1:
-        return ""
-    grupo = grupos[0]
-    if not isinstance(grupo, dict) or not isinstance(grupo.get("Vulnerabilities"), list):
-        return ""
-    campos = [grupo.get(chave, "") for chave in ("Target", "Class", "Type")]
-    if not all(isinstance(campo, str) for campo in campos) or not campos[0].strip():
-        return ""
-    return hashlib.sha256(json.dumps(campos, ensure_ascii=False).encode("utf-8")).hexdigest()
+    if not isinstance(grupos, list) or not grupos:
+        return "", []
+    resultado, alvos = [], set()
+    for grupo in grupos:
+        if not isinstance(grupo, dict) or not isinstance(grupo.get("Vulnerabilities"), list):
+            return "", []
+        campos = [grupo.get(chave, "") for chave in ("Target", "Class", "Type")]
+        if not all(isinstance(campo, str) for campo in campos) or not campos[0].strip() or campos[0] in alvos:
+            return "", []
+        alvos.add(campos[0])
+        resumo = hashlib.sha256(json.dumps(campos, ensure_ascii=False).encode("utf-8")).hexdigest()
+        achados = {_achado_trivy(item) for item in grupo["Vulnerabilities"]}
+        achados.discard(None)
+        resultado.append({"alvo_sha256": resumo, "achados": [list(item) for item in sorted(achados)]})
+    resultado.sort(key=lambda grupo: grupo["alvo_sha256"])
+    hashes = [grupo["alvo_sha256"] for grupo in resultado]
+    identidade = hashes[0] if len(hashes) == 1 else hashlib.sha256(json.dumps(hashes).encode("utf-8")).hexdigest()
+    return identidade, resultado
 
 
 def extrair(conteudo):
@@ -50,11 +66,11 @@ def extrair(conteudo):
                 total += 1
                 if total > 5000 or not isinstance(item, dict):
                     raise ValidationError("Limite de 5.000 achados excedido ou achado inválido.")
-                cve, nome, versao = (item.get(k) for k in ("VulnerabilityID", "PkgName", "InstalledVersion"))
-                if not all(isinstance(v, str) for v in (cve, nome, versao)) or not re.fullmatch(r"CVE-\d{4}-\d{4,}", cve) or not nome or not versao or len(nome) > 200 or len(versao) > 200:
+                achado = _achado_trivy(item)
+                if achado is None:
                     ignorados += 1
                     continue
-                achados.add((cve, nome, versao))
+                achados.add(achado)
         dados = [{"cve": c, "pacote": n, "versao": v} for c, n, v in sorted(achados)]
         assinatura = hashlib.sha256(json.dumps({"data": data.isoformat(), "achados": dados, "ignorados": ignorados}, sort_keys=True).encode()).hexdigest()
         return data, dados, ignorados, assinatura
@@ -87,7 +103,7 @@ def gravar(ativo_id, escopo, origem, conteudo, usuario, formato='trivy', observa
 def _gravar(ativo_id, escopo, origem, conteudo, usuario, formato='trivy', observado_em=''):
     usuario = autorizar(usuario)
     data, achados, ignorados, assinatura = extrair_relatorio(conteudo, formato, observado_em)
-    alvo_sha256 = identificar_alvo_trivy(conteudo) if formato == 'trivy' else ''
+    alvo_sha256, grupos = identificar_grupos_trivy(conteudo) if formato == 'trivy' else ('', [])
     if formato == 'osv':
         origem = f'OSV-Scanner: {origem}'
         if len(origem) > 200:
@@ -100,9 +116,11 @@ def _gravar(ativo_id, escopo, origem, conteudo, usuario, formato='trivy', observ
     with usar_usuario(usuario):
         relatorio, novo = RelatorioScanner.objects.get_or_create(ativo=ativo, escopo=escopo, origem=origem, sha256=assinatura,
             defaults={"observado_em": data, "achados": achados, "ignorados": ignorados, "importado_por": usuario,
-                      "formato": formato, "alvo_sha256": alvo_sha256})
+                      "formato": formato, "alvo_sha256": alvo_sha256, "grupos_comparacao": grupos})
         if not novo and relatorio.formato != 'legado' and (relatorio.formato != formato or relatorio.alvo_sha256 != alvo_sha256):
             raise ValidationError("Relatório equivalente já importado com outro alvo ou formato; revise a procedência.")
+        if not novo and relatorio.grupos_comparacao and relatorio.grupos_comparacao != grupos:
+            raise ValidationError("Relatório equivalente já importado com associação de achados a alvos diferente.")
         registrar_evento("IMPORTAR_SCANNER", "RelatorioScanner", relatorio.pk, {"novo": novo, "achados": len(achados), "ignorados": ignorados})
     return relatorio, novo
 

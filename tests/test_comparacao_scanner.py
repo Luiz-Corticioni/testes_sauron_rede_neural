@@ -43,9 +43,9 @@ class ComparacaoScannerTeste(BancoTeste):
         with self.assertRaises(ValidationError):
             comparar_relatorios(a, b)
 
-    def test_alvo_sem_cobertura_e_multiplos_nao_sao_comparaveis(self):
+    def test_alvo_sem_cobertura_e_duplicado_nao_sao_comparaveis(self):
         for grupos in ([{"Target": "imagem:v1"}], [],
-                       [{"Target": "a", "Vulnerabilities": []}, {"Target": "b", "Vulnerabilities": []}]):
+                       [{"Target": "a", "Vulnerabilities": []}, {"Target": "a", "Vulnerabilities": []}]):
             relatorio, _ = gravar(self.a.pk, "x", "y", documento("2026-11-01T12:00:00Z", [], grupos=grupos), self.usuario)
             self.assertEqual(relatorio.alvo_sha256, "")
 
@@ -62,6 +62,34 @@ class ComparacaoScannerTeste(BancoTeste):
         self.criar(1, [], alvo="primeiro")
         with self.assertRaises(ValidationError):
             self.criar(1, [], alvo="segundo")
+
+    def test_grupos_preservam_alvo_e_ordem_nao_importa(self):
+        item = {"VulnerabilityID": "CVE-2021-1111", "PkgName": "lib", "InstalledVersion": "1"}
+        grupo_a = {"Target": "alvo-a", "Class": "os-pkgs", "Type": "alpine", "Vulnerabilities": [item]}
+        grupo_b = {"Target": "alvo-b", "Class": "os-pkgs", "Type": "alpine", "Vulnerabilities": []}
+        antigo, _ = gravar(self.a.pk, "x", "y", documento("2026-11-01T12:00:00Z", [], grupos=[grupo_a, grupo_b]), self.usuario)
+        grupo_a_vazio = grupo_a | {"Vulnerabilities": []}
+        grupo_b_com_achado = grupo_b | {"Vulnerabilities": [item]}
+        atual, _ = gravar(self.a.pk, "x", "y", documento("2026-11-02T12:00:00Z", [], grupos=[grupo_b_com_achado, grupo_a_vazio]), self.usuario)
+        resultado = comparar_relatorios(antigo, atual)
+        self.assertEqual([len(resultado[k]) for k in ("adicionados", "persistentes", "ausentes")], [1, 0, 1])
+        self.assertNotEqual(resultado["adicionados"][0]["alvo_sha256"], resultado["ausentes"][0]["alvo_sha256"])
+        resposta = self.client.get(reverse("scanner_comparar"), {"anterior": antigo.pk, "atual": atual.pk})
+        self.assertContains(resposta, "Alvo (SHA-256)")
+
+    def test_colisao_de_associacao_entre_alvos_e_recusada(self):
+        item = {"VulnerabilityID": "CVE-2021-1111", "PkgName": "lib", "InstalledVersion": "1"}
+        a = {"Target": "a", "Vulnerabilities": [item]}
+        b = {"Target": "b", "Vulnerabilities": []}
+        gravar(self.a.pk, "x", "y", documento("2026-11-01T12:00:00Z", [], grupos=[a, b]), self.usuario)
+        with self.assertRaisesMessage(ValidationError, "associação"):
+            gravar(self.a.pk, "x", "y", documento("2026-11-01T12:00:00Z", [], grupos=[a | {"Vulnerabilities": []}, b | {"Vulnerabilities": [item]}]), self.usuario)
+
+    def test_relatorios_de_alvo_unico_anteriores_continuam_comparaveis(self):
+        a = self.criar(1, [("CVE-2021-1111", "lib", "1")])
+        b = self.criar(2, [("CVE-2021-1111", "lib", "1")])
+        a.grupos_comparacao = []
+        self.assertEqual(len(comparar_relatorios(a, b)["persistentes"]), 1)
 
     def test_pagina_exige_permissoes_de_leitura(self):
         from django.contrib.auth import get_user_model
