@@ -1,0 +1,10 @@
+{% extends 'inventario/base.html' %}
+{% block title %}Comparar relatórios Trivy · Sauron{% endblock %}
+{% block content %}
+<section class="page-heading"><div><span class="kicker">OBSERVAÇÕES OFFLINE</span><h1>Comparar relatórios Trivy</h1><p>Compare dois arquivos JSON SchemaVersion 2 do mesmo alvo, classe e tipo. O resultado é uma prévia sem gravação.</p></div></section>
+<article class="panel"><p>O operador precisa confirmar origem e escopo. Achados ausentes no novo relatório não comprovam correção, cobertura ou identidade do ativo. CVEs não reconhecidas são contabilizadas como ignoradas.</p>{% if habilitado %}<form method="post" enctype="multipart/form-data" class="form">{% csrf_token %}{{ form.as_p }}<button class="button" type="submit">Comparar relatórios</button></form>{% else %}<p>Importação de observações desativada no servidor.</p>{% endif %}</article>
+{% if resultado %}<article class="panel"><h2>Resultado da comparação</h2><p>{{ resultado.quantidade_alvos }} grupo(s) comparáveis · {{ resultado.ignorados_antes }} achado(s) anterior(es) e {{ resultado.ignorados_depois }} atual(is) ignorados · duplicados idênticos removidos: {{ resultado.duplicados_antes }} antes e {{ resultado.duplicados_depois }} depois.</p>
+<h3>Novos: {{ resultado.novos|length }}</h3><ul>{% for i in resultado.novos|slice:':100' %}<li>{{ i.cve }} · {{ i.pacote }} · {{ i.versao }}</li>{% empty %}<li>Nenhum novo achado reconhecido.</li>{% endfor %}</ul>
+<h3>Persistentes: {{ resultado.persistentes|length }}</h3><ul>{% for i in resultado.persistentes|slice:':100' %}<li>{{ i.atual.cve }} · {{ i.atual.pacote }} · {{ i.anterior.versao }} → {{ i.atual.versao }}</li>{% empty %}<li>Nenhum achado persistente reconhecido.</li>{% endfor %}</ul>
+<h3>Ausentes no relatório atual: {{ resultado.ausentes|length }}</h3><ul>{% for i in resultado.ausentes|slice:':100' %}<li>{{ i.cve }} · {{ i.pacote }} · {{ i.versao }}</li>{% empty %}<li>Nenhum achado reconhecido ausente.</li>{% endfor %}</ul><p>Exibidos até 100 itens por grupo. Nenhuma incidência foi alterada.</p></article>{% endif %}
+{% endblock %}

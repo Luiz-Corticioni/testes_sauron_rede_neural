@@ -51,6 +51,7 @@
       <a href="{% url 'matrizes' %}"><span><b>Matrizes</b><small>Incidência e amplificação</small></span></a>
       <a class="{% if request.resolver_match.url_name == 'montecarlo' %}active{% endif %}" href="{% url 'montecarlo' %}" {% if request.resolver_match.url_name == 'montecarlo' %}aria-current="page"{% endif %}><span><b>Perda financeira</b><small>Cenários de custo em 30 dias</small></span></a>
       <a href="{% url 'prioridades' %}"><span><b>Prioridade de correção</b><small>Simule o ganho</small></span></a>
+      {% if perms.inventario.view_incidencia and perms.inventario.view_ativo and perms.inventario.view_vulnerabilidade %}<a href="{% url 'fila_decisoes' %}"><span><b>Fila de decisões</b><small>Triagem e tratamento</small></span></a>{% endif %}
       {% endif %}
       {% if perms.inventario.view_sugestaoimune and perms.inventario.view_anticorpo and perms.inventario.view_tolerancia %}<a href="{% url 'imune' %}"><span><b>Sistema imune</b><small>Laboratório · revisão humana</small></span></a>{% endif %}
       {% if perms.inventario.view_alerta and perms.inventario.view_incidencia and perms.inventario.view_ativo and perms.inventario.view_vulnerabilidade %}<a href="{% url 'alertas' %}"><span><b>Alertas e decisões</b><small>Prazos, aceites e MTTR</small></span></a>{% endif %}

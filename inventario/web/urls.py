@@ -14,6 +14,7 @@ from inventario.web import views_fair
 from inventario.web import views_perdas_financeiras
 from inventario.web import views_observacoes
 from inventario.web import views_remediacao
+from inventario.web import views_fila_decisoes, views_comparacao_trivy
 from inventario.web import views_executivo
 from inventario.aplicacao.visao_executiva import LEITURA as LEITURA_EXECUTIVO, EXPORTACAO as EXPORTACAO_EXECUTIVO
 from inventario.aplicacao.remediacao import PERMISSOES as PERMISSOES_REMEDIACAO
@@ -53,6 +54,8 @@ PERMISSOES_RISCO = (
 
 
 urlpatterns = [
+    path("fila-decisoes/", proteger(views_fila_decisoes.fila, "inventario.view_incidencia", "inventario.view_ativo", "inventario.view_vulnerabilidade"), name="fila_decisoes"),
+    path("observacoes/comparar-trivy/", proteger(views_comparacao_trivy.comparar, *IMPORTAR_OBSERVACOES), name="comparar_trivy"),
     path("montecarlo/caso-mgm/", proteger(views_caso_mgm.caso_mgm, *PERMISSOES_RISCO), name="caso_mgm"),
     path("observacoes/retencao/", proteger(views_observacoes.retencao, *PERMISSOES_RETENCAO_OBSERVACOES), name="observacoes_retencao"),
     path("executivo/", proteger(views_executivo.painel, *LEITURA_EXECUTIVO), name="visao_executiva"),
