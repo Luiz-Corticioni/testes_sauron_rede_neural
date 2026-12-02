@@ -21,3 +21,23 @@ Registrar, com a permissão dos participantes, o resultado de cada tarefa, dúvi
 ## Estado
 
 O percurso automatizado é uma validação sintética. Não houve entrevista, ensaio presencial, teste com cliente, estudo estatístico ou mensuração de ganho operacional nesta etapa. Não preencha resultados de participantes nem afirme benefícios antes de realizá-los.
+
+## Relatórios técnico e executivo
+
+Na **Fila de decisões**, usuários autorizados podem baixar o relatório técnico
+em HTML imprimível. Ele contém até 200 incidências não corrigidas na ordem da
+fila completa, sem aplicar os filtros da tela. O documento mostra total,
+limite, regras e contexto dos dados; o download e o hash do conteúdo são
+auditados. Na **Visão executiva**, a exportação independente apresenta os
+indicadores agregados e a execução financeira selecionada. Ambos contêm dados
+potencialmente sensíveis. O navegador pode imprimir o HTML em PDF; a exportação
+não controla cópias posteriores.
+
+Antes de qualquer afirmação de validação com usuários, registre para cada
+ensaio: perfil (analista ou gestor), versão/commit, data, cenário fictício,
+tarefa, conclusão sem ajuda/com ajuda/não concluída, interpretação das
+limitações, dificuldades e alterações sugeridas. Proponha ao analista que
+explique a origem, idade e prioridade de um achado técnico; ao gestor, que
+identifique escopo, premissas, incerteza e uma decisão possível no executivo.
+Não use nomes ou dados reais sem necessidade. Faça uma nova rodada após as
+correções e mantenha separados os resultados observados e as hipóteses.

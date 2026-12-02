@@ -45,6 +45,17 @@ class ComparacaoTrivy(SimpleTestCase):
 
 
 class FilaEComparacaoWeb(BancoTeste):
+    def test_filtra_estado_e_decisao_sem_alterar_dados(self):
+        Incidencia.objects.filter(pk=self.i.pk).update(status="TRATAMENTO", decisao_pendente="MITIGADA")
+        outra = Incidencia.objects.exclude(pk=self.i.pk).first()
+        resposta = self.client.get("/fila-decisoes/", {"status": "TRATAMENTO", "decisao": "pendente"})
+        self.assertContains(resposta, self.i.pk)
+        self.assertNotContains(resposta, outra.pk)
+        self.assertContains(resposta, 'value="pendente" selected')
+        self.assertEqual(Incidencia.objects.get(pk=self.i.pk).decisao_pendente, "MITIGADA")
+        for filtros in ({"status": "invalido"}, {"decisao": "invalido"}):
+            self.assertEqual(self.client.get("/fila-decisoes/", filtros).context["pagina"].paginator.count, 0)
+
     @override_settings(SAURON_FILA_EPSS_LIMIAR=0.5, SAURON_FILA_CVSS_LIMIAR=9)
     def test_regra_epss_apenas_recente_e_limiares_configuraveis(self):
         Vulnerabilidade.objects.filter(pk=self.v.pk).update(kev=False, cvss=5, epss=.8,
@@ -71,6 +82,8 @@ class FilaEComparacaoWeb(BancoTeste):
         self.assertEqual(explicar(fila[1])["titulo"], "Prazo vencido")
         resposta = self.client.get("/fila-decisoes/", {"q": self.i.pk})
         self.assertContains(resposta, self.i.pk)
+        self.assertContains(resposta, "Exposição declarada:")
+        self.assertContains(resposta, "data: não informada")
         self.assertNotContains(resposta, outra.pk)
         self.assertEqual(Incidencia.objects.get(pk=self.i.pk).status, "SUGERIDA")
         self.assertEqual(resposta["Cache-Control"], "no-store")

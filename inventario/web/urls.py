@@ -55,6 +55,7 @@ PERMISSOES_RISCO = (
 
 urlpatterns = [
     path("fila-decisoes/", proteger(views_fila_decisoes.fila, "inventario.view_incidencia", "inventario.view_ativo", "inventario.view_vulnerabilidade"), name="fila_decisoes"),
+    path("fila-decisoes/exportar/", proteger(views_fila_decisoes.exportar_tecnico, "inventario.view_incidencia", "inventario.view_ativo", "inventario.view_vulnerabilidade", "inventario.change_incidencia"), name="exportar_tecnico"),
     path("observacoes/comparar-trivy/", proteger(views_comparacao_trivy.comparar, *IMPORTAR_OBSERVACOES), name="comparar_trivy"),
     path("montecarlo/caso-mgm/", proteger(views_caso_mgm.caso_mgm, *PERMISSOES_RISCO), name="caso_mgm"),
     path("observacoes/retencao/", proteger(views_observacoes.retencao, *PERMISSOES_RETENCAO_OBSERVACOES), name="observacoes_retencao"),

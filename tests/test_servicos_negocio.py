@@ -24,6 +24,10 @@ class ServicosNegocio(BancoTesteComBackup):
         self.assertContains(resposta, self.a.hostname)
         self.assertContains(resposta, 'CVE-2021-44228')
         self.assertContains(resposta, 'não comprova conectividade')
+        self.assertContains(resposta, 'Analisar alcance e evidências')
+        grafo = self.client.get(reverse('grafo_relacoes'), {'tipo': 'NEGOCIO', 'escopo': self.perimetro.nome,
+                                                           'origem': self.a.pk, 'limite': 50})
+        self.assertContains(grafo, 'Grafo limitado aos membros operacionais')
         self.assertTrue(RegistroAuditoria.objects.filter(acao='CRIAR', entidade='ServicoNegocio',
             entidade_id=str(servico.pk), usuario=self.usuario).exists())
 

@@ -18,6 +18,8 @@ não é recomendação automática. Os limiares globais podem ser configurados n
 `SAURON_FILA_EPSS_LIMIAR` de 0 a 1 (padrão 0,5). EPSS sem data, com data futura
 ou com mais de dois dias não ativa a regra. Os critérios de ordenação são fixos;
 não há política individual por organização nem edição pela interface.
+É possível filtrar a fila por estado da incidência e por decisão pendente; os
+filtros são preservados na paginação e não alteram as incidências.
 Usuários que também têm as permissões de observações e revisões veem até 20
 observações não revisadas ou inconclusivas, respeitando a retenção; elas não
 são tratadas como incidências confirmadas.
