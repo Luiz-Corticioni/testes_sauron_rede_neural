@@ -58,6 +58,7 @@ urlpatterns = [
     path("fila-decisoes/exportar/", proteger(views_fila_decisoes.exportar_tecnico, "inventario.view_incidencia", "inventario.view_ativo", "inventario.view_vulnerabilidade", "inventario.change_incidencia"), name="exportar_tecnico"),
     path("observacoes/comparar-trivy/", proteger(views_comparacao_trivy.comparar, *IMPORTAR_OBSERVACOES), name="comparar_trivy"),
     path("montecarlo/caso-mgm/", proteger(views_caso_mgm.caso_mgm, *PERMISSOES_RISCO), name="caso_mgm"),
+    path("montecarlo/caso-mgm/documentos/<str:documento>/", proteger(views_caso_mgm.baixar_documento, *PERMISSOES_RISCO), name="caso_mgm_documento"),
     path("observacoes/retencao/", proteger(views_observacoes.retencao, *PERMISSOES_RETENCAO_OBSERVACOES), name="observacoes_retencao"),
     path("executivo/", proteger(views_executivo.painel, *LEITURA_EXECUTIVO), name="visao_executiva"),
     path("executivo/exportar/", proteger(views_executivo.baixar, *EXPORTACAO_EXECUTIVO), name="exportar_executivo"),

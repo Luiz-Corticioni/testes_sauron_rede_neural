@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.test import Client, SimpleTestCase
+from pathlib import Path
 from django.urls import reverse
 from unittest.mock import patch
 import numpy as np
@@ -7,7 +8,7 @@ import numpy as np
 from inventario.infraestrutura.exportacao import colecoes_json
 from inventario.web.views_caso_mgm import PremissasMGM, simular_mgm
 from inventario.matematica.superficie_mgm import preparar_faixa_visual
-from .base import BancoTeste
+from .base import BancoTesteComBackup
 
 
 PREMISSAS = {"minimo": 60, "moda": 100, "maximo": 140, "duracao": 10, "percentual_fixo": 20, "chance": 100,
@@ -100,18 +101,41 @@ class ModeloCasoMGM(SimpleTestCase):
                 self.assertFalse(PremissasMGM(dados).is_valid())
 
 
-class PaginaCasoMGM(BancoTeste):
+class PaginaCasoMGM(BancoTesteComBackup):
     def test_pagina_e_simulacao_sem_alterar_inventario(self):
         antes = colecoes_json()
         resposta = self.client.get(reverse("caso_mgm"))
         self.assertEqual(resposta.status_code, 200)
-        for texto in ("MGM Resorts", "Matriz SWOT", "Adjusted Property EBITDAR", "inventada para o exercício", "10000 CENÁRIOS", "Change Healthcare", "Sensibilidade à parcela", "Quando o controle empata neste cenário?", "Fontes para conferir o estudo"):
+        for texto in ("MGM Resorts", "Matriz SWOT", "Adjusted Property EBITDAR", "inventada para o exercício", "10000 CENÁRIOS", "Change Healthcare", "Sensibilidade à parcela", "Quando o controle empata neste cenário?", "Fontes para conferir o estudo", "Como analisar um incidente", "Documentos para estudo", "NIST SP 800-61 Rev. 3"):
             self.assertContains(resposta, texto)
         resposta = self.client.post(reverse("caso_mgm"), {**PREMISSAS, "chance": 0})
         self.assertEqual(resposta.status_code, 200)
         self.assertEqual(resposta.context["resultado"].sem_perda, 100)
         self.assertEqual(antes, colecoes_json())
         self.assertContains(self.client.get(reverse("montecarlo")), reverse("caso_mgm"))
+
+    def test_downloads_integridade_acesso_e_tipo_invalido(self):
+        diretorio = Path(__file__).resolve().parent.parent / "inventario" / "recursos" / "mgm"
+        for identificador, arquivo in (("pesquisa", "pesquisa_completa.pdf"), ("executivo", "relatorio_executivo.pdf")):
+            url = reverse("caso_mgm_documento", args=[identificador])
+            pagina = self.client.get(reverse("caso_mgm"))
+            self.assertContains(pagina, url)
+            resposta = self.client.get(url)
+            self.assertEqual(resposta.status_code, 200)
+            self.assertEqual(resposta["Content-Type"], "application/pdf")
+            self.assertIn("attachment", resposta["Content-Disposition"])
+            self.assertEqual(resposta["Cache-Control"], "private, no-store")
+            conteudo = b"".join(resposta.streaming_content)
+            resposta.close()
+            self.assertTrue(conteudo.startswith(b"%PDF-"))
+            self.assertEqual(conteudo, (diretorio / arquivo).read_bytes())
+            self.assertEqual(self.client.post(url).status_code, 405)
+        self.assertEqual(self.client.get(reverse("caso_mgm_documento", args=["outro"])).status_code, 404)
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("caso_mgm_documento", args=["pesquisa"])).status_code, 302)
+        usuario = get_user_model().objects.create_user("sem-acesso-documentos")
+        self.autenticar(usuario)
+        self.assertEqual(self.client.get(reverse("caso_mgm_documento", args=["pesquisa"])).status_code, 403)
 
     def test_equilibrio_inatingivel_e_perda_zero_sao_explicados(self):
         resposta = self.client.post(reverse("caso_mgm"), {**PREMISSAS, "custo": 10000})

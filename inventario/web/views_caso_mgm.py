@@ -1,15 +1,38 @@
 """Estudo didático baseado em divulgações públicas; não acessa dados da MGM."""
 from types import SimpleNamespace
+from pathlib import Path
 import math
 
 import numpy as np
 from django import forms
+from django.http import FileResponse, Http404
 from django.shortcuts import render
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods
 
 from inventario.infraestrutura.limite_simulacoes import LimiteSimulacoes, vaga_simulacao
 from inventario.matematica.montecarlo import pert
 from inventario.matematica.superficie_mgm import preparar_faixa_visual
+
+DOCUMENTOS_MGM = {
+    "pesquisa": ("pesquisa_completa.pdf", "pesquisa-completa-mgm.pdf"),
+    "executivo": ("relatorio_executivo.pdf", "relatorio-executivo-mgm.pdf"),
+}
+
+
+@require_GET
+def baixar_documento(request, documento):
+    arquivo = DOCUMENTOS_MGM.get(documento)
+    if arquivo is None:
+        raise Http404("Documento não encontrado.")
+    caminho = Path(__file__).resolve().parent.parent / "recursos" / "mgm" / arquivo[0]
+    try:
+        conteudo = caminho.open("rb")
+    except FileNotFoundError as erro:
+        raise Http404("Documento indisponível nesta instalação.") from erro
+    resposta = FileResponse(conteudo, as_attachment=True, filename=arquivo[1], content_type="application/pdf")
+    resposta["Cache-Control"] = "private, no-store"
+    resposta["X-Content-Type-Options"] = "nosniff"
+    return resposta
 
 
 class PremissasMGM(forms.Form):
