@@ -82,6 +82,11 @@ def simular_mgm(dados, n=10000):
     erro_media = float(antes.std(ddof=1) / np.sqrt(n)) if n > 1 else 0.0
     media_analitica = ((dados["minimo"] + 4 * dados["moda"] + dados["maximo"]) / 6
                        * dados["chance"] / 100 * fator)
+    custo_equilibrio = float((antes - depois).mean())
+    media_antes = float(antes.mean())
+    equilibrio_excede = media_antes > 0 and dados["custo"] > media_antes
+    reducao_equilibrio = (100 * (dados["custo"] / media_antes)
+                          if media_antes > 0 and not equilibrio_excede else None)
     return SimpleNamespace(n=n, media=float(antes.mean()), p50=float(np.percentile(antes, 50)),
         p95=float(np.percentile(antes, 95)), media_depois=float(depois.mean()),
         liquido=float(antes.mean() - apos_custo.mean()), sem_perda=float((~ocorreu).mean() * 100),
@@ -92,6 +97,7 @@ def simular_mgm(dados, n=10000):
         erro_media=erro_media, media_analitica=media_analitica, limiar=dados["limiar"],
         acima_limiar=float((antes > dados["limiar"]).mean() * 100),
         depois_limiar=float((depois > dados["limiar"]).mean() * 100),
+        custo_equilibrio=custo_equilibrio, reducao_equilibrio=reducao_equilibrio, equilibrio_excede=equilibrio_excede,
         superficie=superficie, tabela_superficie=tabela_superficie)
 
 

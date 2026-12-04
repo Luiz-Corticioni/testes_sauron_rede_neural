@@ -77,6 +77,21 @@ class ModeloCasoMGM(SimpleTestCase):
         sem_dias = simular_mgm({**PREMISSAS, "duracao": 0})
         self.assertAlmostEqual(sem_dias.media, integral.media * .2)
 
+    def test_equilibrio_usa_as_mesmas_amostras_e_custo_por_janela(self):
+        resultado = simular_mgm(PREMISSAS)
+        self.assertAlmostEqual(resultado.custo_equilibrio, resultado.media - resultado.media_depois)
+        self.assertAlmostEqual(resultado.custo_equilibrio - resultado.custo, resultado.liquido)
+        self.assertAlmostEqual(resultado.reducao_equilibrio, 100 / resultado.media)
+        sem_evento = simular_mgm({**PREMISSAS, "chance": 0})
+        self.assertEqual(sem_evento.custo_equilibrio, 0)
+        self.assertIsNone(sem_evento.reducao_equilibrio)
+        caro = simular_mgm({**PREMISSAS, "custo": 10000})
+        self.assertTrue(caro.equilibrio_excede)
+        self.assertIsNone(caro.reducao_equilibrio)
+        self.assertLess(caro.liquido, 0)
+        gratuito = simular_mgm({**PREMISSAS, "custo": 0})
+        self.assertEqual(gratuito.reducao_equilibrio, 0)
+
     def test_formulario_rejeita_faixa_e_valores_invalidos(self):
         for dados in ({**PREMISSAS, "minimo": 100}, {**PREMISSAS, "chance": 101},
                       {**PREMISSAS, "custo": "NaN"}, {**PREMISSAS, "seed": -1},
@@ -90,13 +105,19 @@ class PaginaCasoMGM(BancoTeste):
         antes = colecoes_json()
         resposta = self.client.get(reverse("caso_mgm"))
         self.assertEqual(resposta.status_code, 200)
-        for texto in ("MGM Resorts", "Matriz SWOT", "Adjusted Property EBITDAR", "inventada para o exercício", "10000 CENÁRIOS", "Change Healthcare", "Sensibilidade à parcela"):
+        for texto in ("MGM Resorts", "Matriz SWOT", "Adjusted Property EBITDAR", "inventada para o exercício", "10000 CENÁRIOS", "Change Healthcare", "Sensibilidade à parcela", "Quando o controle empata neste cenário?", "Fontes para conferir o estudo"):
             self.assertContains(resposta, texto)
         resposta = self.client.post(reverse("caso_mgm"), {**PREMISSAS, "chance": 0})
         self.assertEqual(resposta.status_code, 200)
         self.assertEqual(resposta.context["resultado"].sem_perda, 100)
         self.assertEqual(antes, colecoes_json())
         self.assertContains(self.client.get(reverse("montecarlo")), reverse("caso_mgm"))
+
+    def test_equilibrio_inatingivel_e_perda_zero_sao_explicados(self):
+        resposta = self.client.post(reverse("caso_mgm"), {**PREMISSAS, "custo": 10000})
+        self.assertContains(resposta, "não há equilíbrio no intervalo permitido")
+        resposta = self.client.post(reverse("caso_mgm"), {**PREMISSAS, "chance": 0})
+        self.assertContains(resposta, "não é possível calcular uma redução percentual de equilíbrio")
 
     def test_acesso_permissoes_csrf_e_formulario_invalido(self):
         invalido = self.client.post(reverse("caso_mgm"), {**PREMISSAS, "minimo": 100})
