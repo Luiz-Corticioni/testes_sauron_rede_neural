@@ -120,7 +120,8 @@ def analisar_sensibilidade(cenario, usuario, faixas, n=10000, seed=42):
             raise ValueError("Cada faixa deve incluir o valor original do cenário.")
         verificadas[campo] = valores
     with vaga_simulacao():
-        base = simular_interrupcao(cenario, n=n, seed=seed)["atual"]["media"]
+        simulacao_base = simular_interrupcao(cenario, n=n, seed=seed)
+        base = simulacao_base["atual"]["media"]
         resultados = []
         for campo, (baixo, alto) in verificadas.items():
             medias = []
@@ -136,5 +137,26 @@ def analisar_sensibilidade(cenario, usuario, faixas, n=10000, seed=42):
     origem_faixas = componente("faixas", "Origem das faixas de sensibilidade", None, None,
         "Faixas da análise", motivo="O serviço não recebe nem verifica a origem informada na interface.")
     return {"versao_modelo": "sauron.sensibilidade/30d-v1", "n": n, "seed": seed,
-            "media_base": base, "faixas": resultados,
+            "modelo_base": simulacao_base["versao_modelo"], "media_base": base, "faixas": resultados,
             "qualidade_dados": avaliar(qualidade["componentes"] + [origem_faixas])}
+
+
+def exportacao_sensibilidade(cenario, resultado, origem):
+    """Registra as entradas usadas, sem afirmar validação da origem declarada."""
+    import sys
+    import numpy
+    from django.utils import timezone
+
+    campos = ("nome", "ativo_id", "descricao", "probabilidade", "probabilidade_apos", "controle",
+              "horas_min", "horas_moda", "horas_max", "custo_hora", "custo_adicional",
+              "funcionarios_afetados", "contas_privilegiadas", "origem", "qualidade", "data_referencia")
+    return {
+        "formato": "sauron.sensibilidade-exportacao/1",
+        "criado_em": timezone.now(),
+        "cenario_id": cenario.pk,
+        "premissas": {campo: getattr(cenario, campo) for campo in campos},
+        "origem_faixas_declarada": origem,
+        "resultado": resultado,
+        "ambiente": {"python": '.'.join(str(v) for v in sys.version_info[:3]), "numpy": numpy.__version__},
+        "aviso": "Resultados hipotéticos para 30 dias; a origem é declarada e não foi verificada. O arquivo não é assinado nem comprova integridade.",
+    }

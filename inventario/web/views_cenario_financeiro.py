@@ -1,10 +1,12 @@
 """Interface independente para cenários financeiros com premissas explícitas."""
 from django import forms
 from django.contrib import messages
+from django.core.serializers.json import DjangoJSONEncoder
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
 
-from inventario.aplicacao.cenario_financeiro import analisar_sensibilidade, calcular_cenario, calcular_compartilhado, criar_cenario
+from inventario.aplicacao.cenario_financeiro import analisar_sensibilidade, calcular_cenario, calcular_compartilhado, criar_cenario, exportacao_sensibilidade
 from inventario.infraestrutura.limite_simulacoes import LimiteSimulacoes
 from inventario.models import Ativo, CenarioFinanceiro
 from inventario.web.paginacao import paginar
@@ -204,5 +206,16 @@ def sensibilidade(request, pk):
             status = 429
         except ValueError as erro:
             form.add_error(None, str(erro))
-    return render(request, "inventario/cenario_financeiro_sensibilidade.html",
-                  {"cenario": cenario, "form": form, "resultado": resultado}, status=status)
+        if resultado and request.POST.get("acao") == "exportar":
+            import json
+            dados = exportacao_sensibilidade(cenario, resultado, valores["origem"])
+            resposta = HttpResponse(json.dumps(dados, cls=DjangoJSONEncoder, ensure_ascii=False,
+                                               allow_nan=False, indent=2), content_type="application/json; charset=utf-8")
+            resposta["Content-Disposition"] = 'attachment; filename="sauron-sensibilidade.json"'
+            resposta["Cache-Control"] = "no-store"
+            resposta["X-Content-Type-Options"] = "nosniff"
+            return resposta
+    resposta = render(request, "inventario/cenario_financeiro_sensibilidade.html",
+                      {"cenario": cenario, "form": form, "resultado": resultado}, status=status)
+    resposta["Cache-Control"] = "no-store"
+    return resposta

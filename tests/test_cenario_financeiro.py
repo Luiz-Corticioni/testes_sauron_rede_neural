@@ -317,6 +317,40 @@ class CenáriosFinanceiros(BancoTeste):
         self.client.force_login(self.usuario)
         self.assertEqual(self.client.get(url).url, "/mfa/")
 
+    def test_exportacao_da_sensibilidade_registra_premissas_e_permite_recalculo(self):
+        import json
+        from types import SimpleNamespace
+        from inventario.aplicacao.cenario_financeiro import analisar_sensibilidade
+        from inventario.matematica.cenario_financeiro import simular_interrupcao
+        c = self.salvar()
+        url = f"/cenarios-financeiros/{c.pk}/sensibilidade/"
+        dados = {"origem": "Hipótese do laboratório", "probabilidade_min": "0.1",
+                 "probabilidade_max": "0.8", "n": 1000, "seed": 7, "acao": "exportar"}
+        resposta = self.client.post(url, dados)
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(resposta["Cache-Control"], "no-store")
+        self.assertIn('attachment;', resposta['Content-Disposition'])
+        documento = json.loads(resposta.content)
+        self.assertEqual(documento["formato"], "sauron.sensibilidade-exportacao/1")
+        self.assertEqual(Decimal(documento["premissas"]["probabilidade"]), c.probabilidade)
+        self.assertEqual(documento["origem_faixas_declarada"], "Hipótese do laboratório")
+        self.assertEqual(documento["resultado"]["modelo_base"], "sauron.interrupcao/30d-v2")
+        self.assertIn("não foi verificada", documento["aviso"])
+        faixas = {item['campo']: (item['minimo'], item['maximo']) for item in documento['resultado']['faixas']}
+        repetido = analisar_sensibilidade(c, self.usuario, faixas,
+            n=documento['resultado']['n'], seed=documento['resultado']['seed'])
+        self.assertEqual(documento['resultado']['media_base'], repetido['media_base'])
+        self.assertEqual(documento['resultado']['faixas'], repetido['faixas'])
+        base_exportada = SimpleNamespace(**documento['premissas'])
+        base_recalculada = simular_interrupcao(base_exportada, n=documento['resultado']['n'],
+                                               seed=documento['resultado']['seed'])
+        self.assertEqual(base_recalculada['atual']['media'], documento['resultado']['media_base'])
+        self.assertEqual(CenarioFinanceiro.objects.count(), 1)
+
+        sem = get_user_model().objects.create_user("sem-exportacao")
+        self.autenticar(sem)
+        self.assertEqual(self.client.post(url, dados).status_code, 403)
+
     def test_papeis_padrao_restringem_contexto_financeiro(self):
         call_command("configurar_grupos", verbosity=0)
         for nome in ("Operadores", "Auditores"):
