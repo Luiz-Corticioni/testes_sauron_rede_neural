@@ -97,3 +97,75 @@ class ComparacaoScannerTeste(BancoTeste):
         self.autenticar(usuario)
         resposta = self.client.get(reverse("scanner_comparar"))
         self.assertEqual(resposta.status_code, 403)
+
+    def test_fluxo_web_liga_comparacao_servico_e_revisao_sem_alterar_incidencias(self):
+        from inventario.models import MembroPerimetro, PerimetroRelacoes, ServicoNegocio, RevisaoAchadoScanner
+
+        perimetro = PerimetroRelacoes.objects.create(nome="vendas", descricao="Serviço de testes",
+            criada_por=self.usuario, atualizada_por=self.usuario)
+        MembroPerimetro.objects.create(perimetro=perimetro, ativo=self.a)
+        servico = ServicoNegocio.objects.create(nome="Pedidos", descricao="Teste", responsavel="Equipe A",
+            impacto_interrupcao="Pedidos indisponíveis", criticidade=3, perimetro=perimetro,
+            criado_por=self.usuario)
+        dados = {"ativo": self.a.pk, "escopo": "producao", "origem": "Trivy"}
+
+        def importar(data, achados):
+            conteudo = documento(data, achados)
+            def arquivo():
+                return SimpleUploadedFile("trivy.json", conteudo)
+            previa = self.client.post(reverse("scanner_importar"), dados | {"arquivo": arquivo()})
+            token = previa.context["form"].initial["confirmacao"]
+            resposta = self.client.post(reverse("scanner_importar"), dados | {"arquivo": arquivo(), "confirmacao": token})
+            self.assertEqual(resposta.status_code, 302)
+            return resposta.url
+
+        antes = Incidencia.objects.count()
+        importar("2026-11-01T12:00:00Z", [("CVE-2021-1111", "lib", "1")])
+        importar("2026-11-02T12:00:00Z", [("CVE-2021-2222", "lib", "2")])
+        from inventario.models import RelatorioScanner
+        anterior, atual = RelatorioScanner.objects.order_by("observado_em")
+        comparacao = self.client.get(reverse("scanner_comparar"), {"anterior": anterior.pk, "atual": atual.pk})
+        self.assertEqual(comparacao["Cache-Control"], "no-store")
+        self.assertContains(comparacao, reverse("servico_negocio", args=[servico.pk]))
+        self.assertContains(comparacao, "não comprova dependência")
+        url_anterior = reverse("scanner_revisao", args=[anterior.pk, 0])
+        url_atual = reverse("scanner_revisao", args=[atual.pk, 0])
+        self.assertContains(comparacao, url_anterior)
+        self.assertContains(comparacao, url_atual)
+        resposta = self.client.post(url_atual, {"classificacao": "INCONCLUSIVO", "justificativa": "Confirmar aplicabilidade"})
+        self.assertEqual(resposta.status_code, 302)
+        self.assertTrue(RevisaoAchadoScanner.objects.filter(relatorio=atual, indice=0, autor=self.usuario).exists())
+        self.assertEqual(Incidencia.objects.count(), antes)
+
+    def test_comparacao_nao_expoe_servico_ou_link_de_revisao_sem_permissoes(self):
+        from django.contrib.auth import get_user_model
+        from django.contrib.auth.models import Permission
+        from inventario.aplicacao.documentos import LEITURA
+        from inventario.models import MembroPerimetro, PerimetroRelacoes, ServicoNegocio
+
+        perimetro = PerimetroRelacoes.objects.create(nome="privado", descricao="Teste",
+            criada_por=self.usuario, atualizada_por=self.usuario)
+        MembroPerimetro.objects.create(perimetro=perimetro, ativo=self.a)
+        ServicoNegocio.objects.create(nome="Serviço reservado", descricao="Teste", responsavel="Equipe",
+            impacto_interrupcao="Teste", criticidade=2, perimetro=perimetro, criado_por=self.usuario)
+        a = self.criar(1, [("CVE-2021-1111", "lib", "1")])
+        b = self.criar(2, [("CVE-2021-1111", "lib", "1")])
+        leitor = get_user_model().objects.create_user("leitor-scanner", password="senha-teste-123")
+        leitor.user_permissions.set(Permission.objects.filter(content_type__app_label="inventario",
+            codename__in=[p.split(".")[1] for p in LEITURA]))
+        self.autenticar(leitor)
+        resposta = self.client.get(reverse("scanner_comparar"), {"anterior": a.pk, "atual": b.pk})
+        self.assertEqual(resposta.status_code, 200)
+        self.assertContains(resposta, "permissões de leitura adicionais")
+        self.assertNotContains(resposta, "Serviço reservado")
+        self.assertNotContains(resposta, reverse("scanner_revisao", args=[a.pk, 0]))
+        self.assertEqual(self.client.get(reverse("scanner_revisao", args=[a.pk, 0])).status_code, 403)
+
+    def test_revisao_mostra_apenas_incidencia_do_mesmo_ativo_e_cve(self):
+        relatorio = self.criar(1, [("CVE-2021-44228", "log4j", "1")])
+        Incidencia.objects.create(id="INC-OUTRO-ATIVO", ativo=self.b, vulnerabilidade=self.v)
+        resposta = self.client.get(reverse("scanner_revisao", args=[relatorio.pk, 0]))
+        self.assertEqual(resposta["Cache-Control"], "no-store")
+        self.assertContains(resposta, self.i.pk)
+        self.assertNotContains(resposta, "INC-OUTRO-ATIVO")
+        self.assertContains(resposta, "Não é um vínculo automático")

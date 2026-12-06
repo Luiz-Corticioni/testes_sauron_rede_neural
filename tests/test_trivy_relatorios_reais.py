@@ -1,0 +1,80 @@
+"""Ensaio opcional com dois relatórios reais fornecidos fora do repositório."""
+import json
+import os
+from pathlib import Path
+from unittest import skipUnless
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.urls import reverse
+
+from inventario.aplicacao.comparacao_scanner import comparar_relatorios
+from inventario.management.commands.configurar_grupos import configurar_grupos
+from inventario.models import Incidencia, RelatorioScanner, RevisaoAchadoScanner
+from .base import BancoTeste
+
+
+DIRETORIO = os.environ.get("SAURON_TRIVY_REPORTS_DIR")
+
+
+@skipUnless(DIRETORIO, "Forneça SAURON_TRIVY_REPORTS_DIR com relatórios reais autorizados.")
+class FluxoTrivyReal(BancoTeste):
+    def test_dois_relatorios_com_perfis_e_contexto_inalterado(self):
+        arquivos = [Path(DIRETORIO) / nome for nome in ("relatorio-antes.json", "relatorio-depois.json")]
+        conteudos = [p.read_bytes() for p in arquivos]
+        documentos = [json.loads(c) for c in conteudos]
+        configurar_grupos()
+        contas = {}
+        for nome, grupo in (("gestora", "Gerentes"), ("revisora", "Gerentes"),
+                            ("operador", "Operadores"), ("auditor", "Auditores")):
+            usuario = get_user_model().objects.create_user(nome, password="senha-teste-123")
+            usuario.groups.add(Group.objects.get(name=grupo))
+            contas[nome] = usuario
+
+        def upload(conteudo):
+            return SimpleUploadedFile("relatorio.json", conteudo, content_type="application/json")
+
+        dados = {"ativo": self.a.pk, "escopo": "laboratorio-local", "origem": "Trivy 0.76.2"}
+        antes = Incidencia.objects.count()
+        self.autenticar(contas["gestora"])
+        previa = self.client.post(reverse("scanner_importar"), dados | {"arquivo": upload(conteudos[0])})
+        self.assertEqual(previa.status_code, 200)
+        self.assertIsNotNone(previa.context["previa"])
+        token = previa.context["form"].initial["confirmacao"]
+        self.autenticar(contas["revisora"])
+        trocada = self.client.post(reverse("scanner_importar"), dados | {"arquivo": upload(conteudos[0]), "confirmacao": token})
+        self.assertContains(trocada, "mudou")
+        self.assertFalse(RelatorioScanner.objects.exists())
+        self.autenticar(contas["gestora"])
+        resposta = self.client.post(reverse("scanner_importar"), dados | {"arquivo": upload(conteudos[0]), "confirmacao": token})
+        self.assertEqual(resposta.status_code, 302)
+        previa = self.client.post(reverse("scanner_importar"), dados | {"arquivo": upload(conteudos[1])})
+        token = previa.context["form"].initial["confirmacao"]
+        self.assertEqual(self.client.post(reverse("scanner_importar"), dados | {
+            "arquivo": upload(conteudos[1]), "confirmacao": token}).status_code, 302)
+        anterior, atual = RelatorioScanner.objects.order_by("observado_em")
+        resultado = comparar_relatorios(anterior, atual)
+
+        def chaves(doc):
+            return {(v["VulnerabilityID"], v["PkgName"], v["InstalledVersion"])
+                    for grupo in doc["Results"] for v in grupo["Vulnerabilities"]}
+        originais = [chaves(d) for d in documentos]
+        self.assertEqual(len(resultado["adicionados"]), len(originais[1] - originais[0]))
+        self.assertEqual(len(resultado["persistentes"]), len(originais[0] & originais[1]))
+        self.assertEqual(len(resultado["ausentes"]), len(originais[0] - originais[1]))
+        self.assertEqual((anterior.ignorados, atual.ignorados), (0, 0))
+        self.assertTrue(resultado["persistentes"])
+        url = reverse("scanner_comparar")
+        revisar = reverse("scanner_revisao", args=[atual.pk, resultado["persistentes"][0]["indice_atual"]])
+        for papel in ("operador", "auditor"):
+            with self.subTest(papel=papel):
+                self.autenticar(contas[papel])
+                self.assertEqual(self.client.get(url, {"anterior": anterior.pk, "atual": atual.pk}).status_code, 200)
+                self.assertEqual(self.client.get(revisar).status_code, 403)
+                self.assertEqual(self.client.post(reverse("scanner_importar"), {}).status_code, 403)
+        self.autenticar(contas["revisora"])
+        resposta = self.client.post(revisar, {"classificacao": "INCONCLUSIVO", "justificativa": "Revisão do ensaio de laboratório"})
+        self.assertEqual(resposta.status_code, 302)
+        self.assertTrue(RevisaoAchadoScanner.objects.filter(relatorio=atual, autor=contas["revisora"]).exists())
+        self.assertEqual(Incidencia.objects.count(), antes)

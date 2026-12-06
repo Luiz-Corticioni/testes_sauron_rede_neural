@@ -9,7 +9,8 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 from inventario.aplicacao.scanner import LIMITE, extrair_relatorio, gravar, revisar
 from inventario.aplicacao.comparacao_scanner import comparar_relatorios
-from inventario.models import Ativo, RelatorioScanner, RevisaoAchadoScanner
+from inventario.aplicacao.cobertura import LEITURA as LEITURA_COBERTURA
+from inventario.models import Ativo, Incidencia, RelatorioScanner, RevisaoAchadoScanner, ServicoNegocio
 from inventario.web.paginacao import paginar
 
 
@@ -39,12 +40,22 @@ class CompararScannerForm(forms.Form):
 def comparacao(request):
     form = CompararScannerForm(request.GET or None)
     resultado = None
+    servicos = None
+    servicos_limitados = False
     if form.is_valid():
         try:
             resultado = comparar_relatorios(form.cleaned_data["anterior"], form.cleaned_data["atual"])
+            if request.user.has_perms((*LEITURA_COBERTURA, "inventario.view_serviconegocio")):
+                encontrados = list(ServicoNegocio.objects.filter(
+                    perimetro__membros__ativo_id=form.cleaned_data["anterior"].ativo_id
+                ).select_related("perimetro")[:51])
+                servicos, servicos_limitados = encontrados[:50], len(encontrados) > 50
         except ValidationError as erro:
             form.add_error(None, erro)
-    return render(request, "inventario/scanner_comparar.html", {"form": form, "resultado": resultado})
+    resposta = render(request, "inventario/scanner_comparar.html", {"form": form, "resultado": resultado,
+        "servicos": servicos, "servicos_limitados": servicos_limitados})
+    resposta["Cache-Control"] = "no-store"
+    return resposta
 
 
 @require_http_methods(["GET", "POST"])
@@ -117,6 +128,12 @@ def revisao(request, pk, indice):
         revisar(pk, indice, form.cleaned_data["classificacao"], form.cleaned_data["justificativa"], request.user)
         messages.success(request, "Revisão registrada. Nenhuma incidência foi alterada.")
         return redirect("scanner_revisao", pk=pk, indice=indice)
-    return render(request, "inventario/scanner_revisao.html", {"form": form, "relatorio": relatorio,
-        "indice": indice, "achado": relatorio.achados[indice],
+    achado = relatorio.achados[indice]
+    incidencias = list(Incidencia.objects.filter(ativo_id=relatorio.ativo_id,
+        vulnerabilidade__cve_id__iexact=achado["cve"]).order_by("pk")[:21])
+    resposta = render(request, "inventario/scanner_revisao.html", {"form": form, "relatorio": relatorio,
+        "indice": indice, "achado": achado, "incidencias": incidencias[:20],
+        "incidencias_limitadas": len(incidencias) > 20,
         "revisoes": relatorio.revisoes.filter(indice=indice).select_related("autor")[:100]})
+    resposta["Cache-Control"] = "no-store"
+    return resposta

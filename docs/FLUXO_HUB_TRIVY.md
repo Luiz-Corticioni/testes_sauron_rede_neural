@@ -1,0 +1,34 @@
+# Fluxo operacional: Trivy, serviço e revisão
+
+Este fluxo usa relatórios Trivy JSON já gerados: o Sauron não executa o scanner.
+A avaliação humana permanece necessária e a comparação não modifica incidências.
+
+1. Cadastre o ativo. Para visualizar contexto de negócio, inclua-o no perímetro
+   declarado de um serviço e informe responsável e impacto declarado.
+2. Em Scanner, selecione o ativo, escopo e origem, envie o primeiro relatório e
+   confira a prévia, a data e a quantidade de achados ignorados. Confirme com o
+   mesmo arquivo e contexto; a prévia expira e precisa ser refeita se mudarem.
+3. Repita com o segundo relatório, posterior ao primeiro, do mesmo ativo,
+   escopo, origem e conjunto de alvos. Consulte as limitações de cobertura e de
+   formato na própria tela. O perfil aceito é restrito e exige `CreatedAt` com
+   fuso. Não há garantia de compatibilidade com toda saída de Trivy.
+4. Em Comparar relatórios, confira contexto, datas, contagem de ignorados e
+   achados adicionados, persistentes e ausentes. A identidade dos alvos não
+   garante que configurações, bases de dados e cobertura tenham sido iguais.
+   Uma mudança de versão aparece como uma ausência e uma adição.
+5. Usuários com acesso à leitura de serviços podem consultar os serviços cujos
+   perímetros incluem o ativo. Essa associação é declarada e não comprova
+   dependência, impacto ou exploração. São exibidos até 50 serviços.
+6. Com as permissões de escrita para documentos, abra a revisão do achado pela
+   comparação. Se houver uma incidência com o mesmo ativo e CVE, ela aparece
+   como possível contexto: confirme componente, versão e aplicabilidade. São
+   exibidas até 20 incidências. Sem coincidência, não se conclui ausência de risco.
+7. Registre a revisão com justificativa e, quando necessário, trate a incidência
+   pelo fluxo de decisões existente. A revisão de scanner não cria, associa nem
+   altera uma incidência. A ausência de um achado não comprova correção.
+
+O teste automatizado cobre prévia, importação, comparação, acesso ao serviço,
+revisão e preservação das incidências. Outro teste usa dois relatórios reais
+de um alvo de laboratório e contas fictícias com perfis distintos; consulte o
+[registro do ensaio](ENSAIO_TRIVY_REAL_2026-12-06.md). A validação com pessoas
+da operação e com dados de um ambiente organizacional continua pendente.
