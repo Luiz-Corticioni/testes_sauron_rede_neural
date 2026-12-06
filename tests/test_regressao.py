@@ -52,6 +52,8 @@ class Regressao(BancoTeste):
                     kwargs[chave] = "revogar"
                 elif chave == "documento":
                     kwargs[chave] = "pesquisa"
+                elif chave == "incidencia_id":
+                    kwargs[chave] = self.i.pk
                 elif chave in ("indice", "execucao_id", "origem_pk"):
                     kwargs[chave] = 0
                 elif chave == "pk":

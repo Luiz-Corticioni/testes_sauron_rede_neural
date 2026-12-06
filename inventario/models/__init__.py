@@ -32,3 +32,4 @@ from inventario.models.perda_financeira import PerdaFinanceira
 from inventario.models.observacao import ObservacaoImportada, RevisaoObservacao, PoliticaRetencaoObservacoes, ReconciliacaoObservacao
 from inventario.models.remediacao import SugestaoCorrecao, TicketRemediacao
 from inventario.models.politica_fila import PoliticaFila
+from inventario.models.investigacao import Investigacao, RegistroInvestigacao

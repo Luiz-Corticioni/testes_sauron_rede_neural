@@ -23,6 +23,8 @@ from inventario.aplicacao.tickets import PERMISSOES_TICKET
 from inventario.aplicacao.observacoes import LEITURA as LEITURA_OBSERVACOES, IMPORTAR as IMPORTAR_OBSERVACOES
 from inventario.aplicacao.reconciliacao_ativo import PERMISSOES as PERMISSOES_RECONCILIACAO
 from inventario.aplicacao.politica_fila import PERMISSOES as PERMISSOES_POLITICA_FILA
+from inventario.aplicacao.investigacoes import LEITURA as LEITURA_INVESTIGACOES, CRIAR as CRIAR_INVESTIGACAO, REGISTRAR as REGISTRAR_INVESTIGACAO
+from inventario.web import views_investigacoes
 from inventario.aplicacao.retencao_observacoes import PERMISSOES as PERMISSOES_RETENCAO_OBSERVACOES
 from inventario.aplicacao.fair import LEITURA as LEITURA_FAIR, ESCRITA as ESCRITA_FAIR
 from inventario.web import views_documentos, views_comparacao_sbom
@@ -56,6 +58,10 @@ PERMISSOES_RISCO = (
 
 
 urlpatterns = [
+    path('incidencias/<str:incidencia_id>/investigacoes/', proteger(views_investigacoes.lista, *LEITURA_INVESTIGACOES), name='investigacoes_lista'),
+    path('incidencias/<str:incidencia_id>/investigacoes/criar/', proteger(views_investigacoes.criar, *CRIAR_INVESTIGACAO), name='investigacao_criar'),
+    path('investigacoes/<int:pk>/', proteger(views_investigacoes.detalhe, *LEITURA_INVESTIGACOES), name='investigacao_detalhe'),
+    path('investigacoes/<int:pk>/registrar/', proteger(views_investigacoes.adicionar_registro, *REGISTRAR_INVESTIGACAO), name='investigacao_registrar'),
     path("fila-decisoes/", proteger(views_fila_decisoes.fila, "inventario.view_incidencia", "inventario.view_ativo", "inventario.view_vulnerabilidade"), name="fila_decisoes"),
     path("fila-decisoes/politica/", proteger(views_fila_decisoes.politica, *PERMISSOES_POLITICA_FILA), name="politica_fila"),
     path("fila-decisoes/exportar/", proteger(views_fila_decisoes.exportar_tecnico, "inventario.view_incidencia", "inventario.view_ativo", "inventario.view_vulnerabilidade", "inventario.change_incidencia"), name="exportar_tecnico"),

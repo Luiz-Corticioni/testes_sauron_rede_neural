@@ -1,0 +1,8 @@
+{% extends 'inventario/base.html' %}
+{% block title %}Investigações · Sauron{% endblock %}
+{% block content %}
+<section class="page-heading"><div><span class="kicker">TRIAGEM</span><h1>Investigações da incidência {{ incidencia.pk }}</h1><p>Investigações são registros humanos; abrir uma investigação não confirma um ataque nem altera a incidência.</p></div></section>
+<article class="panel"><h2>Contexto</h2><p>Ativo: {{ incidencia.ativo.nome }} · Vulnerabilidade: {{ incidencia.vulnerabilidade.cve_id|default:incidencia.vulnerabilidade_id }} · Estado: {{ incidencia.get_status_display }}</p><p><a href="{% url 'fila_decisoes' %}">Voltar à fila</a></p></article>
+<article class="panel"><h2>Investigações</h2><ul>{% for investigacao in investigacoes %}<li><a href="{% url 'investigacao_detalhe' investigacao.pk %}">{{ investigacao.titulo }}</a> · {{ investigacao.autor }} · {{ investigacao.criada_em }}</li>{% empty %}<li>Nenhuma investigação cadastrada.</li>{% endfor %}</ul><p>Página {{ investigacoes.number }} de {{ investigacoes.paginator.num_pages }}. {% if investigacoes.has_previous %}<a href="?page={{ investigacoes.previous_page_number }}">Anterior</a>{% endif %} {% if investigacoes.has_next %}<a href="?page={{ investigacoes.next_page_number }}">Próxima</a>{% endif %}</p></article>
+{% if perms.inventario.add_investigacao %}<article class="panel"><h2>Abrir investigação</h2><form method="post" action="{% url 'investigacao_criar' incidencia.pk %}">{% csrf_token %}{{ form.as_p }}<button class="button" type="submit">Abrir investigação</button></form></article>{% endif %}
+{% endblock %}

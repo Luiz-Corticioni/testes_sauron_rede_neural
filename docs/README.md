@@ -22,6 +22,7 @@ laboratório ou demonstração e seus resultados não comprovam eventos reais.
 | Comparar testes e migração em SQLite e PostgreSQL | [Paridade PostgreSQL](PARIDADE_POSTGRESQL_2026-12-02.md) |
 | Triar incidências e comparar dois relatórios Trivy | [Fila e comparação Trivy](EVOLUCAO_FILA_TRIVY.md) |
 | Configurar e interpretar os limiares da fila | [Política da fila](POLITICA_FILA.md) |
+| Registrar hipóteses e análises ligadas a uma incidência | [Investigações](INVESTIGACOES.md) |
 | Revisar alertas Wazuh e possíveis associações a ativos | [Importação e reconciliação Wazuh](IMPORTACAO_WAZUH.md) |
 | Revisar e comparar versões de documentos CycloneDX | [Comparação de SBOMs](COMPARACAO_SBOM.md) |
 | Abrir no Windows, preparar banco, atualizar e iniciar o agendador | [Instalação Windows](INSTALACAO_WINDOWS.md) |

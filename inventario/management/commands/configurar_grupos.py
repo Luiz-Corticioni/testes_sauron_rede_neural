@@ -35,7 +35,7 @@ def configurar_grupos():
     operador.permissions.set(
         leitura
         | permissoes.filter(
-            codename__in=["change_incidencia", "reconhecer_alerta", "decidir_sugestao_imune", "add_revisaocobertura"]
+            codename__in=["change_incidencia", "reconhecer_alerta", "decidir_sugestao_imune", "add_revisaocobertura", "add_investigacao", "add_registroinvestigacao"]
         )
     )
 
