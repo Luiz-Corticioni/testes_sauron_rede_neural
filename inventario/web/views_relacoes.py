@@ -108,12 +108,16 @@ def painel(request):
     # GET vazio apresenta formulário; análise só ocorre com parâmetros explícitos.
     form = AnaliseRelacoesForm(request.GET if request.GET else None)
     resultado = None
+    contexto_servicos = None
     if form.is_bound and form.is_valid():
         try:
             resultado = analisar_relacoes(request.user, **form.parametros())
+            from inventario.aplicacao.contexto_grafo_servicos import contexto_servicos as consultar_servicos
+            contexto_servicos = consultar_servicos(request.user, resultado)
         except ValueError as erro:
             form.add_error(None, erro)
-    return render(request, "inventario/grafo_relacoes.html", {"form": form, "resultado": resultado})
+    return render(request, "inventario/grafo_relacoes.html", {"form": form, "resultado": resultado,
+        "contexto_servicos": contexto_servicos})
 
 
 @require_GET
