@@ -87,9 +87,10 @@ class Command(BaseCommand):
     def _transferir(self, copia):
         if ALIAS in connections.databases:
             raise CommandError("Conexão temporária já está em uso.")
+        # SQLite não usa credenciais: estes valores removem a configuração PostgreSQL herdada.
         connections.databases[ALIAS] = {
             **connections.databases["default"], "ENGINE": "django.db.backends.sqlite3",
-            "NAME": str(copia), "USER": "", "PASSWORD": "", "HOST": "", "PORT": "",
+            "NAME": str(copia), "USER": "", "PASSWORD": "", "HOST": "", "PORT": "",  # nosec B105
             "OPTIONS": {}, "CONN_MAX_AGE": 0,
         }
         relacoes = (get_user_model().groups.through, get_user_model().user_permissions.through, Group.permissions.through)
@@ -122,15 +123,16 @@ class Command(BaseCommand):
                         raise CommandError("O esquema do destino mudou durante o ensaio.")
                     tecnicas = {"inventario_contadorativo": "ultimo", "inventario_travadominio": "versao"}
                     ignoradas = {"django_migrations", "django_content_type", "auth_permission", *tecnicas}
+                    # Tabelas foram comparadas à lista de modelos conhecidos; identificadores são escapados pelo backend.
                     for tabela in sorted(tabelas_destino - ignoradas):
-                        cursor.execute(f"SELECT EXISTS (SELECT 1 FROM {connection.ops.quote_name(tabela)})")
+                        cursor.execute(f"SELECT EXISTS (SELECT 1 FROM {connection.ops.quote_name(tabela)})")  # nosec B608
                         if cursor.fetchone()[0]:
                             raise CommandError("Destino não está vazio; nenhuma carga foi realizada.")
                     for tabela, coluna in tecnicas.items():
-                        cursor.execute(f"SELECT id, {connection.ops.quote_name(coluna)} FROM {connection.ops.quote_name(tabela)}")
+                        cursor.execute(f"SELECT id, {connection.ops.quote_name(coluna)} FROM {connection.ops.quote_name(tabela)}")  # nosec B608
                         if cursor.fetchall() not in ([], [(1, 0)]):
                             raise CommandError("Estado técnico do destino não é inicial; carga recusada.")
-                        cursor.execute(f"DELETE FROM {connection.ops.quote_name(tabela)}")
+                        cursor.execute(f"DELETE FROM {connection.ops.quote_name(tabela)}")  # nosec B608
                 for relacao in relacoes:
                     m2m_changed.disconnect(sender=relacao, dispatch_uid=f"audit.m2m.{relacao.__name__}")
                 Permission.objects.all().delete()
