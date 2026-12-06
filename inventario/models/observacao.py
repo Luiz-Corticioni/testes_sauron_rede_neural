@@ -55,3 +55,17 @@ class PoliticaRetencaoObservacoes(models.Model):
         default_permissions = ("view", "change")
         constraints = [models.CheckConstraint(condition=models.Q(pk=1), name="politica_observacao_unica"),
                        models.CheckConstraint(condition=models.Q(dias__gte=30, dias__lte=180), name="politica_observacao_prazo")]
+
+
+class ReconciliacaoObservacao(models.Model):
+    RESULTADOS = [('CONFIRMADA', 'Associação confirmada'), ('REJEITADA', 'Associação rejeitada')]
+    observacao = models.ForeignKey(ObservacaoImportada, on_delete=models.PROTECT, related_name='reconciliacoes')
+    ativo = models.ForeignKey('Ativo', on_delete=models.PROTECT)
+    resultado = models.CharField(max_length=12, choices=RESULTADOS)
+    justificativa = models.CharField(max_length=500)
+    autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    criada_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-criada_em', '-pk']
+        default_permissions = ()

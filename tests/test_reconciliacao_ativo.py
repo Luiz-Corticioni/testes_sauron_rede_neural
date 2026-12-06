@@ -1,0 +1,110 @@
+import json
+from datetime import timedelta
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.test import Client, override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from inventario.aplicacao.observacoes import importar
+from inventario.aplicacao.reconciliacao_ativo import candidatos, registrar
+from inventario.aplicacao.retencao_observacoes import aplicar_retencao
+from inventario.models import Incidencia, ObservacaoImportada, ReconciliacaoObservacao, RegistroAuditoria, RelacaoAtivos
+from .base import BancoTeste
+
+
+@override_settings(SAURON_IMPORTACAO_OBSERVACOES_ENABLED=True)
+class ReconciliacaoAtivo(BancoTeste):
+    def alerta(self, identificador, fonte='wazuh-local', agente='001', idade=1):
+        agora = timezone.now()
+        doc = {'timestamp': (agora-timedelta(days=idade)).isoformat(), 'id': identificador,
+               'rule': {'id': '100001', 'level': 7}, 'agent': {'id': agente}}
+        importar('wazuh', json.dumps(doc).encode(), fonte, '1', agora.isoformat(), 'MEDIA', self.usuario)
+        return ObservacaoImportada.objects.latest('pk')
+
+    def test_confirmacao_e_rejeicao_sao_decisoes_humanas_sem_mutacao(self):
+        primeiro = self.alerta('evento.1')
+        segundo = self.alerta('evento.2')
+        outro = self.alerta('evento.3', fonte='outra-fonte')
+        antes_inc, antes_rel, estado_ativo = Incidencia.objects.count(), RelacaoAtivos.objects.count(), self.a.atualizado_em
+        confirmada = registrar(primeiro.pk, self.a.pk, 'CONFIRMADA', 'Inventário do agente conferido', self.usuario)
+        rejeitada = registrar(primeiro.pk, self.b.pk, 'REJEITADA', 'Identificador pertence a outra máquina', self.usuario)
+        self.assertEqual({x.pk for x in candidatos(segundo, self.usuario)}, {confirmada.pk, rejeitada.pk})
+        self.assertFalse(candidatos(outro, self.usuario).exists())
+        self.assertEqual(Incidencia.objects.count(), antes_inc)
+        self.assertEqual(RelacaoAtivos.objects.count(), antes_rel)
+        self.a.refresh_from_db()
+        self.assertEqual(self.a.atualizado_em, estado_ativo)
+        self.assertTrue(RegistroAuditoria.objects.filter(acao='RECONCILIAR_OBSERVACAO', usuario=self.usuario).exists())
+
+    def test_interface_e_permissoes(self):
+        obs = self.alerta('evento.1')
+        url = reverse('reconciliar_observacao', args=[obs.pk])
+        self.assertContains(self.client.get(reverse('observacao_detalhe', args=[obs.pk])), url)
+        dados = {'ativo_id': self.a.pk, 'resultado': 'CONFIRMADA', 'justificativa': 'Evidência revisada'}
+        self.assertEqual(self.client.post(url, dados).status_code, 302)
+        pagina = self.client.get(url)
+        self.assertEqual(pagina['Cache-Control'], 'no-store')
+        self.assertContains(pagina, 'Evidência revisada')
+        self.assertContains(pagina, 'não altera o inventário')
+        sem = get_user_model().objects.create_user('leitor-incompleto')
+        sem.user_permissions.set(Permission.objects.filter(content_type__app_label='inventario',
+            codename__in=['view_observacaoimportada', 'view_revisaoobservacao', 'add_revisaoobservacao']))
+        self.autenticar(sem)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        cliente = Client(enforce_csrf_checks=True)
+        self.autenticar(self.usuario, cliente)
+        self.assertEqual(cliente.post(url, dados).status_code, 403)
+        self.assertEqual(ReconciliacaoObservacao.objects.count(), 1)
+
+    def test_recusa_alerta_antigo_ativo_inativo_e_dados_invalidos(self):
+        obs = self.alerta('evento.1')
+        antiga = self.alerta('evento.2', idade=91)
+        with self.assertRaisesMessage(ValidationError, 'últimos 90 dias'):
+            registrar(antiga.pk, self.a.pk, 'CONFIRMADA', 'Teste', self.usuario)
+        self.a.status = 'INATIVO'
+        self.a.save()
+        with self.assertRaises(ValidationError):
+            registrar(obs.pk, self.a.pk, 'CONFIRMADA', 'Teste', self.usuario)
+        for resultado, justificativa in [('OUTRO', 'Teste'), ('REJEITADA', '  ')]:
+            with self.subTest(resultado=resultado), self.assertRaises(ValidationError):
+                registrar(obs.pk, self.a.pk, resultado, justificativa, self.usuario)
+        self.assertFalse(ReconciliacaoObservacao.objects.exists())
+
+    def test_limite_de_historico_e_tipo_de_observacao(self):
+        obs = self.alerta('evento.1')
+        ReconciliacaoObservacao.objects.bulk_create([ReconciliacaoObservacao(observacao=obs, ativo=self.a,
+            resultado='REJEITADA', justificativa='Teste', autor=self.usuario)
+            for _ in range(21)])
+        pagina = self.client.get(reverse('reconciliar_observacao', args=[obs.pk]))
+        self.assertContains(pagina, 'somente as 20 decisões mais recentes')
+        self.assertEqual(len(pagina.context['anteriores']), 20)
+        ObservacaoImportada.objects.filter(pk=obs.pk).update(tipo='ACHADO')
+        with self.assertRaisesMessage(ValidationError, 'alerta Wazuh'):
+            registrar(obs.pk, self.a.pk, 'CONFIRMADA', 'Teste', self.usuario)
+
+    def test_retencao_remove_decisoes_vencidas_e_revalida_permissao(self):
+        obs = self.alerta('evento.1')
+        decisao = registrar(obs.pk, self.a.pk, 'CONFIRMADA', 'Teste de retenção', self.usuario)
+        ReconciliacaoObservacao.objects.filter(pk=decisao.pk).update(criada_em=timezone.now()-timedelta(days=91))
+        resultado = aplicar_retencao()
+        self.assertEqual(resultado['reconciliacoes_eliminadas'], 1)
+        self.assertFalse(ReconciliacaoObservacao.objects.exists())
+        ObservacaoImportada.objects.filter(pk=obs.pk).update(recebido_em=timezone.now()-timedelta(days=91))
+        with self.assertRaisesMessage(ValidationError, 'fora da retenção'):
+            registrar(obs.pk, self.a.pk, 'CONFIRMADA', 'Teste', self.usuario)
+        ObservacaoImportada.objects.filter(pk=obs.pk).update(recebido_em=timezone.now())
+        with patch('inventario.aplicacao.reconciliacao_ativo.travar_escrita',
+                   side_effect=lambda: get_user_model().objects.filter(pk=self.usuario.pk).update(is_active=False)):
+            with self.assertRaises(PermissionDenied):
+                registrar(obs.pk, self.a.pk, 'CONFIRMADA', 'Teste', self.usuario)
+
+    def test_falha_na_auditoria_desfaz_decisao(self):
+        obs = self.alerta('evento.1')
+        with patch('inventario.aplicacao.reconciliacao_ativo.registrar_evento', side_effect=RuntimeError('falha de teste')):
+            with self.assertRaises(RuntimeError):
+                registrar(obs.pk, self.a.pk, 'CONFIRMADA', 'Teste', self.usuario)
+        self.assertFalse(ReconciliacaoObservacao.objects.exists())

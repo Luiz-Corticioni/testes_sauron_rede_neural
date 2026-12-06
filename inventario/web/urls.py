@@ -21,6 +21,7 @@ from inventario.aplicacao.remediacao import PERMISSOES as PERMISSOES_REMEDIACAO
 from inventario.aplicacao.vex_emissao import PERMISSOES_VEX
 from inventario.aplicacao.tickets import PERMISSOES_TICKET
 from inventario.aplicacao.observacoes import LEITURA as LEITURA_OBSERVACOES, IMPORTAR as IMPORTAR_OBSERVACOES
+from inventario.aplicacao.reconciliacao_ativo import PERMISSOES as PERMISSOES_RECONCILIACAO
 from inventario.aplicacao.retencao_observacoes import PERMISSOES as PERMISSOES_RETENCAO_OBSERVACOES
 from inventario.aplicacao.fair import LEITURA as LEITURA_FAIR, ESCRITA as ESCRITA_FAIR
 from inventario.web import views_documentos, views_comparacao_sbom
@@ -124,6 +125,7 @@ urlpatterns = [
     path("observacoes/", proteger(views_observacoes.lista, *LEITURA_OBSERVACOES), name="observacoes_lista"),
     path("observacoes/importar/", proteger(views_observacoes.importar_web, *IMPORTAR_OBSERVACOES), name="observacoes_importar"),
     path("observacoes/<int:pk>/", proteger(views_observacoes.detalhe, *LEITURA_OBSERVACOES), name="observacao_detalhe"),
+    path("observacoes/<int:pk>/reconciliar/", proteger(views_observacoes.reconciliar, *PERMISSOES_RECONCILIACAO), name="reconciliar_observacao"),
     path("api/observacoes/<int:pk>/", proteger(views_observacoes.api_detalhe, *LEITURA_OBSERVACOES), name="api_observacao_detalhe"),
     path("scanner/<int:pk>/", proteger(views_scanner.detalhe, *LEITURA_DOCUMENTOS), name="scanner_detalhe"),
     path("scanner/<int:pk>/achados/<int:indice>/revisar/", proteger(views_scanner.revisao, *ESCRITA_DOCUMENTOS), name="scanner_revisao"),

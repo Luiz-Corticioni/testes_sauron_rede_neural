@@ -66,6 +66,10 @@ class RestauracaoPostgres(BancoTransacionalTeste):
                 "c = CenarioFinanceiro.objects.create(nome='Backup sensibilidade', ativo=Ativo.objects.first(), descricao='Ensaio', probabilidade=0.5, horas_min=1, horas_moda=2, horas_max=3, custo_hora=10, custo_adicional=0, origem='Teste', qualidade='SIMULADO', data_referencia=timezone.localdate(), criado_por=u)",
                 "r = analisar_sensibilidade(c, u, {'probabilidade': (0, 1)}, n=100, seed=42)",
                 "guardar_sensibilidade(c, r, 'Origem de ensaio', u)",
+                "from inventario.models import ObservacaoImportada",
+                "from inventario.aplicacao.reconciliacao_ativo import registrar",
+                "o = ObservacaoImportada.objects.create(formato='wazuh', tipo='ALERTA', identidade_fonte='fonte-teste', versao_fonte='1', identificador='a'*64, conteudo_sha256='b'*64, observado_em=timezone.now(), dados={'agente_id': '001'}, recebido_por=u)",
+                "registrar(o.pk, Ativo.objects.filter(status='ATIVO').first().pk, 'CONFIRMADA', 'Associação de ensaio', u)",
             ]))
             executar("backup")
             backups = list((raiz / "dados" / "backups").glob("*.fernet"))
@@ -94,6 +98,8 @@ class RestauracaoPostgres(BancoTransacionalTeste):
                     self.assertEqual(CredencialAPI.objects.count(), 0)
                     from inventario.models import ExecucaoSensibilidade
                     self.assertEqual(ExecucaoSensibilidade.objects.get().documento['origem_faixas_declarada'], 'Origem de ensaio')
+                    from inventario.models import ReconciliacaoObservacao
+                    self.assertEqual(ReconciliacaoObservacao.objects.get().justificativa, 'Associação de ensaio')
                     self.assertEqual(Session.objects.count(), 0)
                     self.assertTrue(verificar_cadeia(verificar_ancora=False)["integra"])
                     dados_app = raiz / "dados-restaurado"

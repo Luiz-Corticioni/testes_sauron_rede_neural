@@ -44,3 +44,25 @@ Os testes cobrem minimização, datas, recusa de conteúdo inválido ou conflita
 reimportação, prévia, confirmação, revisão e ausência de alteração de incidências.
 Não há correlação automática com ativos, detecção contínua, envio de comandos,
 sincronização com API ou garantia de compatibilidade com todos os formatos Wazuh.
+
+## Reconciliação humana de ativo
+
+Na ficha de um alerta Wazuh, pessoas com leitura de ativos e permissões de
+revisão de observações podem abrir **Revisar possível associação a ativo**,
+informar o código do ativo e registrar confirmação ou rejeição com justificativa.
+Confirmação exige ativo ativo ou em manutenção. O alerta deve estar dentro da
+retenção e ter sido observado nos últimos 90 dias.
+
+A tela mostra até 20 decisões anteriores para observações visíveis da mesma
+fonte declarada e do mesmo ID de agente. Elas são apenas pistas: IDs podem ser
+reutilizados, e a fonte é informada manualmente. Podem existir decisões
+conflitantes; confirme a identidade e o período por evidência independente. A
+decisão vale para a observação e o ativo escolhidos, registra autor e evento de
+auditoria e não atualiza o ativo, não associa automaticamente outros alertas,
+relatórios Trivy ou incidências e não altera o grafo.
+
+Decisões e justificativas são eliminadas após o prazo de retenção, contado de
+sua criação, em lotes. A observação pode expirar antes da decisão; nesse caso,
+a decisão deixa de aparecer entre as pistas mas permanece até seu próprio
+prazo. Backups e a cadeia de auditoria possuem retenção e cópias próprias;
+não inclua segredos ou dados pessoais desnecessários nas justificativas.

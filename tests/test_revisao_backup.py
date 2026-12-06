@@ -49,6 +49,7 @@ class PublicacaoBackup(BancoTesteComBackup):
             'inventario_execucaofair': '0036_execucaofair',
             'inventario_serviconegocio': '0039_serviconegocio',
             'inventario_execucaosensibilidade': '0052_execucaosensibilidade',
+            'inventario_reconciliacaoobservacao': '0053_reconciliacaoobservacao',
         }
         with override_settings(SAURON_BACKUP_KEY=Fernet.generate_key().decode(), SAURON_BACKUP_DESTINO_ADICIONAL=''):
             for tabela, migracao in casos.items():

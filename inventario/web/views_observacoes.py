@@ -12,7 +12,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from inventario.aplicacao.observacoes import importar, preparar, registrar_falha, revisar
 from inventario.aplicacao.retencao_observacoes import alterar_retencao, corte_retencao, visiveis
 from inventario.dominio.observacoes import FORMATOS, LIMITE_BYTES
-from inventario.models import ObservacaoImportada, PoliticaRetencaoObservacoes, RevisaoObservacao
+from inventario.models import Ativo, ObservacaoImportada, PoliticaRetencaoObservacoes, ReconciliacaoObservacao, RevisaoObservacao
 from inventario.web.paginacao import paginar
 
 
@@ -112,9 +112,44 @@ def detalhe(request, pk):
             else:
                 messages.success(request, "Revisão registrada com auditoria.")
                 return redirect("observacao_detalhe", pk=pk)
+    from inventario.aplicacao.reconciliacao_ativo import PERMISSOES as PERMISSOES_RECONCILIACAO
     resposta = render(request, "inventario/observacoes_detalhe.html", {"observacao": observacao, "form": form,
-        "pode_revisar": pode_revisar, "revisoes": observacao.revisoes.filter(criada_em__gt=corte_retencao()).select_related("autor", "relacao")[:100]})
+        "pode_revisar": pode_revisar, "pode_reconciliar": observacao.formato == 'wazuh' and observacao.tipo == 'ALERTA' and request.user.has_perms(PERMISSOES_RECONCILIACAO),
+        "revisoes": observacao.revisoes.filter(criada_em__gt=corte_retencao()).select_related("autor", "relacao")[:100]})
     resposta["Cache-Control"] = "no-store"
+    return resposta
+
+
+class ReconciliacaoForm(forms.Form):
+    ativo_id = forms.CharField(max_length=60, label='Código do ativo')
+    resultado = forms.ChoiceField(choices=ReconciliacaoObservacao.RESULTADOS, label='Decisão')
+    justificativa = forms.CharField(max_length=500, label='Evidência e justificativa', widget=forms.Textarea(attrs={'rows': 3}))
+
+
+@require_http_methods(['GET', 'POST'])
+def reconciliar(request, pk):
+    from inventario.aplicacao.reconciliacao_ativo import candidatos, registrar
+    observacao = get_object_or_404(visiveis(), pk=pk)
+    form = ReconciliacaoForm(request.POST or None)
+    anteriores, erro = [], None
+    try:
+        anteriores = list(candidatos(observacao, request.user)[:21])
+    except ValidationError as exc:
+        erro = '; '.join(exc.messages)
+    if request.method == 'POST' and not erro and form.is_valid():
+        try:
+            registrar(pk, form.cleaned_data['ativo_id'], form.cleaned_data['resultado'],
+                      form.cleaned_data['justificativa'], request.user)
+        except Ativo.DoesNotExist:
+            form.add_error('ativo_id', 'Ativo não encontrado.')
+        except ValidationError as exc:
+            form.add_error(None, exc)
+        else:
+            messages.success(request, 'Decisão registrada. O inventário e as incidências não foram alterados.')
+            return redirect('reconciliar_observacao', pk=pk)
+    resposta = render(request, 'inventario/reconciliacao_observacao.html', {'observacao': observacao, 'form': form,
+        'erro': erro, 'anteriores': anteriores[:20], 'limitado': len(anteriores) > 20})
+    resposta['Cache-Control'] = 'no-store'
     return resposta
 
 

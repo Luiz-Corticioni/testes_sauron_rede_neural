@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from inventario.aplicacao.autorizacao import exigir
 from inventario.infraestrutura.auditoria import registrar_evento, travar_escrita, usar_usuario
-from inventario.models import ObservacaoImportada, PoliticaRetencaoObservacoes, RevisaoObservacao, SugestaoCorrecao
+from inventario.models import ObservacaoImportada, PoliticaRetencaoObservacoes, ReconciliacaoObservacao, RevisaoObservacao, SugestaoCorrecao
 
 EXPIRADA = "RETENCAO_EXPIRADA"
 PERMISSOES = ("inventario.view_observacaoimportada", "inventario.view_revisaoobservacao",
@@ -34,6 +34,7 @@ def alterar_retencao(dias, usuario):
         corte = timezone.now() - timedelta(days=politica.dias)
         pendentes = (ObservacaoImportada.objects.filter(recebido_em__lte=corte).exclude(erro=EXPIRADA).exists()
                      or RevisaoObservacao.objects.filter(criada_em__lte=corte).exists()
+                     or ReconciliacaoObservacao.objects.filter(criada_em__lte=corte).exists()
                      or SugestaoCorrecao.objects.filter(criado_em__lte=corte, dados_eliminados=False).exists())
         if pendentes:
             raise ValidationError("Processe os dados já vencidos antes de ampliar o prazo de retenção.")
@@ -55,6 +56,8 @@ def aplicar_retencao(limite=1000):
     corte = timezone.now() - timedelta(days=dias)
     ids_revisoes = list(RevisaoObservacao.objects.filter(criada_em__lte=corte).order_by("pk").values_list("pk", flat=True)[:limite])
     revisoes = RevisaoObservacao.objects.filter(pk__in=ids_revisoes).delete()[0]
+    ids_reconciliacoes = list(ReconciliacaoObservacao.objects.filter(criada_em__lte=corte).order_by("pk").values_list("pk", flat=True)[:limite])
+    reconciliacoes = ReconciliacaoObservacao.objects.filter(pk__in=ids_reconciliacoes).delete()[0]
     antigas = list(ObservacaoImportada.objects.filter(recebido_em__lte=corte).exclude(erro=EXPIRADA).order_by("pk")[:limite])
     for observacao in antigas:
         observacao.dados, observacao.identidade_fonte, observacao.versao_fonte = {}, "[EXPIRADA]", ""
@@ -69,7 +72,7 @@ def aplicar_retencao(limite=1000):
     if sugestoes:
         SugestaoCorrecao.objects.bulk_update(sugestoes, ["declaracao", "scan_sha256", "dados_eliminados"], batch_size=100)
     resultado = {"dias": dias, "observacoes_limpas": len(antigas), "revisoes_eliminadas": revisoes,
-                 "sugestoes_limpas": len(sugestoes)}
-    if antigas or revisoes or sugestoes:
+                 "reconciliacoes_eliminadas": reconciliacoes, "sugestoes_limpas": len(sugestoes)}
+    if antigas or revisoes or reconciliacoes or sugestoes:
         registrar_evento("APLICAR_RETENCAO", "Observacoes", "politica", resultado)
     return resultado
