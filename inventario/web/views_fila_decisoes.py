@@ -7,7 +7,7 @@ from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_POST
 
 from inventario.aplicacao.fila_decisoes import consultar_fila, explicar
-from inventario.models import Incidencia
+from inventario.models import Incidencia, Vulnerabilidade
 from inventario.web.paginacao import buscar
 
 
@@ -26,6 +26,14 @@ def fila(request):
         qs = qs.filter(decisao_pendente="")
     elif decisao:
         qs = qs.none()
+    from inventario.aplicacao.documentos import LEITURA as LEITURA_DOCUMENTOS
+    from inventario.aplicacao.estado_fontes import painel_confiabilidade, resumo_fontes
+    fontes = resumo_fontes()
+    vulnerabilidades = Vulnerabilidade.objects.filter(pk__in=qs.order_by().values("vulnerabilidade_id"))
+    confiabilidade = painel_confiabilidade(fontes, vulnerabilidades=vulnerabilidades,
+        ativos=qs.order_by().values("ativo_id"), escopo="incidências selecionadas pelos filtros da fila, em todas as páginas",
+        ver_scanner=request.user.has_perms(LEITURA_DOCUMENTOS),
+        ver_observacoes=request.user.has_perms(("inventario.view_observacaoimportada", "inventario.view_revisaoobservacao")))
     pagina = Paginator(qs, 50).get_page(request.GET.get("page"))
     parametros = request.GET.copy()
     parametros.pop("page", None)
@@ -43,6 +51,7 @@ def fila(request):
         "status_opcoes": [(valor, rotulo) for valor, rotulo in Incidencia.Status.choices if valor in status_validos],
         "parametros": parametros.urlencode(),
         "observacoes": observacoes,
+        "confiabilidade_fontes": confiabilidade,
         "limiar_cvss": settings.SAURON_FILA_CVSS_LIMIAR,
         "limiar_epss": settings.SAURON_FILA_EPSS_LIMIAR,
     })

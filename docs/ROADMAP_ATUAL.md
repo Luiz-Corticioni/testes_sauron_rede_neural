@@ -7,7 +7,7 @@ teste e não certificam versões posteriores.
 | Área | Estado e próximos passos |
 |---|---|
 | Fundamentos | Cadastro demonstrativo, paginação de risco, credenciais de leitura e licença Apache 2.0 existentes. Um ensaio WSGI com banco temporário e cálculo real foi realizado em 10 mil e 100 mil ativos; não mede TCP, TLS ou concorrência. Existe [ensaio de restauração em PostgreSQL descartável](ENSAIO_RESTAURACAO_POSTGRESQL.md), com SQLite intermediário; recuperação nativa e operacional em produção não está implementada. |
-| Qualidade | Há componentes por ativo, serviço, cenário e recortes principais de risco, com dados ausentes explícitos. Ainda faltam alguns laboratórios e registro de validação independente de premissas. |
+| Qualidade | Há componentes por ativo, serviço, cenário e recortes principais de risco, com dados ausentes explícitos. O [painel de fontes](PAINEL_CONFIABILIDADE_FONTES.md) diferencia o diagnóstico global do recorte da fila e do serviço. Ainda faltam alguns laboratórios e registro de validação independente de premissas. |
 | Priorização | A decomposição usa o cálculo real; EPSS, SSVC e criticidade do serviço não integram a fórmula atual. Uma política nova precisa explicar hipóteses e não atribuir probabilidades arbitrárias. |
 | Monte Carlo v2 | Há fatores declarados, cenários, correlação e ajuste de custos. O ajuste é heurístico e exige revisão independente e dados locais representativos; a simulação não é previsão nem FAIR completo. |
 | Backtest | A infraestrutura é reproduzível com dados sintéticos. Avaliação com dados históricos reais depende de arquivos obtidos e verificados pelo responsável; a fixture não comprova superioridade. |

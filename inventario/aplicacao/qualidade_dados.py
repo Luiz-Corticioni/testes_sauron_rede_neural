@@ -54,10 +54,11 @@ def qualidade_recorte_risco(usuario, ativos=None):
             "escopo": "Ativos filtrados" if ativos is not None else "Todos os ativos do modelo"}
 
 
-def componente_fontes():
+def componente_fontes(fontes=None):
     from inventario.aplicacao.estado_fontes import resumo_fontes
 
-    fontes = resumo_fontes()
+    if fontes is None:
+        fontes = resumo_fontes()
     resumos = [fontes[nome]["resumo"] for nome in ("nvd", "kev")]
     parcial = any(item["codigo"] == "incompleto" for item in resumos)
     resultado = componente("fontes", "Atualidade local de NVD e KEV",
@@ -126,7 +127,7 @@ def qualidade_ativo(usuario, ativo_id, perimetro=None, tipo="REDE", principal=""
 
 
 @transaction.atomic
-def qualidade_servico(usuario, servico_id):
+def qualidade_servico(usuario, servico_id, fontes=None):
     exigir(usuario, *PERMISSOES, "inventario.view_serviconegocio")
     servico = ServicoNegocio.objects.select_related("perimetro").get(pk=servico_id)
     cobertura = analisar_cobertura(usuario, servico.perimetro_id, "NEGOCIO", limite=1)
@@ -137,4 +138,4 @@ def qualidade_servico(usuario, servico_id):
         data=cobertura["data"], motivo="Cobertura declarada; não comprova descoberta completa.")
     membros = servico.perimetro.membros.values("ativo_id")
     epss = componente_epss(incidencias_ativas().filter(ativo_id__in=membros))
-    return {**avaliar([epss, revisoes, componente_fontes()]), "servico_id": servico.pk, "perimetro_id": servico.perimetro_id}
+    return {**avaliar([epss, revisoes, componente_fontes(fontes)]), "servico_id": servico.pk, "perimetro_id": servico.perimetro_id}

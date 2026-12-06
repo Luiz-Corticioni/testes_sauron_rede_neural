@@ -176,3 +176,27 @@ def resumo_fontes(ver_isca=False, ver_importacoes=False):
             "eventos": EventoHoneypot.objects.count(),
             "ultimo_recebido": EventoHoneypot.objects.aggregate(valor=Max("recebido_em"))["valor"]}
     return resultado
+
+
+def painel_confiabilidade(fontes, vulnerabilidades=None, ativos=None, escopo="Inventário global", ver_scanner=False, ver_observacoes=False):
+    """Visão local: cobertura, última tentativa e recorte permanecem distintos."""
+    painel = {"escopo": escopo, "fontes": fontes, "epss_recorte": None, "scanner_recorte": None}
+    if vulnerabilidades is not None:
+        cves = vulnerabilidades.exclude(cve_id__isnull=True).exclude(cve_id="").order_by()
+        painel["epss_recorte"] = estado_epss(cves, cves.count())
+    if ver_scanner and ativos is not None:
+        from inventario.models import RelatorioScanner
+        relatorios = RelatorioScanner.objects.filter(ativo_id__in=ativos.order_by())
+        dados = relatorios.aggregate(total=Count("pk"), observacao_mais_recente=Max("observado_em"),
+                                     importacao_mais_recente=Max("importado_em"))
+        dados["observacao_futura"] = bool(dados["observacao_mais_recente"] and dados["observacao_mais_recente"] > timezone.now())
+        dados["ativos_com_relatorio"] = relatorios.order_by().values("ativo_id").distinct().count()
+        dados["ativos_recorte"] = ativos.order_by().distinct().count()
+        dados["consulta"] = estado_consulta("scanner")
+        painel["scanner_recorte"] = dados
+    if ver_observacoes:
+        from inventario.aplicacao.retencao_observacoes import visiveis
+        painel["wazuh"] = visiveis().filter(formato="wazuh").aggregate(
+            total=Count("pk"), ultimo_alerta=Max("observado_em"), ultimo_recebido=Max("recebido_em"))
+        painel["wazuh"]["habilitado"] = settings.SAURON_IMPORTACAO_OBSERVACOES_ENABLED
+    return painel

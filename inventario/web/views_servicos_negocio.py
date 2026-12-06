@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods
 from inventario.aplicacao.documentos import LEITURA as LEITURA_DOCUMENTOS
 from inventario.aplicacao.servicos_negocio import salvar_servico
-from inventario.models import Incidencia, RelatorioScanner, ServicoNegocio
+from inventario.models import Incidencia, RelatorioScanner, ServicoNegocio, Vulnerabilidade
 
 
 class ServicoForm(forms.ModelForm):
@@ -58,10 +58,21 @@ def detalhe(request, pk):
     servico = get_object_or_404(ServicoNegocio.objects.select_related('perimetro', 'criado_por'), pk=pk)
     membros = servico.perimetro.membros.select_related('ativo').order_by('ativo_id')[:100]
     contexto = {'servico': servico, 'membros': membros}
+    fontes = None
+    if request.user.has_perms(('inventario.view_incidencia', 'inventario.view_vulnerabilidade')):
+        from inventario.aplicacao.estado_fontes import painel_confiabilidade, resumo_fontes
+        fontes = resumo_fontes()
+        ativos = servico.perimetro.membros.values('ativo_id')
+        vulnerabilidades = Vulnerabilidade.objects.filter(pk__in=Incidencia.objects.filter(
+            ativo_id__in=ativos).order_by().values('vulnerabilidade_id'))
+        contexto['confiabilidade_fontes'] = painel_confiabilidade(fontes, vulnerabilidades=vulnerabilidades,
+            ativos=ativos, escopo='todas as incidências dos ativos do perímetro, inclusive encerradas',
+            ver_scanner=request.user.has_perms(LEITURA_DOCUMENTOS),
+            ver_observacoes=request.user.has_perms(('inventario.view_observacaoimportada', 'inventario.view_revisaoobservacao')))
     from inventario.aplicacao.qualidade_dados import PERMISSOES as PERMISSOES_QUALIDADE, qualidade_servico
     if request.user.has_perms(PERMISSOES_QUALIDADE):
         try:
-            contexto['qualidade'] = qualidade_servico(request.user, servico.pk)
+            contexto['qualidade'] = qualidade_servico(request.user, servico.pk, fontes=fontes)
         except (ValidationError, ValueError):
             contexto['qualidade_erro'] = 'Não foi possível avaliar a qualidade deste perímetro; revise os limites e dados.'
     if request.user.has_perms(('inventario.view_incidencia', 'inventario.view_vulnerabilidade')):

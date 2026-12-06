@@ -100,9 +100,11 @@ class EstadoFontes(BancoTeste):
         (pasta / f"{self.v.cve_id}.json").write_text("x" * 32, encoding="utf-8")
         with patch("inventario.aplicacao.estado_fontes.LIMITE_BYTES_NVD", 16):
             dados = resumo_fontes()["nvd"]
+            pagina = self.client.get('/fontes/')
         self.assertEqual(dados["nao_lidos"], 1)
         self.assertTrue(dados["parcial"])
         self.assertEqual(dados["invalidos"], 0)
+        self.assertContains(pagina, 'incluindo as não lidas')
 
     def test_epss_coverage_considera_data_e_coerencia_da_observacao(self):
         self.w.cve_id = "CVE-2024-0002"
