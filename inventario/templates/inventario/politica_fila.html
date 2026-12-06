@@ -1,0 +1,7 @@
+{% extends 'inventario/base.html' %}
+{% block title %}Política da fila — Sauron{% endblock %}
+{% block content %}<section class="page-heading"><h1>Política da fila</h1></section>
+<article class="panel"><p>Regras em uso: {{ atual.regras_versao }}. {% if atual.id %}Revisão de limiares #{{ atual.id }}.{% else %}Os limiares vêm da configuração do ambiente e ainda não possuem revisão registrada.{% endif %}</p>
+<p>A ordem das regras continua definida no código. Aqui são alterados somente os limiares de EPSS e CVSS; alterações produzem nova revisão e evento de auditoria. Os valores são critérios operacionais, não probabilidades de ataque à organização. Esta política não altera incidências nem registra automaticamente a política usada em decisões anteriores.</p>
+<p>Não inclua segredos ou dados pessoais desnecessários na justificativa.</p><form method="post" class="form">{% csrf_token %}{{ form.as_p }}<button class="button" type="submit">Publicar revisão</button></form></article>
+<article class="panel"><h2>Revisões registradas</h2><p>Até 50 revisões mais recentes. Os valores anteriores vindos somente do ambiente não são retroativamente versionados.</p><ul>{% for item in historico %}<li>#{{ item.pk }} · {{ item.criado_em }} · {{ item.criado_por }} · {{ item.regras_versao }} · EPSS ≥ {{ item.limiar_epss }} · CVSS ≥ {{ item.limiar_cvss }} · {{ item.justificativa }}</li>{% empty %}<li>Nenhuma revisão registrada.</li>{% endfor %}</ul><a href="{% url 'fila_decisoes' %}">Voltar à fila</a></article>{% endblock %}

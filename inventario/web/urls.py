@@ -22,6 +22,7 @@ from inventario.aplicacao.vex_emissao import PERMISSOES_VEX
 from inventario.aplicacao.tickets import PERMISSOES_TICKET
 from inventario.aplicacao.observacoes import LEITURA as LEITURA_OBSERVACOES, IMPORTAR as IMPORTAR_OBSERVACOES
 from inventario.aplicacao.reconciliacao_ativo import PERMISSOES as PERMISSOES_RECONCILIACAO
+from inventario.aplicacao.politica_fila import PERMISSOES as PERMISSOES_POLITICA_FILA
 from inventario.aplicacao.retencao_observacoes import PERMISSOES as PERMISSOES_RETENCAO_OBSERVACOES
 from inventario.aplicacao.fair import LEITURA as LEITURA_FAIR, ESCRITA as ESCRITA_FAIR
 from inventario.web import views_documentos, views_comparacao_sbom
@@ -56,6 +57,7 @@ PERMISSOES_RISCO = (
 
 urlpatterns = [
     path("fila-decisoes/", proteger(views_fila_decisoes.fila, "inventario.view_incidencia", "inventario.view_ativo", "inventario.view_vulnerabilidade"), name="fila_decisoes"),
+    path("fila-decisoes/politica/", proteger(views_fila_decisoes.politica, *PERMISSOES_POLITICA_FILA), name="politica_fila"),
     path("fila-decisoes/exportar/", proteger(views_fila_decisoes.exportar_tecnico, "inventario.view_incidencia", "inventario.view_ativo", "inventario.view_vulnerabilidade", "inventario.change_incidencia"), name="exportar_tecnico"),
     path("observacoes/comparar-trivy/", proteger(views_comparacao_trivy.comparar, *IMPORTAR_OBSERVACOES), name="comparar_trivy"),
     path("montecarlo/caso-mgm/", proteger(views_caso_mgm.caso_mgm, *PERMISSOES_RISCO), name="caso_mgm"),

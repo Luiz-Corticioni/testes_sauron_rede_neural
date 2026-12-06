@@ -1,6 +1,5 @@
 """Fila consultiva baseada em regras explícitas, independente do modelo linear."""
 from datetime import timedelta
-from django.conf import settings
 from django.db.models import Case, IntegerField, Value, When
 from django.utils import timezone
 
@@ -8,7 +7,10 @@ from inventario.aplicacao.epss import situacao_epss
 from inventario.models import Incidencia
 
 
-def consultar_fila():
+def consultar_fila(politica=None):
+    if politica is None:
+        from inventario.aplicacao.politica_fila import vigente
+        politica = vigente()
     hoje = timezone.localdate()
     hoje_epss = timezone.now().date()
     return (Incidencia.objects.exclude(status=Incidencia.Status.CORRIGIDA)
@@ -23,10 +25,10 @@ def consultar_fila():
                 When(status__in=[Incidencia.Status.ABERTA, Incidencia.Status.TRATAMENTO],
                      vulnerabilidade__kev=True, then=Value(4)),
                 When(status__in=[Incidencia.Status.ABERTA, Incidencia.Status.TRATAMENTO],
-                     vulnerabilidade__epss__gte=settings.SAURON_FILA_EPSS_LIMIAR,
+                     vulnerabilidade__epss__gte=politica['limiar_epss'],
                      vulnerabilidade__epss_data__range=(hoje_epss-timedelta(days=2), hoje_epss), then=Value(5)),
                 When(status__in=[Incidencia.Status.ABERTA, Incidencia.Status.TRATAMENTO],
-                     vulnerabilidade__cvss__gte=settings.SAURON_FILA_CVSS_LIMIAR, then=Value(6)),
+                     vulnerabilidade__cvss__gte=politica['limiar_cvss'], then=Value(6)),
                 default=Value(7), output_field=IntegerField(),
             )).order_by("ordem_fila", "detectada_em", "pk"))
 

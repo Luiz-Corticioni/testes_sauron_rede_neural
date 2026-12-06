@@ -50,6 +50,7 @@ class PublicacaoBackup(BancoTesteComBackup):
             'inventario_serviconegocio': '0039_serviconegocio',
             'inventario_execucaosensibilidade': '0052_execucaosensibilidade',
             'inventario_reconciliacaoobservacao': '0053_reconciliacaoobservacao',
+            'inventario_politicafila': '0054_politicafila',
         }
         with override_settings(SAURON_BACKUP_KEY=Fernet.generate_key().decode(), SAURON_BACKUP_DESTINO_ADICIONAL=''):
             for tabela, migracao in casos.items():

@@ -70,6 +70,8 @@ class RestauracaoPostgres(BancoTransacionalTeste):
                 "from inventario.aplicacao.reconciliacao_ativo import registrar",
                 "o = ObservacaoImportada.objects.create(formato='wazuh', tipo='ALERTA', identidade_fonte='fonte-teste', versao_fonte='1', identificador='a'*64, conteudo_sha256='b'*64, observado_em=timezone.now(), dados={'agente_id': '001'}, recebido_por=u)",
                 "registrar(o.pk, Ativo.objects.filter(status='ATIVO').first().pk, 'CONFIRMADA', 'Associação de ensaio', u)",
+                "from inventario.aplicacao.politica_fila import publicar",
+                "publicar(u, 0.6, 8, 'Política de ensaio', 'ambiente')",
             ]))
             executar("backup")
             backups = list((raiz / "dados" / "backups").glob("*.fernet"))
@@ -100,6 +102,8 @@ class RestauracaoPostgres(BancoTransacionalTeste):
                     self.assertEqual(ExecucaoSensibilidade.objects.get().documento['origem_faixas_declarada'], 'Origem de ensaio')
                     from inventario.models import ReconciliacaoObservacao
                     self.assertEqual(ReconciliacaoObservacao.objects.get().justificativa, 'Associação de ensaio')
+                    from inventario.models import PoliticaFila
+                    self.assertEqual(PoliticaFila.objects.get().justificativa, 'Política de ensaio')
                     self.assertEqual(Session.objects.count(), 0)
                     self.assertTrue(verificar_cadeia(verificar_ancora=False)["integra"])
                     dados_app = raiz / "dados-restaurado"

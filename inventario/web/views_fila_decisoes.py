@@ -1,19 +1,27 @@
 from django.core.paginator import Paginator
-from django.conf import settings
+from django import forms
+from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.http import HttpResponse
 from django.db.models import OuterRef, Q, Subquery
-from django.shortcuts import render
-from django.views.decorators.http import require_GET, require_POST
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
 from inventario.aplicacao.fila_decisoes import consultar_fila, explicar
-from inventario.models import Incidencia, Vulnerabilidade
+from inventario.aplicacao.politica_fila import publicar, vigente
+from inventario.models import Incidencia, PoliticaFila, Vulnerabilidade
 from inventario.web.paginacao import buscar
 
 
 @require_GET
 def fila(request):
-    qs = buscar(consultar_fila(), request.GET,
+    try:
+        politica = vigente()
+    except ValidationError:
+        resposta = HttpResponse('A política da fila é inválida ou usa regras não suportadas.', status=503)
+        resposta['Cache-Control'] = 'no-store'
+        return resposta
+    qs = buscar(consultar_fila(politica), request.GET,
                 ("id", "ativo__hostname", "ativo__nome", "vulnerabilidade__cve_id"))
     status = request.GET.get("status", "")
     decisao = request.GET.get("decisao", "")
@@ -52,10 +60,41 @@ def fila(request):
         "parametros": parametros.urlencode(),
         "observacoes": observacoes,
         "confiabilidade_fontes": confiabilidade,
-        "limiar_cvss": settings.SAURON_FILA_CVSS_LIMIAR,
-        "limiar_epss": settings.SAURON_FILA_EPSS_LIMIAR,
+        "limiar_cvss": politica['limiar_cvss'],
+        "limiar_epss": politica['limiar_epss'], "politica": politica,
     })
     resposta["Cache-Control"] = "no-store"
+    return resposta
+
+
+class PoliticaFilaForm(forms.Form):
+    limiar_epss = forms.FloatField(min_value=0, max_value=1, label='Limiar EPSS (0 a 1)')
+    limiar_cvss = forms.FloatField(min_value=0, max_value=10, label='Limiar CVSS (0 a 10)')
+    justificativa = forms.CharField(max_length=500, label='Justificativa', widget=forms.Textarea(attrs={'rows': 3}))
+    base = forms.CharField(widget=forms.HiddenInput)
+
+
+@require_http_methods(['GET', 'POST'])
+def politica(request):
+    try:
+        atual = vigente()
+    except ValidationError:
+        resposta = HttpResponse('A política é inválida ou usa regras não suportadas; procure o administrador.', status=503)
+        resposta['Cache-Control'] = 'no-store'
+        return resposta
+    form = PoliticaFilaForm(request.POST or None, initial=atual)
+    if request.method == 'POST' and form.is_valid():
+        dados = form.cleaned_data
+        try:
+            publicar(request.user, dados['limiar_epss'], dados['limiar_cvss'], dados['justificativa'], dados['base'])
+        except ValidationError as erro:
+            form.add_error(None, erro)
+        else:
+            messages.success(request, 'Nova revisão da política registrada.')
+            return redirect('politica_fila')
+    resposta = render(request, 'inventario/politica_fila.html', {'form': form, 'atual': atual,
+        'historico': PoliticaFila.objects.select_related('criado_por')[:50]})
+    resposta['Cache-Control'] = 'no-store'
     return resposta
 
 
