@@ -27,6 +27,12 @@ A avaliação humana permanece necessária e a comparação não modifica incid�
    pelo fluxo de decisões existente. A revisão de scanner não cria, associa nem
    altera uma incidência. A ausência de um achado não comprova correção.
 
+Na ficha de um serviço, usuários com permissões de leitura de documentos podem
+ver os 20 relatórios mais recentes dos ativos do perímetro, ordenados pela data
+observada. O aviso indica quando há mais registros. Cada entrada informa origem,
+escopo, datas e achados ignorados. Esse recorte não garante que todos os ativos
+tenham sido verificados, nem estabelece dependência ou impacto no serviço.
+
 O teste automatizado cobre prévia, importação, comparação, acesso ao serviço,
 revisão e preservação das incidências. Outro teste usa dois relatórios reais
 de um alvo de laboratório e contas fictícias com perfis distintos; consulte o

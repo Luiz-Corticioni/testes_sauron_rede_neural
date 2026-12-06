@@ -7,8 +7,9 @@ from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods
+from inventario.aplicacao.documentos import LEITURA as LEITURA_DOCUMENTOS
 from inventario.aplicacao.servicos_negocio import salvar_servico
-from inventario.models import Incidencia, ServicoNegocio
+from inventario.models import Incidencia, RelatorioScanner, ServicoNegocio
 
 
 class ServicoForm(forms.ModelForm):
@@ -67,4 +68,12 @@ def detalhe(request, pk):
         contexto['incidencias'] = Incidencia.objects.filter(
             ativo_id__in=servico.perimetro.membros.values('ativo_id')).select_related(
                 'ativo', 'vulnerabilidade').order_by('-vulnerabilidade__cvss', 'pk')[:50]
-    return render(request, 'inventario/servico_negocio.html', contexto)
+    if request.user.has_perms(LEITURA_DOCUMENTOS):
+        relatorios = list(RelatorioScanner.objects.filter(
+            ativo_id__in=servico.perimetro.membros.values('ativo_id')
+        ).select_related('ativo').order_by('-observado_em', '-pk')[:21])
+        contexto['relatorios_scanner'] = relatorios[:20]
+        contexto['relatorios_limitados'] = len(relatorios) > 20
+    resposta = render(request, 'inventario/servico_negocio.html', contexto)
+    resposta['Cache-Control'] = 'no-store'
+    return resposta

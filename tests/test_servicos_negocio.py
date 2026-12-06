@@ -98,3 +98,57 @@ class ServicosNegocio(BancoTesteComBackup):
         servico = next(item for item in registros if item['model'] == 'inventario.serviconegocio')
         self.assertEqual(servico['fields']['perimetro'], self.perimetro.pk)
         self.assertTrue(any(item['model'] == 'inventario.membroperimetro' for item in registros))
+
+    def test_servico_mostra_relatorios_dos_ativos_do_perimetro(self):
+        from django.utils import timezone
+        from inventario.models import RelatorioScanner
+        self.client.post(reverse('servico_negocio_novo'), self.dados)
+        servico = ServicoNegocio.objects.get(nome='Vendas')
+        relatorio = RelatorioScanner.objects.create(ativo=self.a, escopo='Aplicação de pedidos',
+            origem='Trivy de laboratório', observado_em=timezone.now(), sha256='a'*64,
+            achados=[], ignorados=2, importado_por=self.usuario)
+        outro = RelatorioScanner.objects.create(ativo=self.b, escopo='Ambiente externo',
+            origem='Origem externa', observado_em=timezone.now(), sha256='b'*64,
+            achados=[], importado_por=self.usuario)
+        resposta = self.client.get(reverse('servico_negocio', args=[servico.pk]))
+        self.assertEqual(resposta['Cache-Control'], 'no-store')
+        self.assertContains(resposta, reverse('scanner_detalhe', args=[relatorio.pk]))
+        self.assertContains(resposta, 'Trivy de laboratório')
+        self.assertContains(resposta, 'ignorados: 2')
+        self.assertNotContains(resposta, reverse('scanner_detalhe', args=[outro.pk]))
+        self.assertNotContains(resposta, 'Origem externa')
+        self.assertContains(resposta, 'não confirma que o serviço foi verificado')
+
+    def test_servico_oculta_relatorios_sem_permissoes_de_documentos(self):
+        from django.utils import timezone
+        from inventario.aplicacao.cobertura import LEITURA
+        from inventario.models import RelatorioScanner
+        self.client.post(reverse('servico_negocio_novo'), self.dados)
+        servico = ServicoNegocio.objects.get(nome='Vendas')
+        RelatorioScanner.objects.create(ativo=self.a, escopo='Escopo reservado', origem='Fonte reservada',
+            observado_em=timezone.now(), sha256='a'*64, achados=[], importado_por=self.usuario)
+        usuario = get_user_model().objects.create_user('leitor-sem-scanner', password='senha-teste-123')
+        nomes = [p.split('.')[1] for p in LEITURA] + ['view_serviconegocio']
+        usuario.user_permissions.set(Permission.objects.filter(content_type__app_label='inventario', codename__in=nomes))
+        self.autenticar(usuario)
+        resposta = self.client.get(reverse('servico_negocio', args=[servico.pk]))
+        self.assertEqual(resposta.status_code, 200)
+        self.assertNotContains(resposta, 'Fonte reservada')
+        self.assertNotContains(resposta, 'Escopo reservado')
+        self.assertNotContains(resposta, 'Relatórios de scanner dos ativos declarados')
+
+    def test_servico_limita_relatorios_e_identifica_lista_incompleta(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from inventario.models import RelatorioScanner
+        self.client.post(reverse('servico_negocio_novo'), self.dados)
+        servico = ServicoNegocio.objects.get(nome='Vendas')
+        for numero in range(21):
+            RelatorioScanner.objects.create(ativo=self.a, escopo='teste', origem='scanner',
+                observado_em=timezone.now()-timedelta(days=numero), sha256=f'{numero:064x}',
+                achados=[], importado_por=self.usuario)
+        resposta = self.client.get(reverse('servico_negocio', args=[servico.pk]))
+        self.assertEqual(len(resposta.context['relatorios_scanner']), 20)
+        self.assertContains(resposta, 'Existem outros relatórios além dos 20 exibidos')
+        self.assertGreater(resposta.context['relatorios_scanner'][0].observado_em,
+                           resposta.context['relatorios_scanner'][-1].observado_em)
