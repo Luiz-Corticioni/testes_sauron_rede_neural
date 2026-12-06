@@ -15,13 +15,16 @@ def main():
     args=parser.parse_args()
     pasta=Path(os.getenv("SAURON_DATA_DIR","dados"))
     if not verificar_heartbeat(pasta/"ultima_rotina.json",int(os.getenv("SAURON_ROTINAS_INTERVALO","3600"))):
+        print("Saúde indisponível: sinal da rotina ausente, inválido ou expirado.", file=sys.stderr)
         return 1
     if not args.somente_rotina:
         try:
             with urlopen("http://127.0.0.1:8000/api/saude/",timeout=3) as resposta:
                 if resposta.status!=200:
+                    print("Saúde indisponível: endpoint HTTP respondeu com estado inesperado.", file=sys.stderr)
                     return 1
         except OSError:
+            print("Saúde indisponível: falha ao consultar o endpoint HTTP local.", file=sys.stderr)
             return 1
     return 0
 
