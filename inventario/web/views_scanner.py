@@ -112,6 +112,20 @@ def detalhe(request, pk):
         "estado": filtro, "resumo": resumo, **paginar(linhas, request)})
 
 
+@require_GET
+def historico(request, pk, indice):
+    from django.http import Http404
+    from inventario.aplicacao.documentos import ESCRITA as ESCRITA_DOCUMENTOS
+    from inventario.aplicacao.historico_scanner import historico_achado
+    relatorio = get_object_or_404(RelatorioScanner.objects.select_related('ativo', 'importado_por'), pk=pk)
+    if indice < 0 or indice >= len(relatorio.achados):
+        raise Http404
+    resultado = historico_achado(relatorio, indice, ver_revisoes=request.user.has_perms(ESCRITA_DOCUMENTOS))
+    resposta = render(request, 'inventario/scanner_historico.html', {'referencia': relatorio, **resultado})
+    resposta['Cache-Control'] = 'no-store'
+    return resposta
+
+
 class RevisaoForm(forms.Form):
     classificacao = forms.ChoiceField(choices=RevisaoAchadoScanner.CLASSIFICACOES)
     justificativa = forms.CharField(max_length=500, label="Justificativa", widget=forms.Textarea(attrs={"rows": 3}))

@@ -1,0 +1,18 @@
+{% extends 'inventario/base.html' %}
+{% block title %}Histórico do achado — Sauron{% endblock %}
+{% block content %}
+<section class="page-heading"><h1>Histórico do achado</h1></section>
+<article class="panel"><p><strong>{{ achado.cve }}</strong> · {{ achado.pacote }} · versão {{ achado.versao }}</p>
+<p>Ativo: {{ referencia.ativo }} · escopo: {{ referencia.escopo }} · origem: {{ referencia.origem }} · formato: {{ referencia.formato }}. Esta visão compara a mesma CVE, pacote e versão exatos; outras versões não são reunidas automaticamente.</p>
+<p>Somente relatórios do mesmo ativo, escopo, origem e formato são listados. Ausência de achado não comprova correção, cobertura completa ou segurança. Identidade de alvo não comprova configuração ou base equivalentes. Revise manualmente os relatórios e os achados ignorados.</p>
+{% if alvos_referencia %}<p>Alvos associados ao achado no relatório de referência (SHA-256): {% for alvo in alvos_referencia %}<code>{{ alvo }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% else %}<p>O relatório de referência não possui associação de alvos suficiente para inferir ausência por alvo.</p>{% endif %}
+{% if limitado %}<p><strong>Histórico parcial:</strong> são exibidos até 50 relatórios recentes e, quando necessário, o relatório de referência.</p>{% endif %}
+{% if revisoes_limitadas %}<p><strong>Histórico de revisões parcial:</strong> o limite de 500 revisões foi atingido; consulte os relatórios individualmente.</p>{% endif %}
+{% if not ver_revisoes %}<p>Detalhes das revisões exigem permissões adicionais de escrita de documentos.</p>{% endif %}</article>
+{% for linha in linhas %}<article class="panel"><h2>Relatório #{{ linha.relatorio.pk }}</h2><p><strong>{{ linha.estado }}</strong> · observado em {{ linha.relatorio.observado_em }} · importado em {{ linha.relatorio.importado_em }} por {{ linha.relatorio.importado_por }} · achados ignorados: {{ linha.relatorio.ignorados }}.</p>
+{% if linha.presentes %}<p>Encontrado nos alvos: {% for alvo in linha.presentes %}<code>{{ alvo }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+{% if linha.ausentes %}<p>Não encontrado entre os achados reconhecidos dos alvos: {% for alvo in linha.ausentes %}<code>{{ alvo }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}. Isso não comprova correção.</p>{% endif %}
+<p><a href="{% url 'scanner_detalhe' linha.relatorio.pk %}">Abrir relatório</a>{% if ver_revisoes and linha.indice != None %} · <a href="{% url 'scanner_revisao' linha.relatorio.pk linha.indice %}">Revisar achado</a>{% endif %}</p>
+{% if ver_revisoes %}<h3>Revisões registradas para esta CVE, pacote e versão no relatório</h3>{% for revisao in linha.revisoes %}<p>{{ revisao.criado_em }} · {{ revisao.autor }} · {{ revisao.get_classificacao_display }} — {{ revisao.justificativa }}</p>{% empty %}<p>Nenhuma revisão exibida.</p>{% endfor %}{% endif %}</article>{% endfor %}
+<p><a href="{% url 'scanner_detalhe' referencia.pk %}">Voltar ao relatório de referência</a></p>
+{% endblock %}

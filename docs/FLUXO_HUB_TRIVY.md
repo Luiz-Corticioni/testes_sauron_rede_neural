@@ -27,6 +27,22 @@ A avaliação humana permanece necessária e a comparação não modifica incid�
    pelo fluxo de decisões existente. A revisão de scanner não cria, associa nem
    altera uma incidência. A ausência de um achado não comprova correção.
 
+Na lista de achados, **Histórico** mostra até 50 relatórios recentes do mesmo
+ativo, escopo, origem e formato, além da referência quando necessário. A
+identidade é a CVE, pacote e versão exatos: versões diferentes não são unificadas.
+Para relatórios Trivy com grupos e conjunto de alvos compatíveis, a tela mostra
+em quais alvos de referência o achado foi encontrado ou não. Sem associação
+suficiente, informa que a comparação do alvo é indisponível. A identidade de
+alvos não comprova configuração ou cobertura equivalentes, e itens ignorados são
+informados em cada relatório. Ausência não comprova correção. Relatórios são
+ordenados pela data observada e mostram separadamente a data de importação.
+
+Usuários com permissões de escrita de documentos veem também as revisões do
+achado, limitadas às 500 revisões mais recentes dos relatórios consultados; se
+o limite for atingido, a tela avisa. Revisões são associadas ao relatório e à
+CVE, pacote e versão, não a um alvo específico. O histórico não relaciona
+automaticamente incidências nem reúne decisões, chamados ou versões diferentes.
+
 Na ficha de um serviço, usuários com permissões de leitura de documentos podem
 ver os 20 relatórios mais recentes dos ativos do perímetro, ordenados pela data
 observada. O aviso indica quando há mais registros. Cada entrada informa origem,
