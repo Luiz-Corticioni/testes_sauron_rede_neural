@@ -9,6 +9,25 @@ from .base import BancoTesteComBackup
 
 
 class PublicacaoBackup(BancoTesteComBackup):
+    def test_backup_inclui_analise_de_sensibilidade_guardada(self):
+        import json
+        from decimal import Decimal
+        from django.utils import timezone
+        from inventario.aplicacao.cenario_financeiro import analisar_sensibilidade, guardar_sensibilidade
+        from inventario.models import CenarioFinanceiro
+
+        cenario = CenarioFinanceiro.objects.create(nome='Cenário de teste', ativo=self.a, descricao='Teste',
+            probabilidade=Decimal('0.5'), horas_min=1, horas_moda=2, horas_max=3, custo_hora=10,
+            custo_adicional=0, origem='Hipótese fictícia', qualidade='SIMULADO',
+            data_referencia=timezone.localdate(), criado_por=self.usuario)
+        resultado = analisar_sensibilidade(cenario, self.usuario, {'probabilidade': (0, 1)}, n=100, seed=42)
+        registro = guardar_sensibilidade(cenario, resultado, 'Faixa fictícia', self.usuario)
+        chave = Fernet.generate_key()
+        with override_settings(SAURON_BACKUP_KEY=chave.decode(), SAURON_BACKUP_DESTINO_ADICIONAL=''):
+            itens = json.loads(Fernet(chave).decrypt(backup_sqlite().read_bytes()))
+        salvo = next(i for i in itens if i['model'] == 'inventario.execucaosensibilidade' and i['pk'] == registro.pk)
+        self.assertEqual(salvo['fields']['documento']['origem_faixas_declarada'], 'Faixa fictícia')
+
     def test_carga_interna_recusa_banco_normal(self):
         from django.core.management import call_command, CommandError
         with self.assertRaisesMessage(CommandError, 'banco temporário isolado'):
@@ -29,6 +48,7 @@ class PublicacaoBackup(BancoTesteComBackup):
             'inventario_cenariofair': '0035_cenariofair',
             'inventario_execucaofair': '0036_execucaofair',
             'inventario_serviconegocio': '0039_serviconegocio',
+            'inventario_execucaosensibilidade': '0052_execucaosensibilidade',
         }
         with override_settings(SAURON_BACKUP_KEY=Fernet.generate_key().decode(), SAURON_BACKUP_DESTINO_ADICIONAL=''):
             for tabela, migracao in casos.items():

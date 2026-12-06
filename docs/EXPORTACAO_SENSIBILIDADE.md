@@ -12,8 +12,14 @@ atuais do formulário e envia um arquivo com:
 
 O arquivo pode conter informações sensíveis: proteja-o e compartilhe-o apenas
 com pessoas autorizadas. Ele não é assinado, não garante integridade nem prova
-que a fonte informada foi verificada. O Sauron não guarda essa exportação nem
-cria histórico de execuções ao baixá-la. Conserve também a versão exata do
+que a fonte informada foi verificada. Baixar não guarda a análise no Sauron.
+Usuários com permissão de cadastrar cenário podem escolher **Calcular e guardar
+análise**: o Sauron registra as premissas, faixas, resultado, versões e autor,
+gera evento de auditoria e permite baixar até as dez análises recentes. A
+gravação é recusada se o cenário mudar durante o cálculo. Esses registros entram
+no backup lógico; não são assinados nem provam a validade das premissas.
+
+Conserve também a versão exata do
 código e o ambiente de execução, pois o arquivo não inclui o código nem seu
 hash, e uma mesma semente não garante resultados idênticos em todo ambiente.
 
@@ -23,8 +29,9 @@ probabilidade informada é específica da hipótese, não o EPSS da vulnerabilid
 
 ## Verificação local — 06/12/2026
 
-Os 17 testes de cenário financeiro passaram em SQLite e em PostgreSQL 16
-descartável. Um teste reconstruiu o cálculo-base a partir das premissas e da
-semente exportadas e conferiu as faixas recalculadas. Foram verificadas as
-restrições de acesso e o cabeçalho `no-store`. A execução não validou as
-premissas contra dados reais nem implantou o recurso no servidor universitário.
+Os testes de cenário financeiro e backup foram executados em SQLite e em
+PostgreSQL 16 descartável. Os testes reconstruíram o cálculo-base a partir das
+premissas e da semente exportadas, verificaram as faixas recalculadas, a
+gravação e a leitura do histórico, permissões, auditoria e o cabeçalho
+`no-store`. A execução não validou as premissas contra dados reais nem implantou
+o recurso no servidor universitário.

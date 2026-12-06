@@ -91,6 +91,7 @@ urlpatterns = [
     path("cenarios-financeiros/<int:pk>/dependencias/", proteger(views_cenario_financeiro.dependencias, "inventario.view_ativo", "inventario.view_cenariofinanceiro", "inventario.view_relacaoativos"), name="cenario_financeiro_dependencias"),
     path("cenarios-financeiros/<int:pk>/compartilhado/", proteger(views_cenario_financeiro.compartilhado, "inventario.view_ativo", "inventario.view_cenariofinanceiro", "inventario.view_relacaoativos"), name="cenario_financeiro_compartilhado"),
     path("cenarios-financeiros/<int:pk>/sensibilidade/", proteger(views_cenario_financeiro.sensibilidade, "inventario.view_ativo", "inventario.view_cenariofinanceiro"), name="cenario_financeiro_sensibilidade"),
+    path("cenarios-financeiros/<int:pk>/sensibilidade/<int:execucao_id>/", proteger(views_cenario_financeiro.baixar_sensibilidade, "inventario.view_ativo", "inventario.view_cenariofinanceiro"), name="cenario_financeiro_sensibilidade_baixar"),
     path("fontes/", proteger(views_fontes.painel, "inventario.view_vulnerabilidade"), name="estado_fontes"),
     path("honeypot/", proteger(views_honeypot.painel, "inventario.view_ativo", "inventario.view_sensorhoneypot", "inventario.view_eventohoneypot"), name="honeypot"),
     path("honeypot/novo/", proteger(views_honeypot.cadastrar, "inventario.view_ativo", "inventario.add_sensorhoneypot"), name="honeypot_novo"),

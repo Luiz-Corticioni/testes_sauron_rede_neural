@@ -3,10 +3,11 @@ from decimal import Decimal
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group
+from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management import call_command
 from django.test import Client
+from django.urls import reverse
 from django.utils import timezone
 
 from inventario.aplicacao.cenario_financeiro import calcular_cenario, criar_cenario
@@ -350,6 +351,44 @@ class CenáriosFinanceiros(BancoTeste):
         sem = get_user_model().objects.create_user("sem-exportacao")
         self.autenticar(sem)
         self.assertEqual(self.client.post(url, dados).status_code, 403)
+
+    def test_guardar_sensibilidade_preserva_retrato_e_restringe_escrita(self):
+        import json
+        from inventario.models import ExecucaoSensibilidade, RegistroAuditoria
+        c = self.salvar()
+        url = f"/cenarios-financeiros/{c.pk}/sensibilidade/"
+        dados = {"origem": "Hipótese versionada", "probabilidade_min": "0.1",
+                 "probabilidade_max": "0.8", "n": 100, "seed": 42, "acao": "guardar"}
+        self.assertEqual(self.client.post(url, dados).status_code, 302)
+        registro = ExecucaoSensibilidade.objects.get(cenario=c)
+        self.assertEqual(registro.documento['origem_faixas_declarada'], 'Hipótese versionada')
+        self.assertTrue(RegistroAuditoria.objects.filter(acao='SIMULAR_SENSIBILIDADE',
+            entidade='CenarioFinanceiro', entidade_id=str(c.pk), usuario=self.usuario).exists())
+        CenarioFinanceiro.objects.filter(pk=c.pk).update(custo_hora=9999)
+        resposta = self.client.get(url)
+        self.assertContains(resposta, f'Baixar análise #{registro.pk}')
+        download = self.client.get(reverse('cenario_financeiro_sensibilidade_baixar', args=[c.pk, registro.pk]))
+        self.assertEqual(download['Cache-Control'], 'no-store')
+        self.assertEqual(Decimal(json.loads(download.content)['premissas']['custo_hora']), c.custo_hora)
+        self.assertEqual(self.client.get(reverse('cenario_financeiro_sensibilidade_baixar', args=[c.pk+999, registro.pk])).status_code, 404)
+        leitor = get_user_model().objects.create_user('leitor-financeiro')
+        leitor.user_permissions.add(*Permission.objects.filter(content_type__app_label='inventario',
+            codename__in=['view_ativo', 'view_cenariofinanceiro']))
+        self.autenticar(leitor)
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertEqual(self.client.get(reverse('cenario_financeiro_sensibilidade_baixar', args=[c.pk, registro.pk])).status_code, 200)
+        self.assertEqual(self.client.post(url, dados).status_code, 403)
+        self.assertEqual(ExecucaoSensibilidade.objects.count(), 1)
+
+    def test_guardar_recusa_cenario_alterado_apos_calculo(self):
+        from inventario.aplicacao.cenario_financeiro import analisar_sensibilidade, guardar_sensibilidade
+        from inventario.models import ExecucaoSensibilidade
+        c = self.salvar()
+        resultado = analisar_sensibilidade(c, self.usuario, {'probabilidade': (0, 1)}, n=100, seed=42)
+        CenarioFinanceiro.objects.filter(pk=c.pk).update(custo_hora=9999)
+        with self.assertRaisesMessage(ValueError, 'cenário mudou'):
+            guardar_sensibilidade(c, resultado, 'Hipótese de teste', self.usuario)
+        self.assertFalse(ExecucaoSensibilidade.objects.exists())
 
     def test_papeis_padrao_restringem_contexto_financeiro(self):
         call_command("configurar_grupos", verbosity=0)

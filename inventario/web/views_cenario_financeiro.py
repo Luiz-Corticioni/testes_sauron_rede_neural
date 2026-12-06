@@ -1,14 +1,15 @@
 """Interface independente para cenários financeiros com premissas explícitas."""
 from django import forms
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.core.serializers.json import DjangoJSONEncoder
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
 
-from inventario.aplicacao.cenario_financeiro import analisar_sensibilidade, calcular_cenario, calcular_compartilhado, criar_cenario, exportacao_sensibilidade
+from inventario.aplicacao.cenario_financeiro import analisar_sensibilidade, calcular_cenario, calcular_compartilhado, criar_cenario, exportacao_sensibilidade, guardar_sensibilidade
 from inventario.infraestrutura.limite_simulacoes import LimiteSimulacoes
-from inventario.models import Ativo, CenarioFinanceiro
+from inventario.models import Ativo, CenarioFinanceiro, ExecucaoSensibilidade
 from inventario.web.paginacao import paginar
 
 
@@ -197,6 +198,8 @@ def sensibilidade(request, pk):
     cenario = get_object_or_404(CenarioFinanceiro.objects.select_related("ativo"), pk=pk)
     form = SensibilidadeForm(request.POST or None)
     resultado, status = None, 200
+    if request.method == "POST" and request.POST.get("acao") == "guardar" and not request.user.has_perm("inventario.add_cenariofinanceiro"):
+        raise PermissionDenied
     if request.method == "POST" and form.is_valid():
         valores = form.cleaned_data
         try:
@@ -215,7 +218,28 @@ def sensibilidade(request, pk):
             resposta["Cache-Control"] = "no-store"
             resposta["X-Content-Type-Options"] = "nosniff"
             return resposta
+        if resultado and request.POST.get("acao") == "guardar":
+            try:
+                guardar_sensibilidade(cenario, resultado, valores["origem"], request.user)
+            except ValueError as erro:
+                form.add_error(None, str(erro))
+            else:
+                messages.success(request, "Análise guardada com as premissas e faixas declaradas.")
+                return redirect("cenario_financeiro_sensibilidade", pk=pk)
     resposta = render(request, "inventario/cenario_financeiro_sensibilidade.html",
-                      {"cenario": cenario, "form": form, "resultado": resultado}, status=status)
+                      {"cenario": cenario, "form": form, "resultado": resultado,
+                       "execucoes": cenario.execucoes_sensibilidade.select_related("criado_por")[:10]}, status=status)
     resposta["Cache-Control"] = "no-store"
+    return resposta
+
+
+@require_GET
+def baixar_sensibilidade(request, pk, execucao_id):
+    import json
+    registro = get_object_or_404(ExecucaoSensibilidade, pk=execucao_id, cenario_id=pk)
+    resposta = HttpResponse(json.dumps(registro.documento, ensure_ascii=False, allow_nan=False, indent=2),
+                            content_type="application/json; charset=utf-8")
+    resposta["Content-Disposition"] = 'attachment; filename="sauron-sensibilidade.json"'
+    resposta["Cache-Control"] = "no-store"
+    resposta["X-Content-Type-Options"] = "nosniff"
     return resposta

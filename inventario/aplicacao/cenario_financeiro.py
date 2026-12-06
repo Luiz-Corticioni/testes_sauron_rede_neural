@@ -160,3 +160,23 @@ def exportacao_sensibilidade(cenario, resultado, origem):
         "ambiente": {"python": '.'.join(str(v) for v in sys.version_info[:3]), "numpy": numpy.__version__},
         "aviso": "Resultados hipotéticos para 30 dias; a origem é declarada e não foi verificada. O arquivo não é assinado nem comprova integridade.",
     }
+
+
+def guardar_sensibilidade(cenario, resultado, origem, usuario):
+    import json
+    from django.core.serializers.json import DjangoJSONEncoder
+    from inventario.models import CenarioFinanceiro, ExecucaoSensibilidade
+
+    exigir(usuario, "inventario.view_ativo", "inventario.view_cenariofinanceiro", "inventario.add_cenariofinanceiro")
+    documento = exportacao_sensibilidade(cenario, resultado, origem)
+    with transaction.atomic():
+        travar_escrita()
+        usuario = exigir(usuario, "inventario.view_ativo", "inventario.view_cenariofinanceiro", "inventario.add_cenariofinanceiro")
+        atual = CenarioFinanceiro.objects.select_for_update().get(pk=cenario.pk)
+        if exportacao_sensibilidade(atual, resultado, origem)["premissas"] != documento["premissas"]:
+            raise ValueError("O cenário mudou durante a análise; execute novamente.")
+        dados = json.loads(json.dumps(documento, cls=DjangoJSONEncoder, allow_nan=False))
+        with usar_usuario(usuario):
+            execucao = ExecucaoSensibilidade.objects.create(cenario=atual, documento=dados, criado_por=usuario)
+            registrar_evento("SIMULAR_SENSIBILIDADE", "CenarioFinanceiro", atual.pk, {"execucao": execucao.pk})
+    return execucao

@@ -61,6 +61,11 @@ class RestauracaoPostgres(BancoTransacionalTeste):
                 "TOTPDevice.objects.create(user=u, name='totp-teste', confirmed=True)",
                 "criar(u, ['ativos'], 1)",
                 "Session.objects.create(session_key='sessao-teste', session_data='teste', expire_date=timezone.now()+timedelta(days=1))",
+                "from inventario.models import Ativo, CenarioFinanceiro",
+                "from inventario.aplicacao.cenario_financeiro import analisar_sensibilidade, guardar_sensibilidade",
+                "c = CenarioFinanceiro.objects.create(nome='Backup sensibilidade', ativo=Ativo.objects.first(), descricao='Ensaio', probabilidade=0.5, horas_min=1, horas_moda=2, horas_max=3, custo_hora=10, custo_adicional=0, origem='Teste', qualidade='SIMULADO', data_referencia=timezone.localdate(), criado_por=u)",
+                "r = analisar_sensibilidade(c, u, {'probabilidade': (0, 1)}, n=100, seed=42)",
+                "guardar_sensibilidade(c, r, 'Origem de ensaio', u)",
             ]))
             executar("backup")
             backups = list((raiz / "dados" / "backups").glob("*.fernet"))
@@ -87,6 +92,8 @@ class RestauracaoPostgres(BancoTransacionalTeste):
                     self.assertTrue(get_user_model().objects.get(username="backup-teste").groups.exists())
                     self.assertEqual(TOTPDevice.objects.filter(name="totp-teste").count(), 1)
                     self.assertEqual(CredencialAPI.objects.count(), 0)
+                    from inventario.models import ExecucaoSensibilidade
+                    self.assertEqual(ExecucaoSensibilidade.objects.get().documento['origem_faixas_declarada'], 'Origem de ensaio')
                     self.assertEqual(Session.objects.count(), 0)
                     self.assertTrue(verificar_cadeia(verificar_ancora=False)["integra"])
                     dados_app = raiz / "dados-restaurado"
