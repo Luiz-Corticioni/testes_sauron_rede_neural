@@ -4,10 +4,11 @@ import hashlib
 import io
 import json
 import re
+from datetime import datetime, timezone
 
 LIMITE_BYTES = 2 * 1024 * 1024
 LIMITE_ITENS = 5000
-FORMATOS = ("trivy", "grype", "openvas", "nessus", "glpi_csv", "glpi_json", "firewall")
+FORMATOS = ("trivy", "grype", "openvas", "nessus", "glpi_csv", "glpi_json", "firewall", "wazuh")
 CVE = re.compile(r"CVE-\d{4}-\d{4,21}$", re.IGNORECASE)
 
 
@@ -74,7 +75,44 @@ def extrair(formato, conteudo):
             raise ValueError("Limite de 5.000 observações excedido.")
         itens.append({"chave": chave, "tipo": tipo, "dados": dados})
 
-    if formato in {"trivy", "grype"}:
+    if formato == "wazuh":
+        try:
+            documento = json_local(conteudo)
+        except ValueError:
+            linhas = conteudo.splitlines()
+            if not linhas or len(linhas) > LIMITE_ITENS or any(not linha.strip() for linha in linhas):
+                raise ValueError("Wazuh NDJSON deve conter de 1 a 5.000 linhas não vazias.")
+            documento = [json_local(linha) for linha in linhas]
+        registros = documento if isinstance(documento, list) else [documento]
+        if not 1 <= len(registros) <= LIMITE_ITENS:
+            raise ValueError("Informe de 1 a 5.000 alertas Wazuh.")
+        for registro in registros:
+            if not isinstance(registro, dict) or not isinstance(registro.get("rule"), dict) or not isinstance(registro.get("agent"), dict):
+                raise ValueError("Alerta Wazuh exige objetos rule e agent.")
+            alerta_id = registro.get("id")
+            regra_id = registro["rule"].get("id")
+            agente_id = registro["agent"].get("id")
+            nivel = registro["rule"].get("level")
+            instante = registro.get("timestamp")
+            if not isinstance(alerta_id, str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,120}", alerta_id):
+                raise ValueError("ID do alerta Wazuh inválido.")
+            if not isinstance(regra_id, str) or not re.fullmatch(r"[0-9]{1,20}", regra_id):
+                raise ValueError("ID da regra Wazuh inválido.")
+            if not isinstance(agente_id, str) or not re.fullmatch(r"[0-9]{1,16}", agente_id):
+                raise ValueError("ID do agente Wazuh inválido.")
+            if type(nivel) is not int or not 0 <= nivel <= 15 or not isinstance(instante, str) or len(instante) > 40:
+                raise ValueError("Nível ou data do alerta Wazuh inválidos.")
+            try:
+                data = datetime.fromisoformat(instante)
+                if data.utcoffset() is None:
+                    raise ValueError
+                data = data.astimezone(timezone.utc).isoformat()
+            except (ValueError, OverflowError) as erro:
+                raise ValueError("Data do alerta Wazuh exige formato ISO com fuso.") from erro
+            dados = {"alerta_id": alerta_id, "agente_id": agente_id, "regra_id": regra_id,
+                     "nivel_regra": nivel, "alerta_em": data}
+            incluir([alerta_id, agente_id], "ALERTA", dados)
+    elif formato in {"trivy", "grype"}:
         doc = json_local(conteudo)
         if not isinstance(doc, dict):
             raise ValueError("Relatório deve ser um objeto JSON.")

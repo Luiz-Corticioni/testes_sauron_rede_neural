@@ -1,0 +1,46 @@
+# Importação offline de alertas Wazuh
+
+O perfil `wazuh` aceita um objeto JSON, uma lista JSON ou NDJSON com um alerta
+por linha, até 2 MiB e 5.000 alertas. É uma importação offline: não conecta ao
+Wazuh, não coleta logs automaticamente e não executa respostas. A estrutura
+foi baseada na [documentação de integração do Wazuh](https://documentation.wazuh.com/current/user-manual/manager/integration-with-external-apis.html)
+e em [um exemplo de alerta](https://documentation.wazuh.com/current/user-manual/capabilities/command-monitoring/command-output-analysis.html).
+Os testes usam exemplos sintéticos; ainda não há homologação com exportações
+de uma instalação Wazuh real.
+
+## Campos e limites
+
+Cada alerta deve conter `id`, `timestamp` com fuso, `rule.id`, `rule.level`
+inteiro entre 0 e 15 e `agent.id` numérico em texto. IDs de regra e agente
+precisam ser textos numéricos; o ID do alerta aceita letras, números, ponto,
+dois-pontos, hífen e sublinhado. IDs e campos fora desse perfil são recusados.
+
+O Sauron guarda apenas os IDs do alerta, agente e regra, nível da regra e data
+do alerta normalizada em UTC, com a precisão temporal suportada pelo Python e
+PostgreSQL. Não guarda `full_log`, IP, nome de agente, descrição ou campos
+adicionais do arquivo. Os IDs podem continuar sensíveis e não identificam, por
+si sós, um ativo do inventário. A origem e a versão são declarações do usuário.
+
+## Utilização
+
+1. Um administrador deve habilitar `SAURON_IMPORTACAO_OBSERVACOES_ENABLED` e
+   conceder as permissões de observações necessárias após revisar a retenção.
+2. Exporte um conjunto autorizado de alertas e use um identificador estável para
+   a fonte e a versão. No campo de data, informe a data da coleta com fuso,
+   posterior ou igual à de cada alerta e não futura. O horário de cada alerta,
+   e não a data da coleta, é salvo como data observada.
+3. Selecione `WAZUH`, faça upload e confira a prévia. Reenvie o mesmo arquivo e
+   contexto para confirmar. Os arquivos não são enviados a serviços externos.
+4. Revise os alertas em Observações. Um alerta é um resultado de regra, não prova
+   de comprometimento e não cria nem altera incidências ou relações.
+
+A identidade considera a fonte, o ID do alerta e o ID do agente. A reimportação
+dos mesmos dados minimizados é idempotente mesmo com outra data de coleta; se
+os campos preservados, a versão ou a confiança mudarem para a mesma identidade,
+o lote é recusado para revisão. Mudanças em campos descartados, como `full_log`,
+não são comparadas. A retenção de observações e seus limites continuam vigentes.
+
+Os testes cobrem minimização, datas, recusa de conteúdo inválido ou conflitante,
+reimportação, prévia, confirmação, revisão e ausência de alteração de incidências.
+Não há correlação automática com ativos, detecção contínua, envio de comandos,
+sincronização com API ou garantia de compatibilidade com todos os formatos Wazuh.

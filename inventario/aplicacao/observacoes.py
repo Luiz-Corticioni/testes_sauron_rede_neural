@@ -56,10 +56,18 @@ def preparar(formato, conteudo, fonte, versao, observado_em, confianca, usuario)
         itens, ignorados = extrair(formato, conteudo)
         preparados = []
         for item in itens:
-            identificador = hashlib.sha256(canonico([item["chave"], instante.isoformat()])).hexdigest()
+            if formato == "wazuh":
+                observado = parse_datetime(item["dados"]["alerta_em"]).astimezone(UTC)
+                if observado > instante:
+                    raise ValueError("A data do alerta não pode ser posterior à data declarada da coleta.")
+                identidade = item["chave"]
+            else:
+                observado = instante
+                identidade = [item["chave"], instante.isoformat()]
+            identificador = hashlib.sha256(canonico(identidade)).hexdigest()
             envelope = {"versao_contrato": ObservacaoImportada.VERSAO, "formato": formato,
                 "tipo": item["tipo"], "identidade_fonte": fonte, "versao_fonte": versao,
-                "identificador": identificador, "observado_em": instante.isoformat(),
+                "identificador": identificador, "observado_em": observado.isoformat(),
                 "confianca": confianca, "erro": None, "dados": item["dados"]}
             preparados.append({**envelope, "conteudo_sha256": hashlib.sha256(canonico(envelope)).hexdigest()})
         return {"itens": preparados, "ignorados": ignorados, "arquivo_sha256": hashlib.sha256(conteudo).hexdigest()}

@@ -20,7 +20,7 @@ class ImportacaoForm(forms.Form):
     formato = forms.ChoiceField(choices=[(x, x.replace("_", " ").upper()) for x in FORMATOS], label="Formato do arquivo")
     fonte = forms.CharField(max_length=120, label="Identidade da fonte", help_text="Um identificador estável, sem URL, e-mail ou credenciais.")
     versao = forms.CharField(max_length=120, label="Versão da fonte", help_text="Versão declarada do exportador ou perfil, sem segredos.")
-    observado_em = forms.CharField(max_length=40, label="Data observada com fuso", help_text="Exemplo: 2026-11-20T14:30:00-03:00.")
+    observado_em = forms.CharField(max_length=40, label="Data observada com fuso", help_text="Exemplo: 2026-11-20T14:30:00-03:00. Para Wazuh, informe a data da coleta; cada alerta mantém a data original.")
     confianca = forms.ChoiceField(choices=ObservacaoImportada.CONFIANCAS, label="Confiança declarada")
     arquivo = forms.FileField(label="Arquivo offline (até 2 MiB)")
     confirmacao = forms.CharField(required=False, widget=forms.HiddenInput)
