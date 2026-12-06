@@ -1,6 +1,6 @@
 # Roadmap e limitações do Sauron
 
-Atualizado em 01/12/2026 na branch de correções. Este documento distingue código
+Atualizado em 06/12/2026 na branch `evolução`. Este documento distingue código
 presente de validação real; relatórios históricos preservam seus resultados de
 teste e não certificam versões posteriores.
 
@@ -11,7 +11,7 @@ teste e não certificam versões posteriores.
 | Priorização | A decomposição usa o cálculo real; EPSS, SSVC e criticidade do serviço não integram a fórmula atual. Uma política nova precisa explicar hipóteses e não atribuir probabilidades arbitrárias. |
 | Monte Carlo v2 | Há fatores declarados, cenários, correlação e ajuste de custos. O ajuste é heurístico e exige revisão independente e dados locais representativos; a simulação não é previsão nem FAIR completo. |
 | Backtest | A infraestrutura é reproduzível com dados sintéticos. Avaliação com dados históricos reais depende de arquivos obtidos e verificados pelo responsável; a fixture não comprova superioridade. |
-| Observações offline | Há perfis delimitados e retenção configurável de 30 a 180 dias, com padrão de 90. Falta homologar arquivos reais e melhorar reconciliação; cópias em relações, auditoria e backups exigem controle próprio. |
+| Observações offline | Há perfis delimitados, incluindo [importação Wazuh](IMPORTACAO_WAZUH.md), e retenção configurável de 30 a 180 dias, com padrão de 90. O perfil Wazuh foi testado com dados sintéticos, sem API ou instalação real; cópias em relações, auditoria e backups exigem controle próprio. |
 | Remediação | Comparação Trivy e emissão OpenVEX cobrem recortes específicos. Jira e GLPI vêm desativados e foram testados com simulações; a homologação externa e reconciliação de envios incertos permanecem pendentes. |
 | Visão executiva | O relatório usa registros existentes, com faixa de simulações e avisos de limitação. Precisa de avaliação com stakeholders e acessibilidade; não constitui certificação. |
 | Entrega | O CI inclui SBOM como artefato, testes e análise de imagem, mas a execução da branch e publicação do artefato devem ser verificadas no GitHub. Implantação e validação no servidor exigem ambiente autorizado. O posicionamento e os avisos dos laboratórios foram atualizados nesta branch. |
@@ -22,6 +22,19 @@ Euler e contágio são modelos matemáticos exploratórios. O sistema imune prod
 sugestões para revisão humana. O módulo de iscas registra e revisa eventos
 importados: não instala honeypots públicos nem garante detecção de ataques.
 Nenhum deles deve ser interpretado como prova de comprometimento.
+
+## Evolução como hub — estado e critérios
+
+1. **Base operacional:** [ensaio de Docker, PostgreSQL e restauração](ENSAIO_HUB_FASE1_2026-12-06.md) local concluído; recuperação operacional, TLS e servidor real pendentes.
+2. **Fluxo de trabalho:** [importação, comparação e revisão Trivy](FLUXO_HUB_TRIVY.md), com ensaio de dois relatórios reais de laboratório. Faltam dados organizacionais autorizados e avaliação por pessoas.
+3. **Contexto de serviços:** a ficha mostra ativos, incidências e até 20 relatórios dos ativos do perímetro, sujeitos às permissões. Relações declaradas não provam impacto.
+4. **Análise financeira:** [exportação e histórico de sensibilidade](EXPORTACAO_SENSIBILIDADE.md) guardam premissas, faixas, versões e resultados; fontes não são verificadas automaticamente e o código exato não acompanha o arquivo.
+5. **Primeiro adaptador externo:** importação Wazuh offline limitada, sem conexão direta. Falta homologar arquivos de instalação real e avaliar a utilidade com operadores.
+6. **Avaliação por usuários:** [protocolo preparado](PROTOCOLO_AVALIACAO_USUARIOS_HUB.md); sessões reais ainda não executadas. Registrar achados e repetir testes após correções.
+7. **Expansão:** priorizar novos conectores e funcionalidades a partir das necessidades e dificuldades documentadas na avaliação. Não anunciar compatibilidade ou ganhos sem evidência correspondente.
+
+Os testes locais e a construção de imagem reduzem incertezas; não demonstram
+ausência de defeitos, segurança completa, nem uso simultâneo em produção.
 
 ## Evidências
 
