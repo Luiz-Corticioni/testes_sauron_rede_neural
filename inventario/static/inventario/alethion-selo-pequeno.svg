@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="titulo descricao">
+  <title id="titulo">Selo de Alethion em tamanho pequeno</title>
+  <desc id="descricao">Dois anéis fragmentados evocam um poço visto de cima.</desc>
+  <g fill="none" stroke="#efece3" stroke-linecap="butt">
+    <path stroke-width="12" d="M52 10 C31 14 16 29 11 49 M10 62 C10 84 21 101 39 111 M50 116 C70 121 89 114 102 100 M111 88 C120 69 117 48 107 33 M98 23 C90 16 82 12 74 10"/>
+    <path stroke-width="10" d="M53 34 C42 38 34 47 32 58 M33 68 C35 79 42 87 52 92 M62 95 C73 96 83 91 89 82 M94 73 C98 62 95 51 89 44 M80 36 C76 34 71 33 67 33"/>
+  </g>
+  <path fill="none" stroke="#bb805e" stroke-width="12" d="M57 9 C61 8 65 8 69 9"/>
+</svg>
