@@ -95,6 +95,16 @@ class FilaEComparacaoWeb(BancoTeste):
         self.autenticar(usuario)
         self.assertEqual(self.client.get("/fila-decisoes/").status_code, 403)
 
+    def test_texto_descreve_regras_efetivas_para_risco_aceito(self):
+        Incidencia.objects.filter(pk=self.i.pk).update(status='ACEITA', prazo_correcao=timezone.localdate()-timedelta(days=1),
+            aceita_por=self.usuario, aceita_ate=timezone.localdate()+timedelta(days=1), justificativa='Aceite para ensaio')
+        item = consultar_fila().get(pk=self.i.pk)
+        self.assertEqual(item.ordem_fila, 7)
+        pagina = self.client.get('/fila-decisoes/')
+        self.assertContains(pagina, 'Para incidências abertas ou em tratamento')
+        self.assertContains(pagina, 'SSVC e criticidade de serviços não alteram esta ordenação')
+        self.assertContains(pagina, 'A primeira regra aplicável define a posição')
+
     def test_fila_mostra_observacao_nao_revisada_sem_alterar_status(self):
         observacao = ObservacaoImportada.objects.create(
             formato="trivy", tipo="ACHADO", identidade_fonte="teste", versao_fonte="1",
