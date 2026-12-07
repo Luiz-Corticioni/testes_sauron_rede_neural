@@ -1,0 +1,85 @@
+# Hub: responsabilidades e contratos existentes
+
+Este mapa descreve a branch `evolução` no início da organização do hub. Os
+nomes de áreas são agrupamentos conceituais: não são aplicações independentes,
+plugins instaláveis ou serviços implantados separadamente. O produto continua
+um projeto Django com persistência compartilhada. O nome Alethion é uma direção
+visual em estudo; os identificadores técnicos e a marca exibida pela aplicação
+ainda não foram migrados.
+
+## Limites e responsabilidades observados
+
+| Área | Entrada e arquivos principais | Saída, dados e limites |
+|---|---|---|
+| Identidade e auditoria | `aplicacao/autorizacao.py`, `infraestrutura/auditoria.py`, `models/historico.py` | Revalidação de permissões, bloqueio de escrita e registros auditados. A configuração de grupos é explícita. |
+| Inventário e serviços | `models/ativos.py`, `models/servicos_negocio.py`, `aplicacao/servicos_negocio.py`, `aplicacao/cadastros.py` | Ativos e vínculos declarados; serviços apontam para um perímetro. Pertencimento não demonstra impacto real. |
+| Documentos SBOM/VEX | `dominio/documentos.py`, `aplicacao/documentos.py`, `models/documentos.py` | Importação e reconciliação explícita; pode criar incidências **sugeridas** quando existem condições para vínculo. Isso é diferente da importação de scanner. |
+| Relatórios de scanner | `aplicacao/scanner.py`, `scanner_osv.py`, `comparacao_scanner.py`, `historico_scanner.py`, `models/scanner.py` | Relatórios e revisões ligados a ativo e contexto; não promovem automaticamente achados a incidências confirmadas. Perfis e limites aceitos são restritos. |
+| Observações externas | `dominio/observacoes.py`, `aplicacao/observacoes.py`, `reconciliacao_ativo.py`, `retencao_observacoes.py`, `models/observacao.py` | Observações minimizadas e revisões; o perfil Wazuh é offline. Há promoção explícita de observação elegível a relação e reconciliação humana com ativos. |
+| Vulnerabilidades e fila | `models/vulnerabilidades.py`, `models/incidencias.py`, `aplicacao/fila_decisoes.py`, `politica_fila.py` | CVEs e incidências; fila consultiva usa regras fixas e limiares versionados. Não equivale ao cálculo matemático de risco. |
+| Investigação | `aplicacao/investigacoes.py`, `models/investigacao.py` | Trilha textual por incidência, com autoria. Referência textual não verifica ou armazena arquivo externo. |
+| Grafos e cobertura | `dominio/grafo_relacoes.py`, `aplicacao/relacoes.py`, `cobertura.py`, `contexto_grafo_servicos.py` | Alcance estrutural em camada e escopo declarados, com evidências limitadas e interseção dos destinos exibidos com serviços. Não prova exploração nem interrupção. |
+| Risco e finanças | `aplicacao/risco.py`, `montecarlo.py`, `montecarlo_v2.py`, `cenario_financeiro.py`, `fair.py` | Cálculo de risco, simulações e sensibilidade com hipóteses; modelos possuem escopos e limitações próprios. |
+| Confiabilidade e relatórios | `aplicacao/estado_fontes.py`, `qualidade_dados.py`, `relatorio_tecnico.py`, `visao_executiva.py` | Resumos e exportações de dados existentes, sujeitos a permissões e limites; situação local não é prova de conectividade ou segurança. |
+| Interfaces e operação | `web/urls.py`, `web/api_v1.py`, `cli_menus/`, `infraestrutura/backup.py` | Web, CLI e API de leitura usam lógica compartilhada. Backup lógico suporta PostgreSQL; o processo de restauração documentado usa SQLite intermediário e ensaio de PostgreSQL descartável. |
+
+## Contratos internos encontrados
+
+São funções Python existentes, não promessas de API pública estável. Alterar uma
+assinatura ou migrar uma área requer revisar todos os consumidores e testes.
+
+| Operação | Contrato atual | Efeito e precauções |
+|---|---|---|
+| Prévia de observações | `observacoes.preparar(formato, conteudo, fonte, versao, observado_em, confianca, usuario)` | Valida contexto, permissões e perfil habilitado; devolve itens normalizados, ignorados e hash do arquivo. |
+| Importação de observações | `observacoes.importar(...)` | Persiste lote idempotente com regras de conflito e auditoria. A mesma identidade com conteúdo diferente é erro. |
+| Leitura de scanner | `scanner.extrair_relatorio(conteudo, formato, observado_em)` | Analisa perfis Trivy ou OSV suportados. Os limites e estruturas de saída não são intercambiáveis com as observações. |
+| Gravação e revisão de scanner | `scanner.gravar(...)`, `scanner.revisar(...)` | Gravam relatórios e revisões com autorização. Não aceitar uma ausência no relatório como prova de correção. |
+| Fila e política | `fila_decisoes.consultar_fila(politica=None)`, `politica_fila.vigente()` e `publicar(...)` | O chamador pode obter a política uma vez e compartilhá-la com a consulta; publicação exige autorização, auditoria e base atual. |
+| Investigações | `investigacoes.abrir(...)` e `registrar(...)` | Ações auditadas por incidência; não mudam seu estado. |
+| Grafo | `relacoes.analisar_relacoes(...)` | Consulta autorizada, com seleção de escopo e limites de exibição. Um caminho é relação declarada, não comprovação de ataque. |
+| Simulação | `cenario_financeiro.calcular_cenario(...)` e `analisar_sensibilidade(...)` | Trabalham com cenário e premissas declarados; simulação não altera inventário. Persistência de sensibilidade é operação separada. |
+
+## Dependências e riscos da separação
+
+* Os modelos Django estão reunidos em `inventario.models` e muitas áreas fazem
+  consultas diretas entre domínios. Isso é acoplamento real; mover diretórios não
+  cria isolamento de dados nem uma API própria.
+* `observacoes` chama operações de `relacoes`; `cobertura` usa funções de
+  `relacoes`, e `contexto_grafo_servicos` consome `cobertura`. Há imports locais
+  para integração entre partes: qualquer extração exige verificar ciclos e
+  permissão ao longo de toda a chamada.
+* O serviço de documentos pode reconciliar dados e criar incidências sugeridas;
+  o serviço de scanner e a importação de observações seguem outros fluxos.
+  Uma interface comum não pode apagar essas diferenças.
+* As APIs `/api/v1/` são consultas específicas e credenciais possuem escopos;
+  não há cobertura equivalente para todas as ações da interface. Consultar
+  `web/api_v1.py`, `api_credenciais.py` e a especificação da aplicação.
+* Dados de fontes externas podem expirar ou ser eliminados por retenção. Cópias
+  em texto, auditoria e backups têm políticas próprias e não desaparecem
+  automaticamente com a observação original.
+
+## Regras propostas para a próxima fase
+
+1. Escolher um fluxo real de importação de cada vez; preservar formatos e efeitos
+   existentes, com testes de contrato antes de reorganizar implementação.
+2. Definir propriedades comuns apenas onde o significado coincide: origem,
+   versão, datas, identificador, integridade, estado e itens ignorados. Campos
+   específicos continuam específicos e a informação original não deve ser
+   apresentada como verificada sem evidência.
+3. Separar prévia, confirmação, persistência e eventual revisão humana. Repetir
+   a autorização na gravação, prever repetição idempotente e falha auditável.
+4. Tratar APIs externas como interfaces versionadas de compatibilidade explícita;
+   não expor escrita ou credenciais adicionais sem desenho e testes próprios.
+5. Para cada mudança, testar permissões, retenção, dados incompatíveis, falhas
+   transacionais, backup/restauração quando o esquema mudar e ambos os bancos
+   suportados. Avaliação humana e homologação no servidor permanecem pendentes.
+
+## Aceite desta etapa
+
+Este documento é um inventário técnico inicial de responsabilidades e pontos de
+acoplamento, revisável com os testes e com a experiência operacional. Não foi
+realizada separação física de serviços nem prometida estabilidade das assinaturas.
+As páginas de referência são [roadmap](ROADMAP_ATUAL.md),
+[fontes](PAINEL_CONFIABILIDADE_FONTES.md), [Trivy](FLUXO_HUB_TRIVY.md),
+[Wazuh](IMPORTACAO_WAZUH.md), [investigações](INVESTIGACOES.md) e
+[política da fila](POLITICA_FILA.md).
