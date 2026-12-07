@@ -25,6 +25,7 @@ from inventario.aplicacao.reconciliacao_ativo import PERMISSOES as PERMISSOES_RE
 from inventario.aplicacao.politica_fila import PERMISSOES as PERMISSOES_POLITICA_FILA
 from inventario.aplicacao.investigacoes import LEITURA as LEITURA_INVESTIGACOES, CRIAR as CRIAR_INVESTIGACAO, REGISTRAR as REGISTRAR_INVESTIGACAO
 from inventario.web import views_investigacoes
+from inventario.web import views_hub
 from inventario.aplicacao.retencao_observacoes import PERMISSOES as PERMISSOES_RETENCAO_OBSERVACOES
 from inventario.aplicacao.fair import LEITURA as LEITURA_FAIR, ESCRITA as ESCRITA_FAIR
 from inventario.web import views_documentos, views_comparacao_sbom
@@ -58,6 +59,7 @@ PERMISSOES_RISCO = (
 
 
 urlpatterns = [
+    path('hub/', proteger(views_hub.catalogo), name='hub_catalogo'),
     path('incidencias/<str:incidencia_id>/investigacoes/', proteger(views_investigacoes.lista, *LEITURA_INVESTIGACOES), name='investigacoes_lista'),
     path('incidencias/<str:incidencia_id>/investigacoes/criar/', proteger(views_investigacoes.criar, *CRIAR_INVESTIGACAO), name='investigacao_criar'),
     path('investigacoes/<int:pk>/', proteger(views_investigacoes.detalhe, *LEITURA_INVESTIGACOES), name='investigacao_detalhe'),

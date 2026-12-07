@@ -74,6 +74,15 @@ assinatura ou migrar uma área requer revisar todos os consumidores e testes.
    transacionais, backup/restauração quando o esquema mudar e ambos os bancos
    suportados. Avaliação humana e homologação no servidor permanecem pendentes.
 
+## Catálogo do hub
+
+A página `hub/`, acessível pelo menu **Catálogo do hub**, apresenta áreas e
+integrações visíveis conforme as permissões da conta. Os estados de Wazuh, Jira e
+GLPI refletem apenas a configuração local; a página não consulta os fornecedores
+nem comprova conectividade, credenciais ou homologação. Scanner e observações
+são apresentados como importações offline com escopo limitado. O catálogo não
+executa integrações nem altera dados e não enumera áreas restritas ao usuário.
+
 ## Aceite desta etapa
 
 Este documento é um inventário técnico inicial de responsabilidades e pontos de

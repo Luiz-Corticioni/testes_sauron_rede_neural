@@ -1,0 +1,7 @@
+{% extends 'inventario/base.html' %}
+{% block title %}Catálogo do hub · Sauron{% endblock %}
+{% block content %}
+<section class="page-heading"><div><span class="kicker">CAPACIDADES E FONTES</span><h1>Catálogo do hub</h1><p>Conheça as áreas acessíveis à sua conta e os limites das integrações disponíveis.</p></div></section>
+<section class="panel"><h2>Áreas de trabalho</h2><div class="grid two">{% for item in modulos %}<article><h3>{{ item.titulo }}</h3><p>{{ item.descricao }}</p><p><a href="{% url item.rota %}">Abrir {{ item.titulo }}</a></p></article>{% empty %}<p>Nenhuma área está disponível para as permissões desta conta.</p>{% endfor %}</div></section>
+<section class="panel"><h2>Integrações e importações</h2><p>Os estados abaixo refletem o formato oferecido ou a configuração local. Não são testes de saúde, conexão ou validação em produção.</p><div class="grid two">{% for item in integracoes %}<article><h3>{{ item.titulo }}</h3><p><strong>{{ item.estado }}</strong></p><p>{{ item.detalhe }}</p>{% if item.rota %}<p><a href="{% url item.rota %}">Abrir {{ item.titulo }}</a></p>{% endif %}</article>{% empty %}<p>Não há integrações disponíveis para as permissões desta conta.</p>{% endfor %}</div></section>
+{% endblock %}
