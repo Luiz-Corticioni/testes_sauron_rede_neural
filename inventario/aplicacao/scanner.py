@@ -7,6 +7,7 @@ from django.db import DatabaseError, transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from inventario.aplicacao.documentos import autorizar
+from inventario.dominio.contrato_scanner import ResultadoExtracaoScanner
 from inventario.infraestrutura.auditoria import registrar_evento, travar_escrita, usar_usuario
 from inventario.models import Ativo, RelatorioScanner, RevisaoAchadoScanner
 
@@ -80,11 +81,13 @@ def extrair(conteudo):
 
 def extrair_relatorio(conteudo, formato='trivy', observado_em=''):
     if formato == 'trivy':
-        return extrair(conteudo)
-    if formato == 'osv':
+        resultado = extrair(conteudo)
+    elif formato == 'osv':
         from inventario.aplicacao.scanner_osv import extrair_osv
-        return extrair_osv(conteudo, observado_em)
-    raise ValidationError('Formato de scanner não suportado.')
+        resultado = extrair_osv(conteudo, observado_em)
+    else:
+        raise ValidationError('Formato de scanner não suportado.')
+    return ResultadoExtracaoScanner(*resultado)
 
 
 def gravar(ativo_id, escopo, origem, conteudo, usuario, formato='trivy', observado_em=''):

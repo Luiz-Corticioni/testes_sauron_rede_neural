@@ -74,6 +74,16 @@ assinatura ou migrar uma área requer revisar todos os consumidores e testes.
    transacionais, backup/restauração quando o esquema mudar e ambos os bancos
    suportados. Avaliação humana e homologação no servidor permanecem pendentes.
 
+### Primeiro contrato comum de scanner
+
+`extrair_relatorio` devolve `ResultadoExtracaoScanner`, uma tupla nomeada com
+`observado_em`, `achados`, `ignorados` e `assinatura`. Ela continua compatível
+com o desempacotamento anterior em quatro valores. O formato e a identidade da
+origem continuam sendo fornecidos pelo chamador; hashes, regras, datas e
+normalização permanecem específicos de cada parser. Essa é uma interface Python
+interna, não um contrato HTTP nem um modelo único para Wazuh. A padronização
+dos metadados de origem, prévias, falhas e persistência segue pendente.
+
 ## Catálogo do hub
 
 A página `hub/`, acessível pelo menu **Catálogo do hub**, apresenta áreas e
