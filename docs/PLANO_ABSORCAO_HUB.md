@@ -37,7 +37,8 @@ ao ambiente do usuário. O Sauron/Alethion é um protótipo modular Django.
    A ficha de scanner liga cada achado visível à incidência candidata do mesmo
    ativo e CVE e compara textualmente nome e versão com o software já vinculado
    à incidência, quando presente. Essa comparação não confirma identidade,
-   origem ou aplicabilidade; relação completa ainda depende de revisão humana.
+   origem ou aplicabilidade; PURL/CPE exibidos vêm do cadastro, pois os achados
+   atuais do scanner não os preservam. A relação depende de revisão humana.
    Alertas Wazuh mostram decisões humanas por ativo e serviços nos perímetros
    atuais, sujeitos a permissões e sem afirmar impacto ou comprometimento.
 4. **Operação de conectores.** Definir diagnóstico e reprocessamento manual

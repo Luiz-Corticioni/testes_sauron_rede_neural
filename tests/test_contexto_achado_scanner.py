@@ -40,16 +40,23 @@ class ContextoAchadoScannerTeste(BancoTeste):
 
     def test_comparacao_textual_exige_nome_e_versao_sem_mudar_incidencia(self):
         relatorio = self.relatorio(self.a)
-        software = Software.objects.create(ativo=self.a, nome='pacote-nao-verificado', versao='0.1', fornecedor='Teste')
+        software = Software.objects.create(ativo=self.a, nome='pacote-nao-verificado', versao='0.1', fornecedor='Teste',
+                                           purl='pkg:pypi/pacote-nao-verificado@0.1')
         self.i.software = software
         self.i.save()
         url = reverse('scanner_detalhe', args=[relatorio.pk])
-        self.assertContains(self.client.get(url), 'Nome e versão coincidem textualmente')
+        pagina = self.client.get(url)
+        self.assertContains(pagina, 'Nome e versão coincidem textualmente')
+        self.assertContains(pagina, 'pkg:pypi/pacote-nao-verificado@0.1')
+        self.assertContains(pagina, 'PURL e CPE exibidos são do cadastro, não do scanner')
+        self.assertContains(pagina, reverse('documentos') + '?ativo=' + str(self.a.pk))
         outra_versao = Software.objects.create(ativo=self.a, nome='pacote-nao-verificado', versao='0.2', fornecedor='Teste')
         self.i.software = outra_versao
         self.i.save()
         self.assertContains(self.client.get(url), 'Nome ou versão diferem do software vinculado')
         self.i.software = None
         self.i.save()
-        self.assertContains(self.client.get(url), 'Sem software vinculado ao mesmo ativo')
+        pagina = self.client.get(url)
+        self.assertContains(pagina, 'Sem software vinculado ao mesmo ativo')
+        self.assertNotContains(pagina, 'pkg:pypi/pacote-nao-verificado@0.1')
         self.assertEqual(Incidencia.objects.get(pk=self.i.pk).status, 'ABERTA')
