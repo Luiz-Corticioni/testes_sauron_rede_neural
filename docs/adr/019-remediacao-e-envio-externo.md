@@ -36,6 +36,10 @@ declaração humana auditada: não consulta o provedor, não modifica o estado n
 libera nova tentativa. A busca sem resultado não comprova inexistência. Tentativas
 em `ENVIANDO` não aceitam essa declaração porque o envio pode estar em andamento.
 As verificações permanecem no banco e em backups; evite segredos e dados pessoais.
+Na tela da incidência, a última verificação declarada é resumida. Um envio sem
+atualização por pelo menos cinco minutos recebe um aviso consultivo; o limite é
+um critério operacional para chamar atenção, não uma prova de timeout ou falha,
+e não muda o estado nem executa chamadas ao fornecedor.
 
 O esquema OpenVEX não valida o mérito, a autoria real ou o sigilo da evidência.
 A comparação também depende de afirmações do operador sobre escopo e origem. Não

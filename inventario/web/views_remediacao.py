@@ -1,9 +1,12 @@
 from django import forms
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.db.models import OuterRef, Subquery
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
+from django.utils import timezone
+from datetime import timedelta
 
 from inventario.aplicacao.remediacao import sugerir_correcao
 from inventario.aplicacao.vex_emissao import emitir_vex
@@ -57,7 +60,14 @@ def ticket_web(request, pk):
             return redirect("ticket_remediacao", pk=pk)
         except ValidationError as erro:
             form.add_error(None, erro)
-    tickets = TicketRemediacao.objects.filter(incidencia=incidencia).select_related("solicitado_por")
+    ultima = VerificacaoTicket.objects.filter(ticket_id=OuterRef('pk')).order_by('-criada_em', '-pk')
+    tickets = list(TicketRemediacao.objects.filter(incidencia=incidencia).select_related("solicitado_por")
+        .annotate(ultima_verificacao=Subquery(ultima.values('resultado')[:1]),
+                  data_verificacao=Subquery(ultima.values('criada_em')[:1])).order_by('pk'))
+    limite = timezone.now() - timedelta(minutes=5)
+    for ticket in tickets:
+        ticket.envio_prolongado = ticket.estado == 'ENVIANDO' and ticket.atualizado_em <= limite
+        ticket.ultima_verificacao_rotulo = dict(VerificacaoTicket.RESULTADOS).get(ticket.ultima_verificacao)
     resposta = render(request, "inventario/remediacao_ticket.html", {"inc": incidencia, "form": form, "tickets": tickets})
     resposta["Cache-Control"] = "no-store"
     return resposta
