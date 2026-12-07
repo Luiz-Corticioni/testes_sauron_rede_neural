@@ -25,24 +25,30 @@ ao ambiente do usuário. O Sauron/Alethion é um protótipo modular Django.
    fornecedores, auditoria indisponível ou eventos antigos.
 2. **Contratos e identidade de evidência.** Evoluir Trivy/OSV e observações
    com metadados e versões; testar duplicata, conflito, truncamento e retenção.
-   A primeira entrega registra o hash dos bytes recebidos de Trivy/OSV sem
-   substituir a assinatura normalizada; versões, observações e retenção de
-   outras fontes continuam com seus próprios contratos e limites.
+   O hash dos bytes recebidos de Trivy/OSV não substitui a assinatura
+   normalizada. A tela de perfis de observações explica as identidades e os
+   campos preservados; validação com exportações reais continua pendente.
 3. **Triagem integrada e rastreabilidade.** Relacionar ativo, achado, revisão,
    serviço e investigação sem confirmar exploração ou correção automaticamente.
    A ficha de scanner liga cada achado visível à incidência candidata do mesmo
    ativo e CVE e compara textualmente nome e versão com o software já vinculado
    à incidência, quando presente. Essa comparação não confirma identidade,
    origem ou aplicabilidade; relação completa ainda depende de revisão humana.
+   Alertas Wazuh mostram decisões humanas por ativo e serviços nos perímetros
+   atuais, sujeitos a permissões e sem afirmar impacto ou comprometimento.
 4. **Operação de conectores.** Definir diagnóstico e reprocessamento manual
    apenas com contrato, armazenamento e idempotência adequados; homologar cada
    provedor e não repetir automaticamente envios de resultado incerto.
    Há links de falhas auditadas para iniciar nova prévia mediante reenvio pelo
    usuário. Isso não é reprocessamento de arquivo armazenado nem fila de jobs.
+   Tentativas incertas de Jira/GLPI aceitam declaração auditada de consulta
+   manual, sem alterar o estado ou autorizar um reenvio automático. A migração
+   0057 é necessária; a integração com provedores reais permanece não homologada.
 5. **Comunicação de risco.** Melhorar fontes, grafos, incerteza e relatórios com
    premissas reprodutíveis; não alegar calibração sem dados e revisão reais.
    O resumo executivo apresenta as origens declaradas de frequência e perdas e
-   explica que P95 não é máximo; a verificação das fontes segue humana.
+   explica que P95 não é máximo. A comparação FAIR apresenta as premissas e
+   origens das duas análises; a verificação das fontes segue humana.
 6. **Homologação e maturidade.** Pessoas, servidor universitário, recuperação e
    carga dependem de ambiente autorizado. Multiempresa e serviços separados
    aguardam necessidade comprovada e testes de isolamento.
