@@ -118,7 +118,7 @@ class ModeloRisco:
         for dep in self.dependencias:
             if dep.dependente_id in ai and dep.fornecedor_id in ai:
                 matriz_a[ai[dep.dependente_id], ai[dep.fornecedor_id]] = dep.peso
-        matriz_e = sparse.diags([self.fatores.get(i, 1.0) for i in self.ids_ativos], shape=(n,n), format="csr")
+        matriz_e = sparse.diags([self.fatores.get(i, 1.0) for i in self.ids_ativos], shape=(n,n), format="csr", dtype=float)
         return matriz_m.tocsr(), vetor_v, matriz_a.tocsr(), matriz_e
 
     def calcular(

@@ -1,6 +1,7 @@
 
 from time import perf_counter
 from unittest import TestCase
+import warnings
 import numpy as np
 from scipy.sparse import issparse
 from inventario.matematica.risco import ModeloRisco
@@ -22,6 +23,16 @@ class R14(TestCase):
         obtido=modelo.calcular(precisao=12)
         np.testing.assert_allclose(obtido.risco_efetivo,esperado,atol=1e-8)
         self.assertLess(obtido.residuo_relativo,1e-10)
+
+    def test_exposicao_inteira_ou_fracionaria_preserva_tipo_e_valores(self):
+        for fatores in ({'0': 1, '1': 0}, {'0': 1, '1': 0.25}):
+            with self.subTest(fatores=fatores), warnings.catch_warnings():
+                warnings.simplefilter('error', FutureWarning)
+                modelo = self.modelo(2)
+                modelo.fatores = fatores
+                exposicao = modelo.montar()[3]
+                self.assertEqual(exposicao.dtype, np.dtype(float))
+                np.testing.assert_allclose(exposicao.diagonal(), [fatores['0'], fatores['1']])
 
     def test_5000_sem_alocacao_densa_e_benchmark(self):
         modelo=self.modelo(5000)
