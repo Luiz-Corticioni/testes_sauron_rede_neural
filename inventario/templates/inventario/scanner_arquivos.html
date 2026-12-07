@@ -1,0 +1,6 @@
+{% extends "inventario/base.html" %}{% block title %}Procedência dos arquivos — Sauron{% endblock %}
+{% block content %}<section class="page-heading"><h1>Procedência dos arquivos recebidos</h1></section>
+<article class="panel"><p>Ativo: {{ relatorio.ativo }}. Escopo: {{ relatorio.escopo }}. Origem declarada: {{ relatorio.origem }}.</p>
+<p>SHA-256 dos bytes recebidos na primeira confirmação de cada arquivo distinto. O hash não comprova origem ou autenticidade e não permite recuperar o arquivo. Relatórios antigos podem não ter esse registro.</p>
+<div class="table-wrap"><table><thead><tr><th>SHA-256 do arquivo</th><th>Primeira confirmação</th><th>Responsável</th></tr></thead><tbody>{% for arquivo in pagina %}<tr><td><code>{{ arquivo.sha256_arquivo }}</code></td><td>{{ arquivo.recebido_em }}</td><td>{{ arquivo.recebido_por }}</td></tr>{% empty %}<tr><td colspan="3">Nenhum hash de arquivo registrado.</td></tr>{% endfor %}</tbody></table></div>
+<p><a href="{% url 'scanner_detalhe' relatorio.pk %}">Voltar ao relatório</a></p></article>{% include 'inventario/paginacao.html' %}{% endblock %}

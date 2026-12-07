@@ -124,6 +124,15 @@ def detalhe(request, pk):
 
 
 @require_GET
+def arquivos(request, pk):
+    relatorio = get_object_or_404(RelatorioScanner.objects.select_related('ativo'), pk=pk)
+    navegacao = paginar(relatorio.arquivos_origem.select_related('recebido_por'), request)
+    resposta = render(request, 'inventario/scanner_arquivos.html', {'relatorio': relatorio, **navegacao})
+    resposta['Cache-Control'] = 'no-store'
+    return resposta
+
+
+@require_GET
 def historico(request, pk, indice):
     from django.http import Http404
     from inventario.aplicacao.documentos import ESCRITA as ESCRITA_DOCUMENTOS

@@ -139,6 +139,7 @@ urlpatterns = [
     path("observacoes/<int:pk>/reconciliar/", proteger(views_observacoes.reconciliar, *PERMISSOES_RECONCILIACAO), name="reconciliar_observacao"),
     path("api/observacoes/<int:pk>/", proteger(views_observacoes.api_detalhe, *LEITURA_OBSERVACOES), name="api_observacao_detalhe"),
     path("scanner/<int:pk>/", proteger(views_scanner.detalhe, *LEITURA_DOCUMENTOS), name="scanner_detalhe"),
+    path("scanner/<int:pk>/arquivos/", proteger(views_scanner.arquivos, *LEITURA_DOCUMENTOS), name="scanner_arquivos"),
     path("scanner/<int:pk>/achados/<int:indice>/revisar/", proteger(views_scanner.revisao, *ESCRITA_DOCUMENTOS), name="scanner_revisao"),
     path("scanner/<int:pk>/achados/<int:indice>/historico/", proteger(views_scanner.historico, *LEITURA_DOCUMENTOS), name="scanner_historico"),
     path("documentos/<int:pk>/", proteger(views_documentos.detalhe, *LEITURA_DOCUMENTOS), name="documento"),
