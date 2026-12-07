@@ -30,6 +30,6 @@ from inventario.models.servicos_negocio import ServicoNegocio
 from inventario.models.credenciais_api import CredencialAPI, LimiteOrigemAPI
 from inventario.models.perda_financeira import PerdaFinanceira
 from inventario.models.observacao import ObservacaoImportada, RevisaoObservacao, PoliticaRetencaoObservacoes, ReconciliacaoObservacao
-from inventario.models.remediacao import SugestaoCorrecao, TicketRemediacao
+from inventario.models.remediacao import SugestaoCorrecao, TicketRemediacao, VerificacaoTicket
 from inventario.models.politica_fila import PoliticaFila
 from inventario.models.investigacao import Investigacao, RegistroInvestigacao

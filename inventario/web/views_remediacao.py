@@ -7,9 +7,9 @@ from django.views.decorators.http import require_http_methods
 
 from inventario.aplicacao.remediacao import sugerir_correcao
 from inventario.aplicacao.vex_emissao import emitir_vex
-from inventario.aplicacao.tickets import criar_ticket
+from inventario.aplicacao.tickets import criar_ticket, registrar_verificacao
 from inventario.dominio.observacoes import LIMITE_BYTES
-from inventario.models import Incidencia, ObservacaoImportada, SugestaoCorrecao, TicketRemediacao
+from inventario.models import Incidencia, ObservacaoImportada, SugestaoCorrecao, TicketRemediacao, VerificacaoTicket
 
 
 class ComparacaoForm(forms.Form):
@@ -38,6 +38,14 @@ class TicketForm(forms.Form):
     confirmar = forms.BooleanField(label="Autorizo enviar a identificação da incidência, CVE e prazo para o sistema escolhido.")
 
 
+class VerificacaoTicketForm(forms.Form):
+    resultado = forms.ChoiceField(choices=VerificacaoTicket.RESULTADOS, label='Resultado da consulta manual')
+    referencia = forms.CharField(max_length=40, required=False, label='Identificador externo encontrado')
+    justificativa = forms.CharField(max_length=500, label='Como e quando verificou',
+        help_text='Não inclua credenciais, dados pessoais desnecessários ou conteúdo confidencial.')
+    confirmar = forms.BooleanField(label='Consultei o sistema externo e esta é uma declaração minha.')
+
+
 @require_http_methods(["GET", "POST"])
 def ticket_web(request, pk):
     incidencia = get_object_or_404(Incidencia.objects.select_related("ativo", "vulnerabilidade"), pk=pk)
@@ -52,6 +60,26 @@ def ticket_web(request, pk):
     tickets = TicketRemediacao.objects.filter(incidencia=incidencia).select_related("solicitado_por")
     resposta = render(request, "inventario/remediacao_ticket.html", {"inc": incidencia, "form": form, "tickets": tickets})
     resposta["Cache-Control"] = "no-store"
+    return resposta
+
+
+@require_http_methods(['GET', 'POST'])
+def verificar_ticket_web(request, pk):
+    ticket = get_object_or_404(TicketRemediacao.objects.select_related('incidencia'), pk=pk)
+    form = VerificacaoTicketForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        try:
+            registrar_verificacao(ticket.pk, form.cleaned_data['resultado'], form.cleaned_data['referencia'],
+                                  form.cleaned_data['justificativa'], request.user)
+        except ValidationError as erro:
+            form.add_error(None, erro)
+        else:
+            messages.success(request, 'Verificação declarada registrada; nenhum chamado foi reenviado.')
+            return redirect('verificar_ticket', pk=ticket.pk)
+    verificacoes = list(ticket.verificacoes.select_related('autor')[:21])
+    resposta = render(request, 'inventario/remediacao_ticket_verificar.html', {'ticket': ticket, 'form': form,
+        'verificacoes': verificacoes[:20], 'limitadas': len(verificacoes) > 20})
+    resposta['Cache-Control'] = 'no-store'
     return resposta
 
 

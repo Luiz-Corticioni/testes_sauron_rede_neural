@@ -77,6 +77,7 @@ urlpatterns = [
     path("incidencias/<str:pk>/comparar-scan/", proteger(views_remediacao.comparar, *PERMISSOES_REMEDIACAO), name="comparar_correcao"),
     path("incidencias/<str:pk>/openvex/", proteger(views_remediacao.exportar_vex, *PERMISSOES_VEX), name="emitir_vex"),
     path("incidencias/<str:pk>/ticket/", proteger(views_remediacao.ticket_web, *PERMISSOES_TICKET), name="ticket_remediacao"),
+    path("tickets/<int:pk>/verificar/", proteger(views_remediacao.verificar_ticket_web, *PERMISSOES_TICKET), name="verificar_ticket"),
     path("api/v1/risco/mudancas/", api_v1.mudancas_risco, name="api_v1_mudancas_risco"),
     path("api/v1/qualidade/fontes/", api_v1.qualidade_fontes, name="api_v1_qualidade_fontes"),
     path("api/v1/qualidade/ativos/<str:pk>/", partial(api_v1.qualidade, entidade="ativo"), name="api_v1_qualidade_ativo"),

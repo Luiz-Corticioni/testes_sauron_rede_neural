@@ -30,6 +30,13 @@ tentativa por incidência/provedor limita ciclos futuros. O adaptador GLPI exige
 token de sessão já criado e não o renova. Sem homologação real, a compatibilidade
 com configurações específicas de Jira e GLPI é desconhecida.
 
+Para tentativas `INCERTO`, uma pessoa autorizada pode registrar o resultado de
+uma consulta manual, com justificativa e identificador quando encontrado. É uma
+declaração humana auditada: não consulta o provedor, não modifica o estado nem
+libera nova tentativa. A busca sem resultado não comprova inexistência. Tentativas
+em `ENVIANDO` não aceitam essa declaração porque o envio pode estar em andamento.
+As verificações permanecem no banco e em backups; evite segredos e dados pessoais.
+
 O esquema OpenVEX não valida o mérito, a autoria real ou o sigilo da evidência.
 A comparação também depende de afirmações do operador sobre escopo e origem. Não
 se traduzem aceites, mitigações ou simulações em correções comprovadas.

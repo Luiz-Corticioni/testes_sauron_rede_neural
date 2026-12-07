@@ -7,7 +7,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.test import SimpleTestCase, override_settings
 from .base_transacional import BancoTransacionalTeste
 
-from inventario.aplicacao.tickets import criar_ticket
+from inventario.aplicacao.tickets import criar_ticket, registrar_verificacao
 from inventario.infraestrutura.tickets import GLPI, Jira
 from inventario.models import Ativo, Incidencia, Sala, TicketRemediacao, Vulnerabilidade
 
@@ -81,6 +81,9 @@ class EnvioTicket(BancoTransacionalTeste):
         item = criar_ticket(self.inc.pk, "jira", self.usuario)
         self.assertEqual(item.estado, "INCERTO")
         self.assertEqual(item.referencia_externa, "")
+        self.assertEqual(criar_ticket(self.inc.pk, "jira", self.usuario).pk, item.pk)
+        self.assertEqual(enviar.call_count, 1)
+        registrar_verificacao(item.pk, 'NAO_ENCONTRADO', '', 'Busca manual sem resultado', self.usuario)
         self.assertEqual(criar_ticket(self.inc.pk, "jira", self.usuario).pk, item.pk)
         self.assertEqual(enviar.call_count, 1)
         from inventario.models import RegistroAuditoria

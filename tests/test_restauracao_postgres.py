@@ -80,6 +80,10 @@ class RestauracaoPostgres(BancoTransacionalTeste):
                 "from inventario.aplicacao.scanner import gravar",
                 "conteudo = json.dumps({'SchemaVersion': 2, 'CreatedAt': '2026-11-01T12:00:00Z', 'Results': []}).encode()",
                 "gravar(Ativo.objects.first().pk, 'Escopo de ensaio', 'Ensaio de backup', conteudo, u)",
+                "from inventario.models import TicketRemediacao",
+                "from inventario.aplicacao.tickets import registrar_verificacao",
+                "ticket = TicketRemediacao.objects.create(incidencia=Incidencia.objects.first(), provedor='jira', estado='INCERTO', solicitado_por=u)",
+                "registrar_verificacao(ticket.pk, 'ENCONTRADO', 'SAU-123', 'Verificação de ensaio', u)",
             ]))
             executar("backup")
             backups = list((raiz / "dados" / "backups").glob("*.fernet"))
@@ -116,6 +120,8 @@ class RestauracaoPostgres(BancoTransacionalTeste):
                     self.assertEqual(RegistroInvestigacao.objects.get().descricao, 'Hipótese de ensaio')
                     from inventario.models import ArquivoRelatorioScanner
                     self.assertEqual(ArquivoRelatorioScanner.objects.count(), 1)
+                    from inventario.models import VerificacaoTicket
+                    self.assertEqual(VerificacaoTicket.objects.get().referencia, 'SAU-123')
                     self.assertEqual(Session.objects.count(), 0)
                     self.assertTrue(verificar_cadeia(verificar_ancora=False)["integra"])
                     dados_app = raiz / "dados-restaurado"

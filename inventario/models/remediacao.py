@@ -34,3 +34,19 @@ class TicketRemediacao(models.Model):
     class Meta:
         default_permissions = ("view", "add")
         constraints = [models.UniqueConstraint(fields=["incidencia", "provedor"], name="ticket_remediacao_unico")]
+
+
+class VerificacaoTicket(models.Model):
+    """Declaração humana sobre uma tentativa incerta, sem consulta ao provedor."""
+    RESULTADOS = [('ENCONTRADO', 'Chamado encontrado'), ('NAO_ENCONTRADO', 'Não encontrado na consulta'),
+                  ('INCONCLUSIVO', 'Consulta inconclusiva')]
+    ticket = models.ForeignKey(TicketRemediacao, on_delete=models.PROTECT, related_name='verificacoes')
+    resultado = models.CharField(max_length=16, choices=RESULTADOS)
+    referencia = models.CharField(max_length=40, blank=True)
+    justificativa = models.CharField(max_length=500)
+    autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    criada_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-criada_em', '-pk']
+        default_permissions = ()

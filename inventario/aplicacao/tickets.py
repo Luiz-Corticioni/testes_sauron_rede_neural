@@ -8,7 +8,7 @@ from django.db import connection, transaction
 from inventario.aplicacao.autorizacao import exigir
 from inventario.infraestrutura.auditoria import registrar_evento, travar_escrita, usar_usuario
 from inventario.infraestrutura.tickets import GLPI, Jira
-from inventario.models import Incidencia, TicketRemediacao
+from inventario.models import Incidencia, TicketRemediacao, VerificacaoTicket
 
 PERMISSOES_TICKET = ("inventario.view_incidencia", "inventario.view_ativo", "inventario.view_vulnerabilidade",
                      "inventario.view_ticketremediacao", "inventario.add_ticketremediacao")
@@ -69,3 +69,34 @@ def criar_ticket(incidencia_id, provedor, usuario):
             registrar_evento("TICKET_RESULTADO", "TicketRemediacao", ticket.pk,
                              {"estado": estado, "referencia": externo})
     return ticket
+
+
+@transaction.atomic
+def registrar_verificacao(ticket_id, resultado, referencia, justificativa, usuario):
+    """Guarda declaração humana; não consulta, modifica ou reenvia o chamado."""
+    travar_escrita()
+    usuario = exigir(usuario, *PERMISSOES_TICKET)
+    ticket = TicketRemediacao.objects.select_for_update().get(pk=ticket_id)
+    if ticket.estado != 'INCERTO':
+        raise ValidationError('Somente tentativas com resultado incerto aceitam esta verificação.')
+    if resultado not in dict(VerificacaoTicket.RESULTADOS):
+        raise ValidationError('Escolha um resultado válido.')
+    if ticket.provedor not in ('jira', 'glpi'):
+        raise ValidationError('Provedor inválido.')
+    if not isinstance(referencia, str) or not isinstance(justificativa, str):
+        raise ValidationError('Informe a referência e a justificativa em texto.')
+    referencia, justificativa = referencia.strip(), justificativa.strip()
+    padrao = r'[A-Z][A-Z0-9_]{1,19}-[1-9][0-9]{0,15}' if ticket.provedor == 'jira' else r'[1-9][0-9]{0,15}'
+    if resultado == 'ENCONTRADO':
+        if not re.fullmatch(padrao, referencia):
+            raise ValidationError('Identificador externo inválido para o provedor.')
+    elif referencia:
+        raise ValidationError('Informe identificador somente quando o chamado foi encontrado.')
+    if not justificativa or len(justificativa) > 500 or any(ord(c) < 32 for c in justificativa):
+        raise ValidationError('Informe uma justificativa válida de até 500 caracteres.')
+    with usar_usuario(usuario):
+        verificacao = VerificacaoTicket.objects.create(ticket=ticket, resultado=resultado,
+            referencia=referencia, justificativa=justificativa, autor=usuario)
+        registrar_evento('VERIFICAR_TICKET', 'TicketRemediacao', ticket.pk,
+            {'verificacao': verificacao.pk, 'resultado': resultado})
+    return verificacao
