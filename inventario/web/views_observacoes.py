@@ -125,8 +125,26 @@ def detalhe(request, pk):
                 messages.success(request, "Revisão registrada com auditoria.")
                 return redirect("observacao_detalhe", pk=pk)
     from inventario.aplicacao.reconciliacao_ativo import PERMISSOES as PERMISSOES_RECONCILIACAO
+    decisoes, servicos, decisoes_limitadas, servicos_limitados = None, None, False, False
+    if request.user.has_perms(PERMISSOES_RECONCILIACAO) and observacao.formato == 'wazuh' and observacao.tipo == 'ALERTA':
+        from inventario.aplicacao.cobertura import LEITURA as LEITURA_COBERTURA
+        from inventario.models import MembroPerimetro
+        visiveis_decisoes = ReconciliacaoObservacao.objects.filter(observacao=observacao, criada_em__gt=corte_retencao())
+        ultima = visiveis_decisoes.filter(ativo_id=OuterRef('ativo_id')).order_by('-criada_em', '-pk')
+        decisoes = list(visiveis_decisoes.filter(pk=Subquery(ultima.values('pk')[:1]))
+                        .select_related('ativo', 'autor').order_by('-criada_em', '-pk')[:21])
+        decisoes, decisoes_limitadas = decisoes[:20], len(decisoes) > 20
+        if request.user.has_perms((*LEITURA_COBERTURA, 'inventario.view_serviconegocio')):
+            ativos_confirmados = [item.ativo_id for item in decisoes if item.resultado == 'CONFIRMADA']
+            membros = MembroPerimetro.objects.filter(ativo_id__in=ativos_confirmados,
+                perimetro__servicos_negocio__isnull=False).values('ativo_id', 'perimetro__servicos_negocio__id',
+                'perimetro__servicos_negocio__nome').order_by('perimetro__servicos_negocio__nome', 'perimetro__servicos_negocio__id', 'ativo_id')
+            servicos = list(membros[:51])
+            servicos, servicos_limitados = servicos[:50], len(servicos) > 50
     resposta = render(request, "inventario/observacoes_detalhe.html", {"observacao": observacao, "form": form,
         "pode_revisar": pode_revisar, "pode_reconciliar": observacao.formato == 'wazuh' and observacao.tipo == 'ALERTA' and request.user.has_perms(PERMISSOES_RECONCILIACAO),
+        "decisoes_ativos": decisoes, "decisoes_limitadas": decisoes_limitadas,
+        "servicos_associados": servicos, "servicos_limitados": servicos_limitados,
         "revisoes": observacao.revisoes.filter(criada_em__gt=corte_retencao()).select_related("autor", "relacao")[:100]})
     resposta["Cache-Control"] = "no-store"
     return resposta

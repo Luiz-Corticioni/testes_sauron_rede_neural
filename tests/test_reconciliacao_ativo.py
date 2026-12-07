@@ -12,7 +12,8 @@ from django.utils import timezone
 from inventario.aplicacao.observacoes import importar
 from inventario.aplicacao.reconciliacao_ativo import candidatos, registrar
 from inventario.aplicacao.retencao_observacoes import aplicar_retencao
-from inventario.models import Incidencia, ObservacaoImportada, ReconciliacaoObservacao, RegistroAuditoria, RelacaoAtivos
+from inventario.models import (Incidencia, MembroPerimetro, ObservacaoImportada, PerimetroRelacoes,
+    ReconciliacaoObservacao, RegistroAuditoria, RelacaoAtivos, ServicoNegocio)
 from .base import BancoTeste
 
 
@@ -108,3 +109,40 @@ class ReconciliacaoAtivo(BancoTeste):
             with self.assertRaises(RuntimeError):
                 registrar(obs.pk, self.a.pk, 'CONFIRMADA', 'Teste', self.usuario)
         self.assertFalse(ReconciliacaoObservacao.objects.exists())
+
+    def test_contexto_por_ultima_decisao_e_permissoes_de_servico(self):
+        obs = self.alerta('evento.contexto')
+        perimetro = PerimetroRelacoes.objects.create(nome='operacao', descricao='Serviços',
+            criada_por=self.usuario, atualizada_por=self.usuario)
+        MembroPerimetro.objects.create(perimetro=perimetro, ativo=self.a)
+        servico = ServicoNegocio.objects.create(nome='Portal reservado', descricao='Portal', responsavel='Equipe',
+            impacto_interrupcao='Indisponibilidade', criticidade=3, perimetro=perimetro, criado_por=self.usuario)
+        registrar(obs.pk, self.a.pk, 'CONFIRMADA', 'Agente conferido', self.usuario)
+        url = reverse('observacao_detalhe', args=[obs.pk])
+        resposta = self.client.get(url)
+        self.assertContains(resposta, reverse('servico_negocio', args=[servico.pk]))
+        self.assertContains(resposta, 'não demonstra que o serviço foi afetado')
+        registrar(obs.pk, self.a.pk, 'REJEITADA', 'Nova evidência contradiz a anterior', self.usuario)
+        resposta = self.client.get(url)
+        self.assertContains(resposta, 'Associação rejeitada')
+        self.assertNotContains(resposta, reverse('servico_negocio', args=[servico.pk]))
+        self.assertEqual(len(resposta.context['decisoes_ativos']), 1)
+        usuario = get_user_model().objects.create_user('revisor-sem-servico')
+        nomes = ['view_observacaoimportada', 'view_revisaoobservacao', 'add_revisaoobservacao', 'view_ativo']
+        usuario.user_permissions.set(Permission.objects.filter(content_type__app_label='inventario', codename__in=nomes))
+        self.autenticar(usuario)
+        resposta = self.client.get(url)
+        self.assertContains(resposta, 'Associação rejeitada')
+        self.assertNotContains(resposta, 'Serviços nos perímetros')
+        self.assertNotContains(resposta, 'Portal reservado')
+
+    def test_decisao_de_outra_observacao_e_fora_da_retencao_nao_aparece(self):
+        obs = self.alerta('evento.alvo')
+        outra = self.alerta('evento.outro')
+        registrar(outra.pk, self.a.pk, 'CONFIRMADA', 'Outra observação', self.usuario)
+        velha = registrar(obs.pk, self.b.pk, 'REJEITADA', 'Decisão expirada', self.usuario)
+        ReconciliacaoObservacao.objects.filter(pk=velha.pk).update(criada_em=timezone.now()-timedelta(days=91))
+        resposta = self.client.get(reverse('observacao_detalhe', args=[obs.pk]))
+        self.assertContains(resposta, 'Nenhuma decisão visível para esta observação')
+        self.assertNotContains(resposta, 'Outra observação')
+        self.assertNotContains(resposta, 'Decisão expirada')

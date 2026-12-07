@@ -63,6 +63,13 @@ decisão vale para a observação e o ativo escolhidos, registra autor e evento 
 auditoria e não atualiza o ativo, não associa automaticamente outros alertas,
 relatórios Trivy ou incidências e não altera o grafo.
 
+Na ficha da observação, pessoas com as permissões de reconciliação veem até 20
+ativos, com a decisão mais recente ainda dentro da retenção para cada um. Se
+também tiverem permissões de serviços e cobertura, veem até 50 vínculos dos
+ativos confirmados exibidos aos perímetros atuais de serviços. São vínculos
+declarados, não uma prova de impacto; a composição pode ter mudado desde o
+alerta. Uma rejeição posterior deixa de incluir o ativo nessa lista de serviços.
+
 Decisões e justificativas são eliminadas após o prazo de retenção, contado de
 sua criação, em lotes. A observação pode expirar antes da decisão; nesse caso,
 a decisão deixa de aparecer entre as pistas mas permanece até seu próprio
