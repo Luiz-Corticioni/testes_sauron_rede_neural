@@ -2,10 +2,14 @@
 from urllib.parse import urlsplit, unquote, parse_qs
 
 
-def configurar_banco(url, padrao):
+def configurar_banco(url, padrao, exigir_postgres=False):
     if not url:
+        if exigir_postgres:
+            raise ValueError("PostgreSQL obrigatório: configure DATABASE_URL PostgreSQL.")
         return padrao
     partes=urlsplit(url)
+    if exigir_postgres and partes.scheme not in ("postgres", "postgresql"):
+        raise ValueError("PostgreSQL obrigatório: DATABASE_URL precisa usar postgres ou postgresql.")
     if partes.scheme=="sqlite":
         nome=unquote(partes.path)
         if len(nome)>3 and nome[0]=="/" and nome[2]==":":

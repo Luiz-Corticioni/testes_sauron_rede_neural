@@ -183,7 +183,7 @@ def restaurar_backup(arquivo,saida):
         fixture.chmod(0o600)
         ambiente=dict(os.environ)
         temporario=Path(pasta)/"restaurado.sqlite3"
-        ambiente.update(SAURON_DB_PATH=str(temporario),DATABASE_URL="",
+        ambiente.update(SAURON_DB_PATH=str(temporario),DATABASE_URL="",SAURON_EXIGIR_POSTGRES="0",
                         SAURON_DATA_DIR=str(Path(pasta)/"dados"),
                         SAURON_AUDIT_HMAC_KEY=settings.SAURON_AUDIT_HMAC_KEY)
         raiz=Path(__file__).resolve().parents[2]

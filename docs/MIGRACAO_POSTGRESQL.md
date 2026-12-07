@@ -89,3 +89,17 @@ administração, associações ou objetos próprios; trate manualmente roles ext
 conflitantes. O arquivo `.env` continua contendo segredos administrativos e deve
 ficar restrito ao operador. Migração de dados, restauração e TLS real ainda
 exigem ensaio; permissões mínimas devem ser reavaliadas conforme as funções usadas.
+
+## Garantia de backend
+
+O `compose.postgres.yaml` configura `SAURON_EXIGIR_POSTGRES=1` em todos os
+processos da aplicação. Com esse indicador, uma `DATABASE_URL` ausente ou SQLite
+interrompe a inicialização, evitando abrir silenciosamente outro banco. Ele não
+transfere dados por conta própria. O `compose.yaml` legado continua disponível
+e exige uma migração planejada antes da troca da instalação.
+
+Em 07/12/2026, um Compose PostgreSQL descartável foi iniciado localmente com
+credenciais fictícias e rotinas sem rede. A preparação terminou, o processo web
+informou backend PostgreSQL com a exigência ativada e `/api/saude/` respondeu
+HTTP 200. O ensaio não confirmou TLS, acesso remoto, saúde continuada do
+agendador ou migração dos dados do servidor. Os volumes do ensaio foram removidos.

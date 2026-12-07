@@ -1,9 +1,10 @@
-# Ambiente separado para iniciar a migração; não importa dados SQLite automaticamente.
+# Ambiente PostgreSQL separado; não importa dados SQLite automaticamente.
 x-base: &base
   build: .
   env_file: .env
   environment:
     SAURON_DEBUG: "0"
+    SAURON_EXIGIR_POSTGRES: "1"
     DATABASE_URL: ${DATABASE_URL:?Defina DATABASE_URL da aplicação}
     DATABASE_ADMIN_URL: ""
     POSTGRES_PASSWORD: ""
@@ -39,6 +40,7 @@ services:
     restart: "no"
     environment:
       SAURON_DEBUG: "0"
+      SAURON_EXIGIR_POSTGRES: "1"
       SAURON_DATA_DIR: /app/dados
       DATABASE_URL: ${DATABASE_ADMIN_URL:?Defina DATABASE_ADMIN_URL de preparação}
       SAURON_POSTGRES_APP_URL: ${DATABASE_URL:?Defina DATABASE_URL da aplicação}

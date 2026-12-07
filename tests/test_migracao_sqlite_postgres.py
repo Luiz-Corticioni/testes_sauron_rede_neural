@@ -40,7 +40,7 @@ class ParidadeAuroraMigrada(BancoTransacionalTeste):
         with TemporaryDirectory(prefix="sauron-paridade-aurora-") as pasta:
             raiz = Path(pasta)
             origem = raiz / "origem.sqlite3"
-            ambiente = dict(os.environ, SAURON_DEBUG="1", DATABASE_URL="", SAURON_DB_PATH=str(origem),
+            ambiente = dict(os.environ, SAURON_DEBUG="1", DATABASE_URL="", SAURON_EXIGIR_POSTGRES="0", SAURON_DB_PATH=str(origem),
                             SAURON_DATA_DIR=str(raiz / "dados"), SAURON_AUDIT_HMAC_KEY=settings.SAURON_AUDIT_HMAC_KEY,
                             SAURON_ROTINAS_SEM_REDE="1")
             manage = Path(settings.BASE_DIR) / "manage.py"
@@ -83,7 +83,7 @@ class EnsaioMigracao(BancoTransacionalTeste):
         with TemporaryDirectory(prefix="sauron-origem-teste-") as pasta:
             raiz = Path(pasta)
             origem = raiz / "origem.sqlite3"
-            ambiente = dict(os.environ, SAURON_DEBUG="1", DATABASE_URL="", SAURON_DB_PATH=str(origem),
+            ambiente = dict(os.environ, SAURON_DEBUG="1", DATABASE_URL="", SAURON_EXIGIR_POSTGRES="0", SAURON_DB_PATH=str(origem),
                             SAURON_DATA_DIR=str(raiz / "dados"), SAURON_AUDIT_HMAC_KEY=settings.SAURON_AUDIT_HMAC_KEY,
                             SAURON_ROTINAS_SEM_REDE="1")
             manage = Path(settings.BASE_DIR) / "manage.py"

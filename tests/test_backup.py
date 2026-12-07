@@ -1,5 +1,7 @@
 
 import sqlite3
+import os
+from unittest.mock import patch
 from contextlib import closing
 from datetime import timedelta
 from django.utils import timezone
@@ -24,7 +26,8 @@ class R17(BancoTesteComBackup):
         with override_settings(SAURON_BACKUP_KEY=chave, SAURON_BACKUP_DESTINO_ADICIONAL=settings.DATA_DIR/"copia"):
             backup=backup_sqlite()
             self.assertNotIn(b"VUL-RCE",backup.read_bytes())
-            restaurar_backup(backup,destino)
+            with patch.dict(os.environ, {'SAURON_EXIGIR_POSTGRES': '1'}):
+                restaurar_backup(backup,destino)
             with closing(sqlite3.connect(destino)) as banco:
                 self.assertEqual(banco.execute("SELECT count(*) FROM inventario_ativo").fetchone()[0],2)
                 self.assertEqual(banco.execute("SELECT count(*) FROM django_session WHERE session_key='expirada'").fetchone()[0],0)

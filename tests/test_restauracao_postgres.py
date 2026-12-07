@@ -87,7 +87,7 @@ class RestauracaoPostgres(BancoTransacionalTeste):
         with TemporaryDirectory(prefix="sauron-backup-origem-") as pasta:
             raiz = Path(pasta)
             chave = Fernet.generate_key().decode()
-            ambiente = dict(os.environ, SAURON_DEBUG="1", DATABASE_URL="", SAURON_DB_PATH=str(raiz / "origem.sqlite3"),
+            ambiente = dict(os.environ, SAURON_DEBUG="1", DATABASE_URL="", SAURON_EXIGIR_POSTGRES="0", SAURON_DB_PATH=str(raiz / "origem.sqlite3"),
                             SAURON_DATA_DIR=str(raiz / "dados"), SAURON_BACKUP_KEY=chave,
                             SAURON_AUDIT_HMAC_KEY=settings.SAURON_AUDIT_HMAC_KEY, SAURON_ROTINAS_SEM_REDE="1")
             ambiente.pop("SAURON_BACKUP_DESTINO_ADICIONAL", None)

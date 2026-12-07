@@ -225,7 +225,8 @@ SESSION_COOKIE_AGE = SAURON_SESSAO_ABSOLUTA_HORAS * 3600
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 
 from .banco import configurar_banco
-DATABASES["default"] = configurar_banco(os.getenv("DATABASE_URL"), DATABASES["default"])
+DATABASES["default"] = configurar_banco(os.getenv("DATABASE_URL"), DATABASES["default"],
+                                        exigir_postgres=os.getenv("SAURON_EXIGIR_POSTGRES", "0") == "1")
 SAURON_BACKUP_KEY = os.getenv("SAURON_BACKUP_KEY", "")
 SAURON_IMPORTACAO_OBSERVACOES_ENABLED = os.getenv("SAURON_IMPORTACAO_OBSERVACOES_ENABLED", "0") == "1"
 SAURON_BACKUP_DESTINO_ADICIONAL = os.getenv("SAURON_BACKUP_DESTINO_ADICIONAL", "")
