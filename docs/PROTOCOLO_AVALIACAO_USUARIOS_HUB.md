@@ -38,6 +38,13 @@ sequência de cliques; ajudas devem ser anotadas.
 | Interpretar cenário financeiro | Usuário com leitura financeira | Explica horizonte de 30 dias, premissas e que P95 não é perda máxima |
 | Guardar e baixar análise de sensibilidade | Usuário com permissão de cadastro financeiro | Localiza o histórico e identifica a origem declarada das faixas |
 | Revisar alerta Wazuh sintético, se habilitado | Gerente com permissão de observações | Explica que um alerta de regra não confirma comprometimento |
+| Consultar histórico de um achado entre relatórios comparáveis | Leitor de documentos; escrita de documentos para ver as revisões | Distingue ausência no recorte de correção comprovada e reconhece os limites de alvo e histórico |
+| Reconciliar alerta Wazuh e ativo fictício | Gerente com permissões de revisão de observações e leitura de ativo | Registra decisão e justificativa; explica que a associação não modifica o inventário |
+| Interpretar a revisão atual dos limiares da fila | Operador ou auditor com leitura da fila | Identifica versão, limiares e motivo da posição; não confunde EPSS com probabilidade de ataque à organização |
+| Publicar uma revisão de limiares de teste | Gerente autorizado | Registra justificativa e identifica mudança na fila sem alterar a incidência |
+| Abrir investigação e registrar hipótese | Operador ou gerente | Distingue hipótese, referência textual e conclusão; explica que o registro não confirma ataque |
+| Consultar investigação como auditor | Auditor autorizado | Encontra autoria e data e confirma que não consegue adicionar registro |
+| Examinar relação e serviço no grafo | Leitor de relações, cobertura e serviços | Abre uma evidência, reconhece os limites dos destinos exibidos e não confunde associação com impacto comprovado |
 
 Use os relatórios e cenários como insumos de laboratório. Um resultado ausente
 em um relatório não comprova correção; o facilitador deve registrar se essa
@@ -55,6 +62,30 @@ Após cada sessão, peça à pessoa que descreva com suas palavras o que a tela
 mostrou, o que faria a seguir e o quanto confiaria na informação. Registre
 evidências e divergências; classifique problemas por impacto e frequência
 observados, sem supor que uma amostra pequena representa todo o mercado.
+
+### Ficha reutilizável por tarefa
+
+```text
+Sessão (P1, P2...):                    Data e fuso:
+Papel e conta de laboratório:           Facilitador:
+Versão/commit e ambiente isolado:        Tarefa:
+Resultado: [ ] sem ajuda  [ ] com ajuda  [ ] não concluída  [ ] não executada
+Tempo aproximado:                       Ajuda fornecida:
+Interpretação expressa pela pessoa:
+Dificuldade observada e evidência sem dados sensíveis:
+Limitação do ambiente ou dados ausentes:
+Sugestão da pessoa:
+Reprodução após correção (data, commit e resultado):
+```
+
+As contas de gerente, operador e auditor usadas em testes automatizados são
+simulações técnicas, não participantes. O teste
+`python manage.py test tests.test_percurso_hub_multiperfil` verifica um percurso
+integrado com dados fictícios e permissões de grupo; usa autenticação direta do
+cliente Django e não avalia senha, MFA, navegador ou compreensão humana. O
+[ensaio Trivy](ENSAIO_TRIVY_REAL_2026-12-06.md) descreve o uso anterior de
+relatórios reais de laboratório e seus limites. Não registre esta preparação
+como uma sessão concluída.
 
 ## Encerramento
 
