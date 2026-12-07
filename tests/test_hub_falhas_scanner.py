@@ -2,7 +2,7 @@ from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.db import DatabaseError
+from django.db import DatabaseError, transaction
 from django.urls import reverse
 
 from inventario.aplicacao.scanner import gravar
@@ -39,4 +39,13 @@ class FalhasScannerTeste(BancoTeste):
 
     def test_formulario_invalido_nao_e_registrado_como_previa(self):
         self.client.post(reverse('scanner_importar'), {})
+        self.assertFalse(RegistroAuditoria.objects.filter(acao='FALHA_SCANNER').exists())
+
+    def test_auditoria_participa_da_transacao_externa(self):
+        with self.assertRaisesMessage(RuntimeError, 'reverter'):
+            with transaction.atomic():
+                with self.assertRaises(ValidationError):
+                    gravar(self.a.pk, 'Teste', 'Teste', b'{', self.usuario)
+                self.assertTrue(RegistroAuditoria.objects.filter(acao='FALHA_SCANNER').exists())
+                raise RuntimeError('reverter')
         self.assertFalse(RegistroAuditoria.objects.filter(acao='FALHA_SCANNER').exists())
