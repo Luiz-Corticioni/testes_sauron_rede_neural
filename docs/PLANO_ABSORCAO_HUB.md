@@ -31,8 +31,9 @@ ao ambiente do usuário. O Sauron/Alethion é um protótipo modular Django.
 3. **Triagem integrada e rastreabilidade.** Relacionar ativo, achado, revisão,
    serviço e investigação sem confirmar exploração ou correção automaticamente.
    A ficha de scanner liga cada achado visível à incidência candidata do mesmo
-   ativo e CVE, sem verificar pacote ou versão; relação completa ainda depende
-   de confirmação e trabalho adicional.
+   ativo e CVE e compara textualmente nome e versão com o software já vinculado
+   à incidência, quando presente. Essa comparação não confirma identidade,
+   origem ou aplicabilidade; relação completa ainda depende de revisão humana.
 4. **Operação de conectores.** Definir diagnóstico e reprocessamento manual
    apenas com contrato, armazenamento e idempotência adequados; homologar cada
    provedor e não repetir automaticamente envios de resultado incerto.

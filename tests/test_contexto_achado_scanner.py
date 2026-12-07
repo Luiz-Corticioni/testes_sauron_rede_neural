@@ -6,7 +6,7 @@ from django.urls import reverse
 
 from inventario.aplicacao.contexto_achado_scanner import associar_candidatos
 from inventario.aplicacao.scanner import gravar
-from inventario.models import Incidencia
+from inventario.models import Incidencia, Software
 from .base import BancoTeste
 
 
@@ -37,3 +37,19 @@ class ContextoAchadoScannerTeste(BancoTeste):
         self.assertEqual(self.client.get(reverse('scanner_detalhe', args=[relatorio.pk])).status_code, 403)
         with self.assertRaises(PermissionDenied):
             associar_candidatos(usuario, relatorio, [{'cve': 'CVE-2021-44228'}])
+
+    def test_comparacao_textual_exige_nome_e_versao_sem_mudar_incidencia(self):
+        relatorio = self.relatorio(self.a)
+        software = Software.objects.create(ativo=self.a, nome='pacote-nao-verificado', versao='0.1', fornecedor='Teste')
+        self.i.software = software
+        self.i.save()
+        url = reverse('scanner_detalhe', args=[relatorio.pk])
+        self.assertContains(self.client.get(url), 'Nome e versão coincidem textualmente')
+        outra_versao = Software.objects.create(ativo=self.a, nome='pacote-nao-verificado', versao='0.2', fornecedor='Teste')
+        self.i.software = outra_versao
+        self.i.save()
+        self.assertContains(self.client.get(url), 'Nome ou versão diferem do software vinculado')
+        self.i.software = None
+        self.i.save()
+        self.assertContains(self.client.get(url), 'Sem software vinculado ao mesmo ativo')
+        self.assertEqual(Incidencia.objects.get(pk=self.i.pk).status, 'ABERTA')
