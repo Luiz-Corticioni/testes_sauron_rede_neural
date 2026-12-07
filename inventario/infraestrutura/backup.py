@@ -99,6 +99,7 @@ def backup_sqlite(retencao=None):
                     "inventario.arquivorelatorioscanner": "0056_arquivorelatorioscanner",
                     "inventario.verificacaoticket": "0057_verificacaoticket",
                     "inventario.decisaoachadoscanner": "0058_decisaoachadoscanner",
+                    "inventario.identificadoresarquivoscanner": "0059_identificadoresarquivoscanner",
                 }
                 migracao = criacao_recente.get(modelo._meta.label_lower)
                 if migracao and ("inventario", migracao) not in aplicadas:

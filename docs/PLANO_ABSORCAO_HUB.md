@@ -37,8 +37,8 @@ ao ambiente do usuário. O Sauron/Alethion é um protótipo modular Django.
    A ficha de scanner liga cada achado visível à incidência candidata do mesmo
    ativo e CVE e compara textualmente nome e versão com o software já vinculado
    à incidência, quando presente. Essa comparação não confirma identidade,
-   origem ou aplicabilidade; PURL/CPE exibidos vêm do cadastro, pois os achados
-   atuais do scanner não os preservam. A relação depende de revisão humana.
+   origem ou aplicabilidade. PURLs Trivy suportadas podem ser comparadas por
+   arquivo; CPE e PURLs OSV ainda não são comparados. A relação depende de revisão humana.
    O [fluxo de evidência até decisão](FLUXO_EVIDENCIA_DECISAO.md) registra uma
    decisão de triagem vinculada à revisão, arquivo e incidência, sem mudar seu
    estado automaticamente; revisão posterior exige reavaliação.

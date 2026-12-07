@@ -35,6 +35,17 @@ class ArquivoRelatorioScanner(models.Model):
         constraints = [models.UniqueConstraint(fields=['relatorio', 'sha256_arquivo'], name='scanner_arquivo_unico')]
 
 
+class IdentificadoresArquivoScanner(models.Model):
+    """PURLs declaradas no arquivo, sem substituir o relatório normalizado."""
+    arquivo = models.OneToOneField(ArquivoRelatorioScanner, on_delete=models.CASCADE, related_name='identificadores')
+    versao = models.CharField(max_length=40, default='sauron.trivy-purl/1')
+    dados = models.JSONField(default=dict)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        default_permissions = ()
+
+
 class RevisaoAchadoScanner(models.Model):
     CLASSIFICACOES = [("APLICAVEL", "Aplicável"), ("NAO_APLICAVEL", "Não aplicável"), ("INCONCLUSIVO", "Inconclusivo")]
     relatorio = models.ForeignKey(RelatorioScanner, on_delete=models.PROTECT, related_name="revisoes")

@@ -1,0 +1,55 @@
+# PURL por arquivo de scanner
+
+Na importação Trivy, o campo opcional `PkgIdentifier.PURL` pode fornecer uma
+identidade declarada para o pacote ([exemplo de saída Trivy](https://github.com/aquasecurity/trivy/blob/main/docs/guide/configuration/reporting.md)).
+Uma [PURL pode conter qualificadores e subcaminho](https://github.com/package-url/purl-spec);
+esses elementos fazem parte da identidade e não são descartados para forçar
+uma coincidência.
+
+## Perfil implementado
+
+Para cada arquivo Trivy confirmado, o perfil `sauron.trivy-purl/1` registra, por
+achado normalizado, até oito PURLs distintas com versão exata correspondente à
+versão declarada no achado. Aceita apenas PURLs sem subcaminho e qualificadores
+`arch`, `distro` e `epoch`, com valores simples. Qualificadores ou subcaminhos
+fora desse perfil são contabilizados como não suportados; não são armazenados
+nem removidos para criar uma coincidência. Essa limitação não define quais PURLs
+são válidas no padrão geral. Qualificadores repetidos também são recusados para
+comparação, mesmo que o parser normalize um dos valores. A aplicação não acessa URLs nem verifica se o
+componente está instalado.
+
+Ocorrências com PURL ausente, não suportada ou acima do limite impedem uma
+correspondência inequívoca quando houver PURL disponível. PURLs distintas para o
+mesmo achado também são ambíguas. Se nenhuma PURL utilizável estiver disponível,
+o resultado é indisponível, não ausência de componente. Um JSON com chaves
+duplicadas ou números não finitos não fornece metadados confiáveis para esse
+perfil, mesmo quando o importador anterior aceita o relatório; a importação
+continua com o estado de identidade incompatível, sem inferir PURL.
+
+Os dados ficam ligados ao hash do arquivo recebido, não somente à assinatura
+normalizada do relatório. Assim, arquivos com o mesmo resultado normalizado
+podem ter PURLs diferentes. A assinatura, os achados e decisões já existentes
+não são reescritos. Arquivos antigos sem metadados podem ser reimportados com
+os mesmos bytes para análise; a operação é auditada. O perfil OSV não extrai
+PURL e não fabrica uma a partir de nome e ecossistema.
+
+## Como usar
+
+Abra o relatório, escolha **Revisar** no achado e, em **Identidade declarada por
+arquivo**, informe o hash do arquivo que será revisado. Quando existe um único
+arquivo, seu hash é pré-selecionado. O sistema compara a PURL preservada com a
+PURL do software já vinculado à incidência candidata, quando ambas existem e a
+identidade do arquivo é inequívoca. Uma igualdade é textual após normalização;
+ela não comprova instalação, origem, autenticidade, alcance do scan ou
+aplicabilidade da CVE. Uma diferença não comprova que são produtos distintos.
+Decisões continuam humanas e registram o hash escolhido separadamente.
+
+As PURLs e seus metadados são dados declarados, potencialmente sensíveis, e
+permanecem no banco e nos backups enquanto o registro de arquivo existir. Não
+envie informações desnecessárias ou segredos. A remoção do registro de arquivo
+remove seus metadados subordinados, mas decisões existentes protegem o arquivo
+referenciado. Não há política automática de expiração desses registros.
+
+A atualização exige backup e migração `0059_identificadoresarquivoscanner`.
+Os testes locais não substituem validação com exportações autorizadas de
+versões reais dos scanners e dos pacotes usados no ambiente.

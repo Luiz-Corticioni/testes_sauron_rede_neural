@@ -182,16 +182,21 @@ def revisao(request, pk, indice):
         raise Http404
     achado = relatorio.achados[indice]
     incidencias = list(Incidencia.objects.filter(ativo_id=relatorio.ativo_id,
-        vulnerabilidade__cve_id__iexact=achado["cve"]).order_by("pk")[:21])
+        vulnerabilidade__cve_id__iexact=achado["cve"]).select_related('software', 'vulnerabilidade').order_by("pk")[:21])
     incidencias, incidencias_limitadas = incidencias[:20], len(incidencias) > 20
     revisoes = relatorio.revisoes.filter(indice=indice).select_related('autor').order_by('-pk')
     ultima = revisoes.first()
     arquivos = list(relatorio.arquivos_origem.all()[:2])
     acao = request.POST.get('acao', 'revisar')
+    hash_padrao = arquivos[0].sha256_arquivo if len(arquivos) == 1 else ''
+    hash_explorado = (request.POST.get('arquivo_sha256', '') if request.method == 'POST' and acao == 'decidir'
+                      else request.GET.get('arquivo', hash_padrao)).strip()[:65].lower()
+    from inventario.aplicacao.identidade_scanner import consultar
+    identidade = consultar(request.user, relatorio, indice, hash_explorado, incidencias[0] if incidencias else None)
     form = RevisaoForm(request.POST if request.method == 'POST' and acao == 'revisar' else None)
     decisao_form = DecisaoForm(request.POST if request.method == 'POST' and acao == 'decidir' else None,
                                incidencias=incidencias, initial={'revisao_id': ultima.pk if ultima else None,
-                                   'arquivo_sha256': arquivos[0].sha256_arquivo if len(arquivos) == 1 else ''})
+                                   'arquivo_sha256': hash_explorado})
     if request.method == 'POST' and acao == 'revisar' and form.is_valid():
         revisar(pk, indice, form.cleaned_data['classificacao'], form.cleaned_data['justificativa'], request.user)
         messages.success(request, 'Revisão registrada. Nenhuma incidência foi alterada.')
@@ -215,6 +220,7 @@ def revisao(request, pk, indice):
     resposta = render(request, "inventario/scanner_revisao.html", {"form": form, "relatorio": relatorio,
         "indice": indice, "achado": achado, "incidencias": incidencias,
         "incidencias_limitadas": incidencias_limitadas, 'ultima_revisao': ultima, 'decisao_form': decisao_form,
-        'decisoes': decisoes[:20], 'decisoes_limitadas': len(decisoes) > 20, 'revisoes': revisoes[:100]})
+        'decisoes': decisoes[:20], 'decisoes_limitadas': len(decisoes) > 20, 'revisoes': revisoes[:100],
+        'identidade': identidade, 'hash_explorado': hash_explorado})
     resposta["Cache-Control"] = "no-store"
     return resposta

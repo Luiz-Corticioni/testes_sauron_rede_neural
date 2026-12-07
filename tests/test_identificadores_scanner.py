@@ -1,0 +1,172 @@
+import hashlib
+import json
+from unittest.mock import patch
+from unittest import skipUnless
+
+from django.core.exceptions import PermissionDenied
+from django.contrib.auth import get_user_model
+from django.db import connection
+from django.urls import reverse
+
+from inventario.aplicacao.identidade_scanner import consultar
+from inventario.aplicacao.scanner import gravar
+from inventario.dominio.identificadores_scanner import VERSAO, comparar, extrair_trivy, purl_suportada
+from inventario.models import IdentificadoresArquivoScanner, Software
+from .base import BancoTeste, BancoTesteComBackup
+
+
+class IdentificadoresScannerTeste(BancoTeste):
+    def setUp(self):
+        super().setUp()
+        self.item = {'VulnerabilityID': 'CVE-2021-44228', 'PkgName': 'lib', 'InstalledVersion': '1'}
+        self.doc = {'SchemaVersion': 2, 'CreatedAt': '2026-11-01T12:00:00Z', 'Results': [
+            {'Target': 'imagem', 'Vulnerabilities': [self.item]}]}
+
+    def gravar_doc(self, doc):
+        conteudo = json.dumps(doc, sort_keys=True).encode()
+        relatorio, _ = gravar(self.a.pk, 'escopo', 'origem', conteudo, self.usuario)
+        return relatorio, hashlib.sha256(conteudo).hexdigest()
+
+    def test_perfil_suporta_purl_exata_e_rejeita_qualificadores_de_url(self):
+        self.assertEqual(IdentificadoresArquivoScanner._meta.get_field('versao').get_default(), VERSAO)
+        self.assertEqual(purl_suportada('pkg:pypi/lib@1', '1'), 'pkg:pypi/lib@1')
+        self.assertEqual(purl_suportada('pkg:apk/alpine/lib@1?arch=x86_64&distro=alpine-3.20', '1'),
+                         'pkg:apk/alpine/lib@1?arch=x86_64&distro=alpine-3.20')
+        for purl in ('pkg:pypi/lib@2', 'pkg:pypi/lib', 'pkg:pypi/lib@1#privado',
+                     'pkg:pypi/lib@1?repository_url=https%3A%2F%2Fexample.org%2Fsegredo',
+                     'pkg:pypi/lib@1?arch=x86&arch=arm', 'pkg:pypi/lib@1?arch=x86&%61rch=arm'):
+            with self.subTest(purl=purl), self.assertRaises(ValueError):
+                purl_suportada(purl, '1')
+
+    def test_identidade_separada_por_arquivo_e_sem_alterar_assinatura(self):
+        software = Software.objects.create(ativo=self.a, nome='lib', versao='1', fornecedor='Equipe', purl='pkg:pypi/lib@1')
+        self.i.software = software
+        self.i.save()
+        self.item['PkgIdentifier'] = {'PURL': 'pkg:pypi/lib@1'}
+        relatorio, primeiro = self.gravar_doc(self.doc)
+        self.item['PkgIdentifier']['PURL'] = 'pkg:generic/lib@1'
+        mesmo, segundo = self.gravar_doc(self.doc)
+        self.assertEqual(mesmo.pk, relatorio.pk)
+        self.assertNotEqual(primeiro, segundo)
+        self.assertEqual(consultar(self.usuario, relatorio, 0, primeiro, self.i)['estado'], 'igual')
+        self.assertEqual(consultar(self.usuario, relatorio, 0, segundo, self.i)['estado'], 'diferente')
+        url = reverse('scanner_revisao', args=[relatorio.pk, 0])
+        self.assertContains(self.client.get(url, {'arquivo': primeiro}), 'PURL declarada coincide exatamente')
+        self.assertContains(self.client.get(url, {'arquivo': segundo}), 'PURL declarada difere da cadastrada')
+        self.assertEqual(relatorio.arquivos_origem.count(), 2)
+
+    def test_ocorrencias_ausentes_multiplas_e_nao_suportadas_sao_ambiguas(self):
+        with_purl = self.item | {'PkgIdentifier': {'PURL': 'pkg:pypi/lib@1'}}
+        outros = [self.item, self.item | {'PkgIdentifier': {'PURL': 'pkg:generic/lib@1'}},
+                  self.item | {'PkgIdentifier': {'PURL': 'pkg:pypi/lib@1?vcs_url=segredo'}}]
+        for outro in outros:
+            doc = self.doc | {'Results': [{'Target': 'imagem', 'Vulnerabilities': [with_purl, outro]}]}
+            relatorio, arquivo = self.gravar_doc(doc)
+            resultado = consultar(self.usuario, relatorio, 0, arquivo, self.i)
+            self.assertEqual(resultado['estado'], 'ambiguo')
+            self.assertNotIn('segredo', str(resultado['purls']))
+        self.assertEqual(comparar({'purls': 'invalido'}, ''), 'indisponivel')
+
+    def test_metadados_antigos_exigem_reenvio_identico_e_sao_auditados(self):
+        self.item['PkgIdentifier'] = {'PURL': 'pkg:pypi/lib@1'}
+        relatorio, arquivo_hash = self.gravar_doc(self.doc)
+        IdentificadoresArquivoScanner.objects.all().delete()
+        self.assertEqual(consultar(self.usuario, relatorio, 0, arquivo_hash)['estado'], 'nao_coletado')
+        self.gravar_doc(self.doc)
+        self.assertEqual(consultar(self.usuario, relatorio, 0, arquivo_hash)['estado'], 'sem_cadastro')
+        from inventario.models import RegistroAuditoria
+        self.assertTrue(RegistroAuditoria.objects.filter(acao='IMPORTAR_SCANNER', detalhes__identificadores_novos=True).exists())
+
+    def test_falha_de_auditoria_reverte_metadados_e_permissao_e_exigida(self):
+        self.item['PkgIdentifier'] = {'PURL': 'pkg:pypi/lib@1'}
+        with patch('inventario.aplicacao.scanner.registrar_evento', side_effect=RuntimeError('falha')):
+            with self.assertRaises(RuntimeError):
+                self.gravar_doc(self.doc)
+        self.assertFalse(IdentificadoresArquivoScanner.objects.exists())
+        relatorio, arquivo_hash = self.gravar_doc(self.doc)
+        sem = get_user_model().objects.create_user('sem-identidade')
+        with self.assertRaises(PermissionDenied):
+            consultar(sem, relatorio, 0, arquivo_hash)
+
+    def test_json_ambiguo_desabilita_a_extracao(self):
+        bruto = b'{"SchemaVersion":2,"Results":[],"Results":[]}'
+        self.assertEqual(extrair_trivy(bruto, [])['estado'], 'incompativel')
+
+    def test_importacao_json_com_chave_duplicada_nao_gera_identidade_confiavel(self):
+        bruto = (b'{"SchemaVersion":2,"CreatedAt":"2026-11-01T12:00:00Z","Results":[],"Results":'
+                 b'[{"Target":"imagem","Vulnerabilities":[{"VulnerabilityID":"CVE-2021-44228",'
+                 b'"PkgName":"lib","InstalledVersion":"1","PkgIdentifier":{"PURL":"pkg:pypi/lib@1"}}]}]}')
+        relatorio, _ = gravar(self.a.pk, 'escopo', 'origem', bruto, self.usuario)
+        arquivo_hash = hashlib.sha256(bruto).hexdigest()
+        self.assertEqual(consultar(self.usuario, relatorio, 0, arquivo_hash, self.i)['estado'], 'incompativel')
+        self.assertContains(self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0])),
+                            'não puderam ser analisados com segurança')
+
+    def test_limita_quantidade_de_purls_e_nao_chama_comparacao_exata(self):
+        itens = [self.item | {'PkgIdentifier': {'PURL': f'pkg:generic/grupo{i}/lib@1'}} for i in range(10)]
+        doc = self.doc | {'Results': [{'Target': 'imagem', 'Vulnerabilities': itens}]}
+        relatorio, arquivo_hash = self.gravar_doc(doc)
+        meta = IdentificadoresArquivoScanner.objects.get().dados['achados']['0']
+        self.assertEqual(len(meta['purls']), 8)
+        self.assertTrue(meta['excedidas'])
+        self.assertEqual(consultar(self.usuario, relatorio, 0, arquivo_hash, self.i)['estado'], 'ambiguo')
+
+    def test_achado_em_dois_alvos_com_purl_ausente_nao_e_identidade_exata(self):
+        doc = self.doc | {'Results': [
+            {'Target': 'alvo-a', 'Vulnerabilities': [self.item | {'PkgIdentifier': {'PURL': 'pkg:pypi/lib@1'}}]},
+            {'Target': 'alvo-b', 'Vulnerabilities': [self.item]},
+        ]}
+        relatorio, arquivo_hash = self.gravar_doc(doc)
+        resultado = consultar(self.usuario, relatorio, 0, arquivo_hash, self.i)
+        self.assertEqual(resultado['estado'], 'ambiguo')
+        self.assertEqual(IdentificadoresArquivoScanner.objects.get().dados['achados']['0']['ausentes'], 1)
+
+    def test_identificadores_nao_se_misturam_entre_achados(self):
+        outro = {'VulnerabilityID': 'CVE-2022-9999', 'PkgName': 'outro', 'InstalledVersion': '2',
+                 'PkgIdentifier': {'PURL': 'pkg:pypi/outro@2'}}
+        doc = self.doc | {'Results': [{'Target': 'imagem', 'Vulnerabilities': [outro,
+            self.item | {'PkgIdentifier': {'PURL': 'pkg:pypi/lib@1'}}]}]}
+        relatorio, _ = self.gravar_doc(doc)
+        meta = IdentificadoresArquivoScanner.objects.get().dados['achados']
+        for indice, achado in enumerate(relatorio.achados):
+            esperado = 'pkg:pypi/lib@1' if achado['cve'] == 'CVE-2021-44228' else 'pkg:pypi/outro@2'
+            self.assertEqual(meta[str(indice)]['purls'], [esperado])
+
+    def test_osv_nao_fabrica_identificador_nem_promete_reprocessamento(self):
+        bruto = json.dumps({'results': [{'packages': [{'package': {'name': 'lib', 'version': '1', 'ecosystem': 'PyPI'},
+            'vulnerabilities': [{'id': 'CVE-2021-44228', 'aliases': []}]}]}]}).encode()
+        relatorio, _ = gravar(self.a.pk, 'osv', 'origem', bruto, self.usuario,
+                              formato='osv', observado_em='2026-11-01T12:00:00Z')
+        arquivo = relatorio.arquivos_origem.get()
+        self.assertFalse(IdentificadoresArquivoScanner.objects.filter(arquivo=arquivo).exists())
+        self.assertContains(self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0])),
+                            'O perfil OSV ainda não extrai PURL')
+
+
+@skipUnless(connection.vendor == 'postgresql', 'Exige PostgreSQL descartável para concorrência real.')
+class ConcorrenciaIdentificadores(BancoTesteComBackup):
+    def test_importacoes_concorrentes_preservam_uma_identidade_por_arquivo(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        from django.db import close_old_connections, connections
+        doc = {'SchemaVersion': 2, 'CreatedAt': '2026-11-01T12:00:00Z', 'Results': [
+            {'Target': 'imagem', 'Vulnerabilities': [{'VulnerabilityID': 'CVE-2021-44228', 'PkgName': 'lib',
+                'InstalledVersion': '1', 'PkgIdentifier': {'PURL': 'pkg:pypi/lib@1'}}]}]}
+        bruto = json.dumps(doc).encode()
+        espera = Barrier(2)
+
+        def tentativa(_):
+            close_old_connections()
+            try:
+                usuario = get_user_model().objects.get(pk=self.usuario.pk)
+                espera.wait(timeout=10)
+                relatorio, novo = gravar(self.a.pk, 'escopo', 'origem', bruto, usuario)
+                return relatorio.pk, novo
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            resultados = list(executor.map(tentativa, range(2)))
+        self.assertEqual(resultados[0][0], resultados[1][0])
+        self.assertEqual(sorted(novo for _, novo in resultados), [False, True])
+        self.assertEqual(IdentificadoresArquivoScanner.objects.count(), 1)

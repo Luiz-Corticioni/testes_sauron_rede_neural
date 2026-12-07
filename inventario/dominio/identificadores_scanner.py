@@ -1,0 +1,93 @@
+"""Extrai um perfil limitado de PURL por arquivo Trivy, sem inferir aplicabilidade."""
+import json
+import re
+from urllib.parse import parse_qsl
+from packageurl import PackageURL
+
+from inventario.dominio.documentos import purl_exata
+from inventario.dominio.observacoes import pares_unicos, rejeitar_constante
+
+VERSAO = 'sauron.trivy-purl/1'
+MAX_PURLS = 8
+QUALIFICADORES = {'arch', 'distro', 'epoch'}
+
+
+def purl_suportada(valor, versao):
+    if not isinstance(valor, str) or not valor or len(valor) > 512:
+        raise ValueError('PURL ausente ou inválida.')
+    if '?' in valor:
+        consulta = valor.split('?', 1)[1].split('#', 1)[0]
+        pares = parse_qsl(consulta, keep_blank_values=True, strict_parsing=True, max_num_fields=16, errors='strict')
+        chaves = [chave.lower() for chave, _ in pares]
+        if len(chaves) != len(set(chaves)):
+            raise ValueError('Qualificador repetido.')
+    normalizada = purl_exata(valor, versao)
+    objeto = PackageURL.from_string(normalizada)
+    if any(any(ord(c) < 32 or ord(c) == 127 for c in campo) for campo in
+           (objeto.type, objeto.namespace or '', objeto.name, objeto.version or '')):
+        raise ValueError('Caracteres de controle fora do perfil.')
+    if objeto.subpath:
+        raise ValueError('Subcaminho fora do perfil.')
+    for chave, item in (objeto.qualifiers or {}).items():
+        if chave not in QUALIFICADORES or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._+~-]{0,127}', item):
+            raise ValueError('Qualificador fora do perfil.')
+    return normalizada
+
+
+def extrair_trivy(conteudo, achados):
+    """O chamador já validou o relatório; chaves repetidas desativam metadados."""
+    try:
+        doc = json.loads(conteudo.decode('utf-8'), object_pairs_hook=pares_unicos, parse_constant=rejeitar_constante)
+    except (ValueError, TypeError, UnicodeDecodeError, RecursionError):
+        return {'estado': 'incompativel', 'achados': {}}
+    indices = {(item['cve'], item['pacote'], item['versao']): indice for indice, item in enumerate(achados)}
+    resultado = {}
+    for grupo in doc.get('Results', []):
+        for item in grupo.get('Vulnerabilities', []):
+            chave = (item.get('VulnerabilityID'), item.get('PkgName'), item.get('InstalledVersion'))
+            if not all(isinstance(valor, str) for valor in chave):
+                continue
+            indice = indices.get(chave)
+            if indice is None:
+                continue
+            registro = resultado.setdefault(str(indice), {'purls': [], 'ausentes': 0, 'nao_suportadas': 0, 'excedidas': False})
+            identificador = item.get('PkgIdentifier')
+            if identificador is not None and not isinstance(identificador, dict):
+                registro['nao_suportadas'] += 1
+                continue
+            valor = identificador.get('PURL') if isinstance(identificador, dict) else None
+            if valor is None or valor == '':
+                registro['ausentes'] += 1
+                continue
+            try:
+                purl = purl_suportada(valor, chave[2])
+            except (ValueError, TypeError):
+                registro['nao_suportadas'] += 1
+                continue
+            if purl not in registro['purls']:
+                if len(registro['purls']) >= MAX_PURLS:
+                    registro['excedidas'] = True
+                else:
+                    registro['purls'].append(purl)
+    for registro in resultado.values():
+        registro['purls'].sort()
+    return {'estado': 'analisado', 'achados': resultado}
+
+
+def comparar(registro, purl_cadastrada):
+    if not isinstance(registro, dict) or set(registro) != {'purls', 'ausentes', 'nao_suportadas', 'excedidas'}:
+        return 'indisponivel'
+    purls = registro['purls']
+    if (not isinstance(purls, list) or len(purls) > MAX_PURLS
+            or not all(isinstance(p, str) and len(p) <= 512 for p in purls)
+            or type(registro['ausentes']) is not int or registro['ausentes'] < 0
+            or type(registro['nao_suportadas']) is not int or registro['nao_suportadas'] < 0
+            or type(registro['excedidas']) is not bool):
+        return 'indisponivel'
+    if not purls:
+        return 'indisponivel'
+    if len(purls) != 1 or registro['ausentes'] or registro['nao_suportadas'] or registro['excedidas']:
+        return 'ambiguo'
+    if not purl_cadastrada:
+        return 'sem_cadastro'
+    return 'igual' if purls[0] == purl_cadastrada else 'diferente'

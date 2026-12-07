@@ -8,10 +8,11 @@ nem uma alteração automática do estado de tratamento da incidência.
 1. Importe o relatório em **Scanner**: selecione ativo, escopo e origem, confira
    a prévia e reenvie o mesmo arquivo para confirmar. O sistema guarda o hash
    dos bytes e a identidade normalizada do resultado, não o arquivo original.
-2. Abra o relatório e o achado. Compare CVE, pacote, versão e contexto. PURL e
-   CPE mostrados na tela pertencem ao cadastro do componente; o perfil atual de
-   scanner não os preserva para comparação. A origem e o hash não autenticam o
-   arquivo. Consulte também os documentos associados ao ativo quando necessário.
+2. Abra o relatório e o achado. Compare CVE, pacote, versão e contexto. A tela
+   permite comparar a PURL declarada por arquivo Trivy com a do cadastro quando
+   compatíveis e inequívocas; OSV, CPE e perfis não suportados não são comparados.
+   Consulte [os limites de identidade](IDENTIDADE_COMPONENTES_SCANNER.md). A
+   origem e o hash não autenticam o arquivo; consulte os documentos do ativo.
 3. Registre uma revisão aplicável, não aplicável ou inconclusiva, com justificativa.
 4. Na mesma tela, selecione uma incidência do mesmo ativo e CVE, o hash do arquivo
    revisado e a decisão: encaminhar para tratamento, investigar mais ou considerar
