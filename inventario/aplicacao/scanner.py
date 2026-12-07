@@ -10,7 +10,7 @@ from django.utils.dateparse import parse_datetime
 from inventario.aplicacao.documentos import autorizar
 from inventario.dominio.contrato_scanner import ResultadoExtracaoScanner
 from inventario.infraestrutura.auditoria import registrar_evento, travar_escrita, usar_usuario
-from inventario.models import Ativo, RelatorioScanner, RevisaoAchadoScanner
+from inventario.models import ArquivoRelatorioScanner, Ativo, RelatorioScanner, RevisaoAchadoScanner
 
 LIMITE = 2 * 1024 * 1024
 LOGGER = logging.getLogger(__name__)
@@ -143,7 +143,10 @@ def _gravar(ativo_id, escopo, origem, conteudo, usuario, formato='trivy', observ
             raise ValidationError("Relatório equivalente já importado com outro alvo ou formato; revise a procedência.")
         if not novo and relatorio.grupos_comparacao and relatorio.grupos_comparacao != grupos:
             raise ValidationError("Relatório equivalente já importado com associação de achados a alvos diferente.")
-        registrar_evento("IMPORTAR_SCANNER", "RelatorioScanner", relatorio.pk, {"novo": novo, "achados": len(achados), "ignorados": ignorados})
+        _, arquivo_novo = ArquivoRelatorioScanner.objects.get_or_create(relatorio=relatorio,
+            sha256_arquivo=hashlib.sha256(conteudo).hexdigest(), defaults={'recebido_por': usuario})
+        registrar_evento("IMPORTAR_SCANNER", "RelatorioScanner", relatorio.pk, {"novo": novo, "achados": len(achados),
+            "ignorados": ignorados, "arquivo_novo": arquivo_novo})
     return relatorio, novo
 
 

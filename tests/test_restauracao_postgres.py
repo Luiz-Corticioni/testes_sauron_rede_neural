@@ -76,6 +76,10 @@ class RestauracaoPostgres(BancoTransacionalTeste):
                 "from inventario.aplicacao.investigacoes import abrir, registrar as registrar_investigacao",
                 "inv = abrir(u, Incidencia.objects.first().pk, 'Investigação de ensaio')",
                 "registrar_investigacao(u, inv.pk, 'HIPOTESE', 'Hipótese de ensaio')",
+                "import json, hashlib",
+                "from inventario.aplicacao.scanner import gravar",
+                "conteudo = json.dumps({'SchemaVersion': 2, 'CreatedAt': '2026-11-01T12:00:00Z', 'Results': []}).encode()",
+                "gravar(Ativo.objects.first().pk, 'Escopo de ensaio', 'Ensaio de backup', conteudo, u)",
             ]))
             executar("backup")
             backups = list((raiz / "dados" / "backups").glob("*.fernet"))
@@ -110,6 +114,8 @@ class RestauracaoPostgres(BancoTransacionalTeste):
                     self.assertEqual(PoliticaFila.objects.get().justificativa, 'Política de ensaio')
                     from inventario.models import RegistroInvestigacao
                     self.assertEqual(RegistroInvestigacao.objects.get().descricao, 'Hipótese de ensaio')
+                    from inventario.models import ArquivoRelatorioScanner
+                    self.assertEqual(ArquivoRelatorioScanner.objects.count(), 1)
                     self.assertEqual(Session.objects.count(), 0)
                     self.assertTrue(verificar_cadeia(verificar_ancora=False)["integra"])
                     dados_app = raiz / "dados-restaurado"

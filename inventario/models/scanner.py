@@ -22,6 +22,19 @@ class RelatorioScanner(models.Model):
         constraints = [models.UniqueConstraint(fields=["ativo", "escopo", "origem", "sha256"], name="scanner_relatorio_unico")]
 
 
+class ArquivoRelatorioScanner(models.Model):
+    """Hash de bytes recebidos; não guarda nem reconstitui o arquivo original."""
+    relatorio = models.ForeignKey(RelatorioScanner, on_delete=models.PROTECT, related_name='arquivos_origem')
+    sha256_arquivo = models.CharField(max_length=64)
+    recebido_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    recebido_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-recebido_em', '-pk']
+        default_permissions = ()
+        constraints = [models.UniqueConstraint(fields=['relatorio', 'sha256_arquivo'], name='scanner_arquivo_unico')]
+
+
 class RevisaoAchadoScanner(models.Model):
     CLASSIFICACOES = [("APLICAVEL", "Aplicável"), ("NAO_APLICAVEL", "Não aplicável"), ("INCONCLUSIVO", "Inconclusivo")]
     relatorio = models.ForeignKey(RelatorioScanner, on_delete=models.PROTECT, related_name="revisoes")

@@ -53,6 +53,7 @@ class PublicacaoBackup(BancoTesteComBackup):
             'inventario_politicafila': '0054_politicafila',
             'inventario_investigacao': '0055_investigacao_registroinvestigacao',
             'inventario_registroinvestigacao': '0055_investigacao_registroinvestigacao',
+            'inventario_arquivorelatorioscanner': '0056_arquivorelatorioscanner',
         }
         with override_settings(SAURON_BACKUP_KEY=Fernet.generate_key().decode(), SAURON_BACKUP_DESTINO_ADICIONAL=''):
             for tabela, migracao in casos.items():

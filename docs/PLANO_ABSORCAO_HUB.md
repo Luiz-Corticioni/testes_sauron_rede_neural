@@ -24,6 +24,9 @@ ao ambiente do usuário. O Sauron/Alethion é um protótipo modular Django.
    erros de formulário, fornecedores, auditoria indisponível ou eventos antigos.
 2. **Contratos e identidade de evidência.** Evoluir Trivy/OSV e observações
    com metadados e versões; testar duplicata, conflito, truncamento e retenção.
+   A primeira entrega registra o hash dos bytes recebidos de Trivy/OSV sem
+   substituir a assinatura normalizada; versões, observações e retenção de
+   outras fontes continuam com seus próprios contratos e limites.
 3. **Triagem integrada e rastreabilidade.** Relacionar ativo, achado, revisão,
    serviço e investigação sem confirmar exploração ou correção automaticamente.
 4. **Operação de conectores.** Definir diagnóstico e reprocessamento manual

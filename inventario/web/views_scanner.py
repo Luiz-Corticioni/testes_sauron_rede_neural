@@ -112,8 +112,12 @@ def detalhe(request, pk):
     resumo = {chave: sum(item["estado"] == chave for item in linhas) for chave, _ in escolhas if chave != "TODOS"}
     if filtro != "TODOS":
         linhas = [item for item in linhas if item["estado"] == filtro]
-    return render(request, "inventario/scanner_detalhe.html", {"relatorio": relatorio, "escolhas": escolhas,
-        "estado": filtro, "resumo": resumo, **paginar(linhas, request)})
+    arquivos = list(relatorio.arquivos_origem.select_related('recebido_por')[:21])
+    resposta = render(request, "inventario/scanner_detalhe.html", {"relatorio": relatorio, "escolhas": escolhas,
+        "estado": filtro, "resumo": resumo, "arquivos": arquivos[:20], "arquivos_limitados": len(arquivos) > 20,
+        **paginar(linhas, request)})
+    resposta['Cache-Control'] = 'no-store'
+    return resposta
 
 
 @require_GET
