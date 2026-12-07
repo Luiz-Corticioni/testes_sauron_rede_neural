@@ -1,9 +1,9 @@
 """Descrição consultiva dos perfis offline, sem executar ou alterar importações."""
 
 PERFIS = (
-    {'formato': 'trivy', 'entrada': 'JSON SchemaVersion 2 com Results',
+    {'formato': 'trivy', 'entrada': 'JSON SchemaVersion 2 com Results; Target não vazio em grupos com achados',
      'identidade': 'Hash do alvo, CVE e pacote', 'campos': 'CVE, pacote, versão e hash do alvo'},
-    {'formato': 'grype', 'entrada': 'JSON com lista matches',
+    {'formato': 'grype', 'entrada': 'JSON com lista matches; use fonte distinta por alvo, pois o alvo não é preservado',
      'identidade': 'CVE e pacote', 'campos': 'CVE, pacote e versão'},
     {'formato': 'openvas', 'entrada': 'CSV: IP, Port, Port Protocol, NVT OID e CVEs',
      'identidade': 'Host, plugin, porta, protocolo e CVE', 'campos': 'Identidade e severidade declarada'},

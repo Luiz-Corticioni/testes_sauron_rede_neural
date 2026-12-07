@@ -129,6 +129,8 @@ def extrair(formato, conteudo):
                 alvo = grupo.get("Target", "")
                 if not isinstance(alvo, str) or len(alvo) > 4000:
                     raise ValueError("Identificador de alvo inválido.")
+                if grupo.get("Vulnerabilities") and not alvo.strip():
+                    raise ValueError("Grupo Trivy com achados exige Target não vazio para preservar a identidade do alvo.")
                 alvo_hash = hashlib.sha256(alvo.encode()).hexdigest()
                 for item in grupo.get("Vulnerabilities", []):
                     registros.append((item, alvo_hash))

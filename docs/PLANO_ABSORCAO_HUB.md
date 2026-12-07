@@ -29,7 +29,9 @@ ao ambiente do usuário. O Sauron/Alethion é um protótipo modular Django.
    com metadados e versões; testar duplicata, conflito, truncamento e retenção.
    O hash dos bytes recebidos de Trivy/OSV não substitui a assinatura
    normalizada. A tela de perfis de observações explica as identidades e os
-   campos preservados; validação com exportações reais continua pendente.
+   campos preservados; observações Trivy com achados exigem alvo declarado.
+   Grype não preserva alvo: a separação por fonte depende do operador.
+   Validação com exportações reais continua pendente.
 3. **Triagem integrada e rastreabilidade.** Relacionar ativo, achado, revisão,
    serviço e investigação sem confirmar exploração ou correção automaticamente.
    A ficha de scanner liga cada achado visível à incidência candidata do mesmo

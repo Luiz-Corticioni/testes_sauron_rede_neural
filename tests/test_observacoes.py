@@ -17,6 +17,21 @@ from .base import BancoTeste
 
 
 class Adaptadores(TestCase):
+    def test_trivy_com_achados_exige_alvo_e_separa_alvos_distintos(self):
+        item = {'VulnerabilityID': 'CVE-2025-1234', 'PkgName': 'lib', 'InstalledVersion': '1'}
+        for alvo in (None, '', '  '):
+            grupo = {'Vulnerabilities': [item]}
+            if alvo is not None:
+                grupo['Target'] = alvo
+            with self.subTest(alvo=alvo), self.assertRaisesRegex(ValueError, 'Target não vazio'):
+                extrair('trivy', json.dumps({'SchemaVersion': 2, 'Results': [grupo]}).encode())
+        grupos = [{'Target': 'alvo-a', 'Vulnerabilities': [item]},
+                  {'Target': 'alvo-b', 'Vulnerabilities': [item]}]
+        itens, ignorados = extrair('trivy', json.dumps({'SchemaVersion': 2, 'Results': grupos}).encode())
+        self.assertEqual((len(itens), ignorados), (2, 0))
+        self.assertNotEqual(itens[0]['dados']['alvo_sha256'], itens[1]['dados']['alvo_sha256'])
+        self.assertEqual(extrair('trivy', b'{"SchemaVersion":2,"Results":[{"Vulnerabilities":[]}]}'), ([], 0))
+
     def test_perfis_scanner_e_inventario(self):
         trivy = {"SchemaVersion": 2, "Results": [{"Target": "url-privada", "Vulnerabilities": [
             {"VulnerabilityID": "CVE-2025-1234", "PkgName": "lib", "InstalledVersion": "1", "Description": "segredo"}]}]}
@@ -92,6 +107,16 @@ class FluxoObservacoes(BancoTeste):
     def meta(self):
         return {"fonte": "scanner-laboratorio", "versao": "1.0", "observado_em": (timezone.now()-timedelta(days=1)).isoformat(),
                 "confianca": "MEDIA", "usuario": self.usuario}
+
+    def test_alvo_trivy_ausente_recusa_lote_sem_alterar_observacoes_anteriores(self):
+        item = {'VulnerabilityID': 'CVE-2025-1234', 'PkgName': 'lib', 'InstalledVersion': '1'}
+        valido = {'SchemaVersion': 2, 'Results': [{'Target': 'alvo', 'Vulnerabilities': [item]}]}
+        invalido = {'SchemaVersion': 2, 'Results': [{'Vulnerabilities': [item]}]}
+        importar('trivy', json.dumps(valido).encode(), **self.meta())
+        anterior = list(ObservacaoImportada.objects.values('id', 'identificador', 'dados'))
+        with self.assertRaisesMessage(ValidationError, 'Target não vazio'):
+            importar('trivy', json.dumps(invalido).encode(), **self.meta())
+        self.assertEqual(list(ObservacaoImportada.objects.values('id', 'identificador', 'dados')), anterior)
 
     def test_falha_na_auditoria_nao_oculta_erro_e_nao_grava_observacoes(self):
         with patch('inventario.aplicacao.observacoes.registrar_evento', side_effect=DatabaseError('dado privado')):

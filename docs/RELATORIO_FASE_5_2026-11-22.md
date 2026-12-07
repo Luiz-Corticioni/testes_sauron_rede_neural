@@ -68,6 +68,12 @@ vazio nunca comprova ausência de falhas.
 Em Trivy, dois registros para o mesmo alvo/CVE/pacote com versões diferentes
 no mesmo arquivo são tratados como conflito; no Grype, o mesmo ocorre para a
 mesma CVE/pacote. Separe os resultados se precisar revisar versões distintas.
+Grupos Trivy com achados exigem `Target` não vazio; isso evita atribuir a
+mesma identidade a alvos ausentes. Registros anteriores não são modificados.
+O perfil Grype não preserva alvo nem o inclui na identidade. Para reduzir o
+risco de agrupar achados de alvos diferentes, use uma identidade de fonte
+distinta e estável por alvo ou escopo, sem segredos. Mesmo assim, o sistema não
+verifica se a origem declarada corresponde ao arquivo.
 IDs sem CVE reconhecível são ignorados e contabilizados. CSV precisa ter todas
 as colunas obrigatórias e ao menos uma linha. Não se importam planilhas, XML,
 portas em faixa nem dados que exijam resolução automática de identidades.
