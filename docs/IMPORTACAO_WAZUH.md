@@ -19,7 +19,9 @@ O Sauron guarda apenas os IDs do alerta, agente e regra, nível da regra e data
 do alerta normalizada em UTC, com a precisão temporal suportada pelo Python e
 PostgreSQL. Não guarda `full_log`, IP, nome de agente, descrição ou campos
 adicionais do arquivo. Os IDs podem continuar sensíveis e não identificam, por
-si sós, um ativo do inventário. A origem e a versão são declarações do usuário.
+si sós, um ativo do inventário. A origem e a versão são declarações do usuário;
+a versão informada não é verificada contra o Wazuh. O contrato interno de
+observações é `sauron.observacao/1` e não corresponde à versão do produto.
 
 ## Utilização
 

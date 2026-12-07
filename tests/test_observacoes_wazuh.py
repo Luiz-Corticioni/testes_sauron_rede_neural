@@ -76,3 +76,11 @@ class ObservacoesWazuh(BancoTeste):
         token = previa.context["form"].initial["confirmacao"]
         self.assertEqual(enviar(token).status_code, 302)
         self.assertEqual(ObservacaoImportada.objects.count(), 1)
+
+    def test_interface_informa_contrato_e_limites_sem_alegar_compatibilidade(self):
+        pagina = self.client.get('/observacoes/importar/')
+        self.assertContains(pagina, ObservacaoImportada.VERSAO)
+        self.assertContains(pagina, 'A versão da fonte é declarada')
+        self.assertContains(pagina, 'não é validada contra versões do Wazuh')
+        self.assertContains(pagina, 'não comprova conexão')
+        self.assertContains(pagina, '5.000 alertas')
