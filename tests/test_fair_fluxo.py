@@ -308,6 +308,11 @@ class FluxoFAIR(BancoTesteComBackup):
         self.assertNotEqual(resultado['semente_atual'], resultado['semente_alternativa'])
         resposta = self.client.post(f'/fair/{base.pk}/comparar/', {'alternativa': alternativa.pk, 'n': 100, 'seed': 4})
         self.assertContains(resposta, 'Não é economia comprovada')
+        self.assertContains(resposta, 'Premissas e fontes comparadas')
+        self.assertContains(resposta, 'Alternativa hipotética')
+        self.assertContains(resposta, f'/fair/{alternativa.pk}/')
+        self.assertContains(resposta, 'origem informada não é verificada automaticamente')
+        self.assertContains(resposta, '0.0 / 0.0 / 0.0')
         outra = criar(self.modelo(nome='Outro escopo', escopo='Unidade diferente'), self.usuario, True)
         with self.assertRaises(ValueError):
             comparar(base, outra, self.usuario, n=100)

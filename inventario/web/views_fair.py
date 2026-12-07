@@ -282,11 +282,13 @@ def comparacao(request, pk):
     atual = get_object_or_404(CenarioFAIR.objects.select_related('ativo'), pk=pk)
     form = CompararForm(request.POST or None, atual=atual)
     resultado = None
+    alternativa = None
     status = 200
     if request.method == 'POST' and form.is_valid():
         try:
             resultado = comparar(atual, form.cleaned_data['alternativa'], request.user,
                                  n=form.cleaned_data['n'], seed=form.cleaned_data['seed'])
+            alternativa = form.cleaned_data['alternativa']
             resultado['intervencao'] = form.cleaned_data['intervencao']
             if form.cleaned_data['custo_30_dias'] is not None:
                 from decimal import Decimal
@@ -299,7 +301,7 @@ def comparacao(request, pk):
         except (ValueError, ValidationError) as erro:
             form.add_error(None, '; '.join(erro.messages) if isinstance(erro, ValidationError) else str(erro))
     return render(request, 'inventario/fair_comparacao.html', {'cenario': atual, 'form': form,
-        'resultado': resultado}, status=status)
+        'resultado': resultado, 'alternativa': alternativa}, status=status)
 
 
 @never_cache
