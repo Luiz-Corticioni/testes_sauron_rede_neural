@@ -1,4 +1,5 @@
 import os
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -23,14 +24,65 @@ from .base_transacional import BancoTransacionalTeste
 
 class GuardaRestauracao(SimpleTestCase):
     def test_recusa_destino_antes_de_abrir_backup(self):
-        with patch("inventario.management.commands.ensaiar_restauracao_postgres.restaurar_backup") as restaurar:
+        with patch("inventario.management.commands.ensaiar_restauracao_postgres.restaurar_direto") as restaurar:
             with self.assertRaises(CommandError):
                 call_command("ensaiar_restauracao_postgres", arquivo=Path("inexistente"), destino_descartavel=False)
             restaurar.assert_not_called()
 
+    def test_rejeita_fixture_incompleta_proibida_e_duplicada(self):
+        from inventario.infraestrutura.restauracao_postgres import _ler_fixture
+        chave = Fernet.generate_key()
+        obrigatorios = [{'model': 'contenttypes.contenttype', 'pk': 1, 'fields': {}},
+                        {'model': 'auth.permission', 'pk': 1, 'fields': {}}]
+        with TemporaryDirectory() as pasta, override_settings(SAURON_BACKUP_KEY=chave.decode()):
+            arquivo = Path(pasta) / 'teste.fernet'
+            for itens in ([], obrigatorios[:1], obrigatorios + [obrigatorios[0]],
+                          obrigatorios + [{'model': 'sessions.session', 'pk': 'x', 'fields': {}}]):
+                with self.subTest(itens=itens):
+                    arquivo.write_bytes(Fernet(chave).encrypt(json.dumps(itens).encode()))
+                    with self.assertRaises(CommandError):
+                        _ler_fixture(arquivo)
+
 
 @skipUnless(connection.vendor == "postgresql", "Exige banco PostgreSQL de teste descartável.")
 class RestauracaoPostgres(BancoTransacionalTeste):
+    def test_backup_postgres_restaura_diretamente_e_reverte_cadeia_adulterada(self):
+        from inventario.infraestrutura.backup import backup_sqlite
+        from inventario.infraestrutura.auditoria import verificar_cadeia
+        from inventario.models import Sala
+
+        with TemporaryDirectory(prefix='sauron-backup-postgres-') as pasta:
+            chave = Fernet.generate_key()
+            with override_settings(DATA_DIR=Path(pasta), SAURON_BACKUP_KEY=chave.decode(),
+                                   SAURON_BACKUP_DESTINO_ADICIONAL=''):
+                get_user_model().objects.create_user('postgres-origem', password='senha-de-ensaio')
+                sala = Sala.objects.create(id='SALA-PG', nome='Sala de ensaio')
+                ativo = Ativo.objects.create(tipo='1', nome='Origem PostgreSQL', fabricante='Teste', sala=sala)
+                identificador = ativo.pk
+                backup = backup_sqlite()
+                itens = json.loads(Fernet(chave).decrypt(backup.read_bytes()))
+                registro = next(item for item in itens if item['model'] == 'inventario.registroauditoria')
+                registro['fields']['hash'] = '0' * 64
+                adulterado = Path(pasta) / 'adulterado.fernet'
+                adulterado.write_bytes(Fernet(chave).encrypt(json.dumps(itens).encode()))
+                self._fixture_teardown()
+                with patch.dict(connection.settings_dict, {'NAME': 'sauron_migracao_teste_isolado'}):
+                    with self.assertRaisesMessage(CommandError, 'Cadeia de auditoria inválida'):
+                        call_command('ensaiar_restauracao_postgres', arquivo=adulterado, destino_descartavel=True)
+                    self.assertFalse(Ativo.objects.exists())
+                    with patch('inventario.infraestrutura.restauracao_postgres._comparar',
+                               side_effect=CommandError('divergência simulada')):
+                        with self.assertRaisesMessage(CommandError, 'divergência simulada'):
+                            call_command('ensaiar_restauracao_postgres', arquivo=backup, destino_descartavel=True)
+                    self.assertFalse(Ativo.objects.exists())
+                    with patch('sqlite3.connect', side_effect=AssertionError('SQLite não deve ser utilizado')):
+                        call_command('ensaiar_restauracao_postgres', arquivo=backup, destino_descartavel=True)
+                    self.assertEqual(Ativo.objects.get(pk=identificador).nome, 'Origem PostgreSQL')
+                    self.assertTrue(get_user_model().objects.filter(username='postgres-origem').exists())
+                    get_user_model().objects.create_user('criado-apos-restauracao', password='senha-de-ensaio')
+                    self.assertTrue(get_user_model().objects.filter(username='criado-apos-restauracao').exists())
+                    self.assertTrue(verificar_cadeia(verificar_ancora=False)['integra'])
+
     def test_restaura_backup_cifrado_e_recusa_erros_sem_sobrescrever(self):
         with TemporaryDirectory(prefix="sauron-backup-origem-") as pasta:
             raiz = Path(pasta)

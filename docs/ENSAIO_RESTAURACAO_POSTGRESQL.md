@@ -9,15 +9,17 @@ de recuperação de produção.
 
 1. A ferramenta exige o sinalizador `--destino-descartavel` e um PostgreSQL
    cujo nome comece por `sauron_migracao_`.
-2. O backup Fernet é decifrado e restaurado primeiro em um SQLite temporário.
-   O procedimento existente aplica o esquema e valida a cadeia de auditoria.
-3. O SQLite temporário é transferido para o PostgreSQL pelo ensaio de migração,
-   que valida esquema, dados e auditoria, bloqueia as tabelas do destino e
-   recusa um destino preenchido. Depois, arquivos temporários são removidos.
+2. O backup Fernet é decifrado em memória; o procedimento recusa formato
+   incompleto, modelos proibidos e registros duplicados. Não cria SQLite ou
+   arquivo de fixture em claro durante a restauração.
+3. O ensaio confere migrações e tabelas conhecidas, obtém trava consultiva e
+   bloqueia as tabelas. Recusa destino preenchido. Em transação, carrega os
+   registros, compara seus campos e relacionamentos, valida a cadeia de
+   auditoria e verifica restrições antes do commit.
 
-O processo usa SQLite como intermediário; não é um restaurador nativo PostgreSQL.
-O diretório temporário contém dados sensíveis em claro e precisa de proteção e
-espaço suficiente. O backup e partes da carga são processados em memória. Após
+O processo usa diretamente o backup lógico da aplicação; não é `pg_restore` e
+não restaura objetos arbitrários do PostgreSQL. O backup e a carga são
+processados em memória, que deve ter capacidade suficiente. Após
 falha no ajuste das sequências, descarte e recrie o destino, pois sequências
 PostgreSQL não revertem com a transação. Uma falha de limpeza temporária pode
 ocorrer depois do commit; diante de qualquer erro, inspecione o banco descartável
@@ -41,6 +43,10 @@ login e de origem API, e limpa dados temporários de códigos de e-mail. Credenc
 API deverão ser novamente emitidas se esse backup for usado para recuperação.
 Arquivos externos, âncoras, chaves e configurações não são restaurados pelo
 comando. Uma restauração bem-sucedida não valida a disponibilidade desses itens.
+O formato histórico não identifica a revisão das migrações da origem: campos
+ausentes em backups antigos podem receber os valores padrão do esquema atual.
+Compare os dados relevantes após restaurar e não trate essa verificação como
+prova de equivalência de esquema entre versões.
 
 ## Ensaio isolado
 
@@ -62,7 +68,7 @@ comando. Uma restauração bem-sucedida não valida a disponibilidade desses ite
 ## Evidências — 01/12/2026
 
 Um backup cifrado gerado a partir de PostgreSQL foi restaurado em outro banco
-PostgreSQL descartável. O resultado continha 30 ativos, 8 vulnerabilidades,
+PostgreSQL descartável usando o fluxo anterior, com SQLite intermediário. O resultado continha 30 ativos, 8 vulnerabilidades,
 32 incidências, 8 observações EPSS e 134 registros de auditoria; a cadeia estava
 íntegra. A verificação foi repetida com a conta operacional restrita. A âncora
 externa não foi verificada.
@@ -74,6 +80,12 @@ incorreta, chave de auditoria incorreta e repetição em destino preenchido.
 Doze testes dirigidos de restauração, migração e concorrência passaram em
 PostgreSQL; cinco testes dirigidos passaram em SQLite, com dois testes
 exclusivos de PostgreSQL ignorados.
+
+Em 07/12/2026, testes automatizados da restauração direta usaram backups de
+SQLite e PostgreSQL e verificaram preservação de dados, autenticação e MFA,
+auditoria, recusa de destino preenchido e reversão após cadeia adulterada ou
+divergência simulada. O ensaio não valida a âncora externa nem a recuperação
+de arquivos que não fazem parte do backup.
 
 A homologação com volumes e carga representativos, TLS e chaves reais, cópias
 externas, restauração operacional para PostgreSQL e rollback no servidor real

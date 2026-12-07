@@ -18,23 +18,10 @@ from django.db.models.signals import m2m_changed
 
 from inventario.infraestrutura.auditoria import calcular_hash, conectar_sinais_autenticacao, verificar_cadeia
 from inventario.infraestrutura.backup import PrecisaoJSONEncoder
+from inventario.infraestrutura.ensaio_postgres import modelos_transferidos, tabelas_e_migracoes, validar_destino_descartavel
 
 
 ALIAS = "ensaio_origem_sqlite"
-EXCLUIDOS = {"sessions.session"}
-
-
-def validar_destino_descartavel(confirmado):
-    nome = str(connection.settings_dict["NAME"])
-    if connection.vendor != "postgresql" or not nome.startswith("sauron_migracao_") or not confirmado:
-        raise CommandError("Exige PostgreSQL descartável com nome sauron_migracao_* e --destino-descartavel.")
-
-
-def modelos_transferidos():
-    return [m for m in apps.get_models(include_auto_created=True) if m._meta.managed and not m._meta.proxy
-            and m._meta.label_lower not in EXCLUIDOS]
-
-
 def registros(modelo, banco):
     campos = [campo.name for campo in modelo._meta.local_fields]
     return serializers.serialize("python", modelo.objects.using(banco).order_by(modelo._meta.pk.name).iterator(), fields=campos)
@@ -48,16 +35,6 @@ def cadeia_origem_integra():
             return False
         anterior = registro.hash
     return True
-
-
-def tabelas_e_migracoes(banco):
-    with connections[banco].cursor() as cursor:
-        tabelas = set(connections[banco].introspection.table_names(cursor))
-        if "django_migrations" not in tabelas:
-            raise CommandError("A origem ou o destino não contém migrações Django.")
-        cursor.execute("SELECT app, name FROM django_migrations")
-        migracoes = set(cursor.fetchall())
-    return tabelas, migracoes
 
 
 class Command(BaseCommand):

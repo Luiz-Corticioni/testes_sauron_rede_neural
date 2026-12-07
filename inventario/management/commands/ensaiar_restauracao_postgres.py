@@ -1,13 +1,10 @@
 """Ensaia a restauração de backup cifrado em PostgreSQL descartável."""
 
 from pathlib import Path
-from tempfile import TemporaryDirectory
-
-from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
-from inventario.infraestrutura.backup import restaurar_backup
-from inventario.management.commands.ensaiar_migracao_sqlite_postgres import validar_destino_descartavel
+from inventario.infraestrutura.restauracao_postgres import restaurar_direto
+from inventario.infraestrutura.ensaio_postgres import validar_destino_descartavel
 
 
 class Command(BaseCommand):
@@ -20,13 +17,9 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         validar_destino_descartavel(options["destino_descartavel"])
         try:
-            with TemporaryDirectory(prefix="sauron-restauracao-pg-") as pasta:
-                sqlite_temporario = Path(pasta) / "restaurado.sqlite3"
-                restaurar_backup(options["arquivo"], sqlite_temporario)
-                call_command("ensaiar_migracao_sqlite_postgres", origem=sqlite_temporario,
-                             destino_descartavel=True, stdout=self.stdout, stderr=self.stderr)
+            restaurar_direto(options["arquivo"], confirmado=options["destino_descartavel"])
         except (OSError, ValueError) as erro:
             raise CommandError(f"Restauração de ensaio interrompida: {erro}") from erro
         self.stdout.write(self.style.SUCCESS(
-            "Backup restaurado no PostgreSQL descartável; confira as exclusões do backup e as âncoras externas."
+            "Backup restaurado diretamente no PostgreSQL descartável; confira as exclusões e as âncoras externas."
         ))

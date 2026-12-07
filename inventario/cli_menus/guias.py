@@ -78,7 +78,7 @@ GUIAS = {
     "para representar o estado real; as rotinas geram o aviso correspondente.",
     "AUDITORIA E EXPORTAÇÕES": "Auditoria registra autor, ação e horário; não se edita pelo menu.\n"
     "JSON: quatro arrays em dados/, com IDs e vínculos. SQL continua sendo\n"
-    "a fonte atual; a cópia completa, incluindo usuários, usa backup SQLite.\n"
+    "a fonte atual; a cópia lógica cifrada inclui usuários e exige guardar a chave.\n"
     "CSV usa neutralização de fórmulas para abertura em planilhas.",
     "SESSÃO, DADOS E SERVIDOR": "A senha não aparece enquanto é digitada. "
     "Cada operação exige permissão.\n"
