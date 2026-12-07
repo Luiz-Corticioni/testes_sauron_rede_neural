@@ -45,6 +45,9 @@ sequência de cliques; ajudas devem ser anotadas.
 | Abrir investigação e registrar hipótese | Operador ou gerente | Distingue hipótese, referência textual e conclusão; explica que o registro não confirma ataque |
 | Consultar investigação como auditor | Auditor autorizado | Encontra autoria e data e confirma que não consegue adicionar registro |
 | Examinar relação e serviço no grafo | Leitor de relações, cobertura e serviços | Abre uma evidência, reconhece os limites dos destinos exibidos e não confunde associação com impacto comprovado |
+| Comparar identidade de arquivo e relatório | Leitor de documentos | Explica que hash de bytes identifica arquivo recebido, assinatura normalizada identifica o relatório processado e nenhum deles autentica a fonte |
+| Examinar falha de importação e retomar a prévia | Usuário com permissões de auditoria e importação | Encontra evento sanitizado, identifica limites do histórico e reenvia arquivo para nova prévia sem envio automático |
+| Identificar incidência candidata no scanner | Leitor de documentos e incidências | Reconhece a correspondência por ativo e CVE e que pacote, versão e afetação precisam ser confirmados |
 
 Use os relatórios e cenários como insumos de laboratório. Um resultado ausente
 em um relatório não comprova correção; o facilitador deve registrar se essa
@@ -81,7 +84,8 @@ Reprodução após correção (data, commit e resultado):
 As contas de gerente, operador e auditor usadas em testes automatizados são
 simulações técnicas, não participantes. O teste
 `python manage.py test tests.test_percurso_hub_multiperfil` verifica um percurso
-integrado com dados fictícios e permissões de grupo; usa autenticação direta do
+integrado de importação, falha, hash de arquivo, triagem e papéis com dados
+fictícios e permissões de grupo; usa autenticação direta do
 cliente Django e não avalia senha, MFA, navegador ou compreensão humana. O
 [ensaio Trivy](ENSAIO_TRIVY_REAL_2026-12-06.md) descreve o uso anterior de
 relatórios reais de laboratório e seus limites. Não registre esta preparação

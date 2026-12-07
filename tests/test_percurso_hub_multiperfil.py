@@ -1,10 +1,12 @@
 """Percurso automatizado com contas fictícias; não representa usuários reais."""
+import hashlib
 import json
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.management import call_command
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -14,7 +16,7 @@ from inventario.aplicacao.politica_fila import publicar
 from inventario.aplicacao.reconciliacao_ativo import registrar as reconciliar
 from inventario.aplicacao.relacoes import salvar_relacao
 from inventario.models import (Incidencia, Investigacao, MembroPerimetro, ObservacaoImportada,
-    PerimetroRelacoes, ReconciliacaoObservacao, RegistroInvestigacao, ServicoNegocio)
+    PerimetroRelacoes, ReconciliacaoObservacao, RegistroInvestigacao, RelatorioScanner, ServicoNegocio)
 from .base import BancoTeste
 
 
@@ -49,6 +51,26 @@ class PercursoHubMultiperfil(BancoTeste):
         reconciliar(observacao.pk, self.a.pk, 'CONFIRMADA', 'Associação revisada no laboratório', gerente)
         politica = publicar(gerente, .6, 8, 'Capacidade de triagem hipotética', 'ambiente')
 
+        self.autenticar(gerente)
+        url_importar = reverse('scanner_importar')
+        dados = {'ativo': self.a.pk, 'escopo': 'imagem-lab', 'origem': 'Teste', 'formato': 'trivy'}
+        self.client.post(url_importar, dados | {'arquivo': SimpleUploadedFile('erro.json', b'{')})
+        relatorio_doc = {'SchemaVersion': 2, 'CreatedAt': agora.isoformat(), 'Results': [
+            {'Target': 'imagem-lab', 'Class': 'os-pkgs', 'Type': 'alpine', 'Vulnerabilities': [
+                {'VulnerabilityID': 'CVE-2021-44228', 'PkgName': 'lib', 'InstalledVersion': '1'}]}]}
+        conteudo = json.dumps(relatorio_doc).encode()
+        def arquivo():
+            return SimpleUploadedFile('relatorio.json', conteudo)
+        previa = self.client.post(url_importar, dados | {'arquivo': arquivo()})
+        token = previa.context['form'].initial['confirmacao']
+        resposta = self.client.post(url_importar, dados | {'arquivo': arquivo(), 'confirmacao': token})
+        self.assertEqual(resposta.status_code, 302)
+        relatorio = RelatorioScanner.objects.get()
+        self.assertEqual(relatorio.arquivos_origem.get().sha256_arquivo, hashlib.sha256(conteudo).hexdigest())
+        pagina_scanner = self.client.get(reverse('scanner_detalhe', args=[relatorio.pk]))
+        self.assertContains(pagina_scanner, self.i.pk)
+        self.assertContains(pagina_scanner, 'Não confirma que pacote ou versão correspondem')
+
         self.autenticar(operador)
         fila = self.client.get(reverse('fila_decisoes'))
         self.assertContains(fila, f'revisão de limiares #{politica.pk}')
@@ -64,6 +86,10 @@ class PercursoHubMultiperfil(BancoTeste):
         self.assertContains(grafo, 'Serviço fictício')
 
         self.autenticar(auditor)
+        historico = self.client.get(reverse('hub_historico_importacoes'))
+        self.assertContains(historico, 'Falha de scanner')
+        self.assertContains(historico, 'Scanner confirmado')
+        self.assertNotContains(historico, 'Refazer prévia com arquivo')
         self.assertContains(self.client.get(reverse('investigacao_detalhe', args=[investigacao.pk])),
             'Verificar o componente antes de concluir.')
         self.assertEqual(self.client.post(url_registro, {'tipo': 'CONCLUSAO', 'descricao': 'Sem acesso'}).status_code, 403)

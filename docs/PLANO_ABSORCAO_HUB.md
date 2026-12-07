@@ -44,6 +44,9 @@ ao ambiente do usuário. O Sauron/Alethion é um protótipo modular Django.
 6. **Homologação e maturidade.** Pessoas, servidor universitário, recuperação e
    carga dependem de ambiente autorizado. Multiempresa e serviços separados
    aguardam necessidade comprovada e testes de isolamento.
+   O percurso automatizado com perfis fictícios cobre a importação, suas falhas,
+   procedência e triagem; o protocolo de avaliação está atualizado para sessões
+   futuras, sem substituir testes reais de uso ou de infraestrutura.
 
 Cada alteração requer revisão crítica, testes adequados e commit. Etapas sem
 acesso ou dados necessários permanecem pendentes. Testes com contas fictícias
