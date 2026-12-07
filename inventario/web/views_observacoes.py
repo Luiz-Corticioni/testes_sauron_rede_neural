@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
 
 from inventario.aplicacao.observacoes import importar, preparar, registrar_falha, revisar
+from inventario.aplicacao.contratos_observacoes import PERFIS
 from inventario.aplicacao.retencao_observacoes import alterar_retencao, corte_retencao, visiveis
 from inventario.dominio.observacoes import FORMATOS, LIMITE_BYTES
 from inventario.models import Ativo, ObservacaoImportada, PoliticaRetencaoObservacoes, ReconciliacaoObservacao, RevisaoObservacao
@@ -30,6 +31,14 @@ class ImportacaoForm(forms.Form):
         if arquivo.size > LIMITE_BYTES:
             raise forms.ValidationError("Arquivo excede 2 MiB.")
         return arquivo
+
+
+@require_GET
+def contratos(request):
+    resposta = render(request, 'inventario/observacoes_contratos.html', {
+        'perfis': PERFIS, 'versao_contrato': ObservacaoImportada.VERSAO})
+    resposta['Cache-Control'] = 'no-store'
+    return resposta
 
 
 @require_http_methods(["GET", "POST"])

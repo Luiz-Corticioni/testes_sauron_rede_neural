@@ -28,6 +28,11 @@ as versões dos fornecedores. Não são executados scanners, conexões ou comand
 Os adaptadores dependem apenas da biblioteca padrão do Python e estão desativados
 por padrão. Preservamos os importadores Trivy e OSV anteriores.
 
+A tela de perfis resume entrada, identidade e campos preservados para cada
+formato. Ela é consultiva e não substitui a documentação específica ou uma
+validação com exportações autorizadas do fornecedor. Os campos omitidos pelo
+adaptador não participam da comparação de conteúdo.
+
 Falhas de validação ou conflito na interface e no serviço de gravação são
 auditadas com uma categoria genérica, sem conteúdo nem credenciais. Observações
 aceitas têm `erro` nulo; falhas não são convertidas em fatos de inventário. A
