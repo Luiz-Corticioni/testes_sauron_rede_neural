@@ -10,4 +10,6 @@ Na confirmação da importação, o sistema também registra o SHA-256 dos bytes
 
 Os hashes e autores ficam no banco junto ao relatório e fazem parte do backup lógico; não seguem a política de retenção das observações Wazuh. A listagem é limitada, mas o número de hashes distintos armazenados não tem limite próprio nesta fase. Planeje retenção e armazenamento antes de importar grandes volumes.
 
+A ficha de achados mostra, quando existir, uma incidência candidata com o mesmo ativo e CVE. Essa busca não compara pacote, versão, alvo ou estado de correção e não cria nem atualiza vínculos; é apenas um acesso para revisão. A ausência de correspondência não prova que o ativo esteja seguro. O link para investigações respeita as permissões correspondentes.
+
 Para habilitar a funcionalidade em uma instalação existente, aplique as migrações Django durante a atualização e importe novos relatórios com os metadados descritos. Dados de produção devem ter backup verificado antes de qualquer migração.
