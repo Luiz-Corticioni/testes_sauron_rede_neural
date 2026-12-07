@@ -93,6 +93,12 @@ nem comprova conectividade, credenciais ou homologação. Scanner e observaçõe
 são apresentados como importações offline com escopo limitado. O catálogo não
 executa integrações nem altera dados e não enumera áreas restritas ao usuário.
 
+O histórico auditado de importações exige permissão de auditoria e filtra eventos
+pelas permissões da fonte. Mostra eventos já registrados de importação de
+scanner, importação e falhas de observações. É parcial: falhas de scanner não
+têm histórico detalhado nessa tela, e ela não guarda arquivos para reprocessar.
+Sua leitura não substitui a verificação de integridade da cadeia de auditoria.
+
 ## Contexto na ficha de ativo
 
 A ficha reúne vínculos de incidências, procedência de documentos e scanners,

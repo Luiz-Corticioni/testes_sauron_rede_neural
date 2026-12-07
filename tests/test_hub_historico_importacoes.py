@@ -1,0 +1,41 @@
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
+from django.urls import reverse
+
+from inventario.aplicacao.documentos import LEITURA as DOCUMENTOS
+from inventario.infraestrutura.auditoria import registrar_evento, usar_usuario
+from .base import BancoTeste
+
+
+class HistoricoImportacoesTeste(BancoTeste):
+    def eventos(self):
+        with usar_usuario(self.usuario):
+            registrar_evento('IMPORTAR_SCANNER', 'RelatorioScanner', '17', {'achados': 3, 'ignorados': 1})
+            registrar_evento('IMPORTAR_OBSERVACOES', 'ObservacaoImportada', 'lote',
+                {'formato': 'wazuh', 'novos': 1, 'repetidos': 0, 'ignorados': 0})
+            registrar_evento('FALHA_OBSERVACOES', 'ImportacaoObservacoes', 'lote', {'formato': 'wazuh'})
+            registrar_evento('IMPORTAR_SCANNER', 'RelatorioScanner', 'invalido', {'achados': 0, 'ignorados': 0})
+
+    def test_auditoria_exibe_eventos_sem_prometer_historico_completo(self):
+        self.eventos()
+        pagina = self.client.get(reverse('hub_historico_importacoes'))
+        self.assertEqual(pagina.status_code, 200)
+        self.assertEqual(pagina['Cache-Control'], 'no-store')
+        self.assertContains(pagina, reverse('scanner_detalhe', args=[17]))
+        self.assertContains(pagina, 'Falha de observações')
+        self.assertContains(pagina, 'Identificador indisponível')
+        self.assertContains(pagina, 'não é um histórico completo')
+        self.assertEqual(self.client.post(reverse('hub_historico_importacoes')).status_code, 405)
+
+    def test_exige_auditoria_e_filtra_por_permissao_de_fonte(self):
+        self.eventos()
+        usuario = get_user_model().objects.create_user('auditor-scanner')
+        codigos = [p.split('.')[1] for p in DOCUMENTOS] + ['view_registroauditoria']
+        usuario.user_permissions.add(*Permission.objects.filter(content_type__app_label='inventario', codename__in=codigos))
+        self.autenticar(usuario)
+        pagina = self.client.get(reverse('hub_historico_importacoes'))
+        self.assertContains(pagina, 'Scanner confirmado')
+        self.assertNotContains(pagina, 'wazuh')
+        self.assertNotContains(pagina, 'Falha de observações')
+        usuario.user_permissions.remove(Permission.objects.get(content_type__app_label='inventario', codename='view_registroauditoria'))
+        self.assertEqual(self.client.get(reverse('hub_historico_importacoes')).status_code, 403)
