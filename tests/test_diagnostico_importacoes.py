@@ -5,12 +5,13 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import DatabaseError, transaction
 from django.test import override_settings
 from django.urls import reverse
 
 from inventario.aplicacao.documentos import LEITURA
-from inventario.aplicacao.observacoes import registrar_falha as falha_observacoes
+from inventario.aplicacao.observacoes import importar as importar_observacoes, registrar_falha as falha_observacoes
 from inventario.aplicacao.scanner import gravar
 from inventario.infraestrutura.falhas_importacao import ler, registrar
 from inventario.models import RegistroAuditoria
@@ -30,6 +31,33 @@ class DiagnosticoImportacoesTeste(BancoTeste):
             with self.assertRaises(ValidationError):
                 gravar(self.a.pk, 'escopo', 'origem', b'{', self.usuario)
         self.assertEqual(ler('scanner')['formato'], 'trivy')
+
+    @override_settings(SAURON_IMPORTACAO_OBSERVACOES_ENABLED=True)
+    def test_falha_de_banco_em_observacoes_gera_sinal_sem_ocultar_erro(self):
+        with patch('inventario.aplicacao.observacoes._importar', side_effect=DatabaseError('erro original')):
+            with patch('inventario.aplicacao.observacoes.travar_escrita', side_effect=DatabaseError('erro auditoria')):
+                with self.assertRaisesMessage(DatabaseError, 'erro original'):
+                    importar_observacoes('wazuh', b'{}', 'fonte', '1', 'data', 'MEDIA', self.usuario)
+        self.assertEqual(ler('observacoes')['etapa'], 'gravacao')
+        self.assertFalse(RegistroAuditoria.objects.filter(acao='FALHA_OBSERVACOES').exists())
+
+    @override_settings(SAURON_IMPORTACAO_OBSERVACOES_ENABLED=True)
+    def test_falha_de_banco_na_previa_gera_sinal_e_preserva_excecao(self):
+        dados = {'formato': 'wazuh', 'fonte': 'fonte', 'versao': '1', 'confianca': 'MEDIA',
+                 'observado_em': '2026-11-01T12:00:00Z', 'arquivo': SimpleUploadedFile('privado.json', b'{}')}
+        with patch('inventario.web.views_observacoes.preparar', side_effect=DatabaseError('erro original')):
+            with self.assertRaisesMessage(DatabaseError, 'erro original'):
+                self.client.post(reverse('observacoes_importar'), dados)
+        self.assertEqual(ler('observacoes')['etapa'], 'previa')
+
+    def test_falha_de_io_na_previa_scanner_gera_sinal_e_preserva_excecao(self):
+        dados = {'ativo': self.a.pk, 'escopo': 'Teste', 'origem': 'Teste', 'formato': 'trivy',
+                 'arquivo': SimpleUploadedFile('privado.json', b'{}')}
+        with patch('inventario.web.views_scanner.extrair_relatorio', side_effect=OSError('erro original')):
+            resposta = self.client.post(reverse('scanner_importar'), dados)
+        self.assertEqual(resposta.status_code, 503)
+        self.assertNotContains(resposta, 'erro original', status_code=503)
+        self.assertEqual(ler('scanner')['etapa'], 'previa')
 
     @override_settings(SAURON_IMPORTACAO_OBSERVACOES_ENABLED=True)
     def test_sanitizacao_limite_e_falha_de_escrita_nao_expoem_dados(self):

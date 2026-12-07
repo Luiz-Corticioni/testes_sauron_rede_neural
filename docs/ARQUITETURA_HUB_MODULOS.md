@@ -116,6 +116,8 @@ autenticação disponíveis, consulte os logs do ambiente por canal autorizado.
 Formulários sem arquivo e falhas anteriores à instalação não geram sinal.
 Proteja o diretório de dados e os logs; nos composes fornecidos, o driver Docker
 limita os arquivos de log, mas outras implantações exigem rotação própria.
+O diagnóstico sanitizado não altera outros logs do Django: erros operacionais
+podem incluir detalhes da exceção e precisam de acesso e retenção controlados.
 Sua leitura não substitui a verificação de integridade da cadeia de auditoria.
 Quando a conta tem permissão de importar, a falha oferece um link para iniciar
 uma nova prévia com um novo envio do arquivo; observações exigem importação

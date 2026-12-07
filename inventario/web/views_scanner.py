@@ -3,6 +3,7 @@ import hashlib
 from django.contrib import messages
 from django.core import signing
 from django.core.exceptions import ValidationError
+from django.db import DatabaseError
 from django.db.models import Max, Subquery
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -92,6 +93,10 @@ def importar(request):
             if not gravacao_iniciada:
                 registrar_falha(dados['formato'] or 'trivy', 'previa', request.user)
             form.add_error(None, erro)
+        except (DatabaseError, OSError):
+            if not gravacao_iniciada:
+                registrar_falha(dados['formato'] or 'trivy', 'previa', request.user)
+            raise
     elif request.method == "POST" and request.FILES.get('arquivo'):
         registrar_falha(request.POST.get('formato', ''), 'formulario', request.user)
     return render(request, "inventario/scanner.html", {"form": form, "previa": previa,

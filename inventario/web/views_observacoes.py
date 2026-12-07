@@ -3,7 +3,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import IntegrityError
+from django.db import DatabaseError, IntegrityError
 from django.db.models import OuterRef, Subquery
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -47,9 +47,9 @@ def importar_web(request):
     previa = None
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
-        conteudo = d["arquivo"].read(LIMITE_BYTES + 1)
         gravacao_iniciada = False
         try:
+            conteudo = d["arquivo"].read(LIMITE_BYTES + 1)
             parametros = {k: d[k] for k in ("formato", "fonte", "versao", "observado_em", "confianca")}
             previa = preparar(conteudo=conteudo, usuario=request.user, **parametros)
             vinculo = {**parametros, "usuario": request.user.pk, "arquivo_sha256": previa["arquivo_sha256"]}
@@ -70,6 +70,10 @@ def importar_web(request):
             if not gravacao_iniciada:
                 registrar_falha(d["formato"], request.user, etapa='previa')
             form.add_error(None, erro if isinstance(erro, ValidationError) else "Conflito na importação; nenhuma alteração foi salva.")
+        except (DatabaseError, OSError):
+            if not gravacao_iniciada:
+                registrar_falha(d["formato"], request.user, etapa='previa')
+            raise
     elif request.method == "POST" and request.FILES.get('arquivo'):
         registrar_falha(request.POST.get('formato', ''), request.user, etapa='formulario')
     resposta = render(request, "inventario/observacoes_importar.html", {"form": form, "previa": previa,

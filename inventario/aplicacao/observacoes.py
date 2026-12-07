@@ -6,7 +6,7 @@ import logging
 
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import DatabaseError, IntegrityError, transaction
+from django.db import DatabaseError, transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
@@ -87,7 +87,7 @@ def preparar(formato, conteudo, fonte, versao, observado_em, confianca, usuario)
 def importar(formato, conteudo, fonte, versao, observado_em, confianca, usuario):
     try:
         return _importar(formato, conteudo, fonte, versao, observado_em, confianca, usuario)
-    except (ValidationError, IntegrityError):
+    except (ValidationError, DatabaseError, OSError):
         registrar_falha(formato, usuario, etapa='gravacao')
         raise
 
