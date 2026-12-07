@@ -27,7 +27,7 @@ def canonico(objeto):
     return json.dumps(objeto, sort_keys=True, ensure_ascii=True, separators=(",", ":"), allow_nan=False).encode()
 
 
-def registrar_falha(formato, usuario):
+def registrar_falha(formato, usuario, *, etapa=None):
     """Registra falha sanitizada por melhor esforço, sem ocultar o erro original."""
     if not settings.SAURON_IMPORTACAO_OBSERVACOES_ENABLED:
         return
@@ -38,8 +38,10 @@ def registrar_falha(formato, usuario):
             if not settings.SAURON_IMPORTACAO_OBSERVACOES_ENABLED:
                 return
             with usar_usuario(usuario):
-                registrar_evento("FALHA_OBSERVACOES", "ImportacaoObservacoes", "lote",
-                                 {"formato": formato if formato in FORMATOS else "DESCONHECIDO", "erro": "ARQUIVO_OU_CONTEXTO_INVALIDO"})
+                detalhes = {"formato": formato if formato in FORMATOS else "DESCONHECIDO", "erro": "ARQUIVO_OU_CONTEXTO_INVALIDO"}
+                if etapa == 'formulario':
+                    detalhes['etapa'] = 'formulario'
+                registrar_evento("FALHA_OBSERVACOES", "ImportacaoObservacoes", "lote", detalhes)
     except (DatabaseError, PermissionDenied):
         LOGGER.warning('Não foi possível auditar uma falha de observações.')
 

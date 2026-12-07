@@ -25,8 +25,8 @@ def registrar_falha(formato, etapa, usuario):
             with usar_usuario(usuario):
                 registrar_evento('FALHA_SCANNER', 'ImportacaoScanner', 'lote', {
                     'formato': formato if formato in ('trivy', 'osv') else 'desconhecido',
-                    'etapa': etapa if etapa in ('previa', 'gravacao') else 'desconhecida',
-                    'erro': 'ARQUIVO_OU_CONTEXTO_INVALIDO' if etapa == 'previa' else 'IMPORTACAO_NAO_CONCLUIDA',
+                    'etapa': etapa if etapa in ('formulario', 'previa', 'gravacao') else 'desconhecida',
+                    'erro': 'ARQUIVO_OU_CONTEXTO_INVALIDO' if etapa in ('formulario', 'previa') else 'IMPORTACAO_NAO_CONCLUIDA',
                 })
     except (DatabaseError, PermissionDenied):
         LOGGER.warning('Não foi possível auditar uma falha de scanner.')

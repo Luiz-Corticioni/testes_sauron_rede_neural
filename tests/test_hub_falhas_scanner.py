@@ -41,6 +41,15 @@ class FalhasScannerTeste(BancoTeste):
         self.client.post(reverse('scanner_importar'), {})
         self.assertFalse(RegistroAuditoria.objects.filter(acao='FALHA_SCANNER').exists())
 
+    def test_formulario_com_arquivo_invalido_e_sanitizado(self):
+        arquivo = SimpleUploadedFile('privado.json', b'segredo')
+        resposta = self.client.post(reverse('scanner_importar'), {'formato': 'segredo', 'arquivo': arquivo})
+        self.assertEqual(resposta.status_code, 200)
+        evento = RegistroAuditoria.objects.get(acao='FALHA_SCANNER')
+        self.assertEqual(evento.detalhes, {'formato': 'desconhecido', 'etapa': 'formulario', 'erro': 'ARQUIVO_OU_CONTEXTO_INVALIDO'})
+        self.assertNotIn('privado', str(evento.detalhes))
+        self.assertFalse(RelatorioScanner.objects.exists())
+
     def test_auditoria_participa_da_transacao_externa(self):
         with self.assertRaisesMessage(RuntimeError, 'reverter'):
             with transaction.atomic():

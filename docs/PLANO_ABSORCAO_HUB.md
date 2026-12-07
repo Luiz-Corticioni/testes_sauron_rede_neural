@@ -20,8 +20,9 @@ ao ambiente do usuário. O Sauron/Alethion é um protótipo modular Django.
 
 1. **Confiabilidade e diagnóstico de importações.** Preservar dados, diferenciar
    sucesso de rejeição, controlar acesso e sanitizar falhas. Primeira entrega:
-   eventos de falha em prévias processadas e gravação de scanner; não abrange
-   erros de formulário, fornecedores, auditoria indisponível ou eventos antigos.
+   eventos sanitizados de falha em formulários com arquivo, prévias processadas
+   e gravação de scanner e observações; não abrange formulários sem arquivo,
+   fornecedores, auditoria indisponível ou eventos antigos.
 2. **Contratos e identidade de evidência.** Evoluir Trivy/OSV e observações
    com metadados e versões; testar duplicata, conflito, truncamento e retenção.
    A primeira entrega registra o hash dos bytes recebidos de Trivy/OSV sem

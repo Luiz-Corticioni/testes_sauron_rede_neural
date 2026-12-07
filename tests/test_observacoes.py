@@ -107,6 +107,23 @@ class FluxoObservacoes(BancoTeste):
                 importar('glpi_json', dados, **self.meta())
         self.assertFalse(ObservacaoImportada.objects.exists())
 
+    def test_formulario_com_arquivo_invalido_tem_auditoria_sanitizada(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        resposta = self.client.post('/observacoes/importar/', {'formato': 'segredo',
+            'arquivo': SimpleUploadedFile('privado.json', b'segredo')})
+        self.assertEqual(resposta.status_code, 200)
+        evento = RegistroAuditoria.objects.get(acao='FALHA_OBSERVACOES')
+        self.assertEqual(evento.detalhes, {'formato': 'DESCONHECIDO', 'erro': 'ARQUIVO_OU_CONTEXTO_INVALIDO', 'etapa': 'formulario'})
+        self.assertFalse(ObservacaoImportada.objects.exists())
+
+    def test_formulario_sem_arquivo_e_importacao_desabilitada_nao_geram_falha(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        self.client.post('/observacoes/importar/', {})
+        with self.settings(SAURON_IMPORTACAO_OBSERVACOES_ENABLED=False):
+            self.client.post('/observacoes/importar/', {'formato': 'glpi_json',
+                'arquivo': SimpleUploadedFile('privado.json', b'{}')})
+        self.assertFalse(RegistroAuditoria.objects.filter(acao='FALHA_OBSERVACOES').exists())
+
     def test_falha_de_observacoes_participa_da_transacao_externa(self):
         with self.assertRaisesMessage(RuntimeError, 'reverter'):
             with transaction.atomic():

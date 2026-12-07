@@ -92,6 +92,8 @@ def importar(request):
             if not gravacao_iniciada:
                 registrar_falha(dados['formato'] or 'trivy', 'previa', request.user)
             form.add_error(None, erro)
+    elif request.method == "POST" and request.FILES.get('arquivo'):
+        registrar_falha(request.POST.get('formato', ''), 'formulario', request.user)
     return render(request, "inventario/scanner.html", {"form": form, "previa": previa,
         "relatorios": RelatorioScanner.objects.select_related("ativo").all()[:50]})
 

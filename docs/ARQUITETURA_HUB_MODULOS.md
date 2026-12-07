@@ -96,8 +96,8 @@ executa integrações nem altera dados e não enumera áreas restritas ao usuár
 O histórico auditado de importações exige permissão de auditoria e filtra eventos
 pelas permissões da fonte. Mostra eventos já registrados de importação e falhas
 de scanner e observações. Falhas de scanner são registradas a partir desta
-versão para prévias processadas e gravação; formulários inválidos antes da prévia
-e indisponibilidade da auditoria não aparecem. Se a chamada ocorrer dentro de
+versão para formulários inválidos com arquivo, prévias processadas e gravação;
+formulários sem arquivo e indisponibilidade da auditoria não aparecem. Se a chamada ocorrer dentro de
 uma transação externa revertida, o evento também é revertido; não é um registro
 independente de falhas. O mesmo limite vale para falhas de observações, cuja
 auditoria também é de melhor esforço; a auditoria das importações bem-sucedidas

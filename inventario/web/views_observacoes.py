@@ -61,6 +61,8 @@ def importar_web(request):
             if not gravacao_iniciada:
                 registrar_falha(d["formato"], request.user)
             form.add_error(None, erro if isinstance(erro, ValidationError) else "Conflito na importação; nenhuma alteração foi salva.")
+    elif request.method == "POST" and request.FILES.get('arquivo'):
+        registrar_falha(request.POST.get('formato', ''), request.user, etapa='formulario')
     resposta = render(request, "inventario/observacoes_importar.html", {"form": form, "previa": previa,
         "habilitado": settings.SAURON_IMPORTACAO_OBSERVACOES_ENABLED})
     resposta["Cache-Control"] = "no-store"
