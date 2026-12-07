@@ -58,8 +58,10 @@ def paginar(request, registros):
     if pagina > paginador.num_pages:
         return problema(404, "Página não encontrada", "A página solicitada não existe.")
     parte = paginador.page(pagina)
-    return JsonResponse({"pagina": pagina, "tamanho": tamanho, "total": paginador.count,
-                         "paginas": paginador.num_pages, "resultados": list(parte.object_list)})
+    resposta = JsonResponse({"pagina": pagina, "tamanho": tamanho, "total": paginador.count,
+                             "paginas": paginador.num_pages, "resultados": list(parte.object_list)})
+    resposta["Cache-Control"] = "no-store"
+    return resposta
 
 
 def ativos_por_risco(qs, campos, inicio, fim, total):
@@ -94,8 +96,10 @@ def paginar_risco(request, qs, campos):
         registros = ativos_por_risco(qs, campos, inicio, inicio + tamanho, paginador.count)
     except KeyError:
         return problema(503, "Risco indisponível", "O inventário mudou durante o cálculo. Tente novamente.")
-    return JsonResponse({"pagina": pagina, "tamanho": tamanho, "total": paginador.count,
-                         "paginas": paginador.num_pages, "resultados": registros})
+    resposta = JsonResponse({"pagina": pagina, "tamanho": tamanho, "total": paginador.count,
+                             "paginas": paginador.num_pages, "resultados": registros})
+    resposta["Cache-Control"] = "no-store"
+    return resposta
 
 
 def ativos(request):

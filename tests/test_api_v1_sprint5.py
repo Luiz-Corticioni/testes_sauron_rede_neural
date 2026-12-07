@@ -6,6 +6,14 @@ from .base import BancoTeste
 
 
 class ConsultasV1(BancoTeste):
+    def test_respostas_paginadas_de_inventario_nao_sao_armazenadas_em_cache(self):
+        for url, parametros in [('/api/v1/ativos/', {}), ('/api/v1/ativos/', {'ordenar': '-risco'}),
+                                (f'/api/v1/vulnerabilidades/{self.v.pk}/ativos/', {})]:
+            with self.subTest(url=url, parametros=parametros):
+                resposta = self.client.get(url, parametros)
+                self.assertEqual(resposta.status_code, 200)
+                self.assertIn('no-store', resposta['Cache-Control'])
+
     def test_autenticacao_e_mfa_sao_obrigatorios(self):
         self.client.logout()
         resposta = self.client.get("/api/v1/ativos/")

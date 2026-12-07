@@ -16,6 +16,17 @@ from .base import BancoTeste
 
 
 class CredenciaisIntegracao(BancoTeste):
+    def test_consultas_paginadas_com_credencial_nao_sao_armazenadas_em_cache(self):
+        _, segredo = criar(self.usuario, ['ativos', 'risco', 'incidencias'], 1)
+        cliente = Client()
+        cabecalho = {'HTTP_AUTHORIZATION': 'Bearer ' + segredo}
+        for url in ['/api/v1/ativos/', '/api/v1/ativos/?ordenar=-risco',
+                    f'/api/v1/vulnerabilidades/{self.v.pk}/ativos/']:
+            with self.subTest(url=url):
+                resposta = cliente.get(url, **cabecalho)
+                self.assertEqual(resposta.status_code, 200)
+                self.assertIn('no-store', resposta['Cache-Control'])
+
     def test_ciclo_rotacao_revogacao_e_auditoria_sem_segredo(self):
         credencial, segredo = criar(self.usuario, ["ativos"], 2)
         self.assertNotIn(segredo, credencial.segredo_hash)

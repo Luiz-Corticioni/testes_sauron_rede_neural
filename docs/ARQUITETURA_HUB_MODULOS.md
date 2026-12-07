@@ -108,6 +108,15 @@ tela. O link para investigações aparece em cada incidência somente com as
 permissões correspondentes. Pertencer a um perímetro é uma declaração e não
 confirma impacto nem indisponibilidade.
 
+## API de leitura
+
+A API v1 já expõe consultas específicas com paginação limitada e permissões.
+As consultas paginadas de ativos, inclusive ordenadas por risco, e de ativos por
+vulnerabilidade enviam `Cache-Control: no-store`; os dados e seu acesso não
+devem ser tratados como públicos. Algumas consultas aceitam credenciais com
+escopos específicos; as demais continuam dependendo de sessão e MFA. A
+especificação existente não implica cobertura de todas as ações da aplicação.
+
 ## Aceite desta etapa
 
 Este documento é um inventário técnico inicial de responsabilidades e pontos de
