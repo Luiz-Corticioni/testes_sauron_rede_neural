@@ -39,6 +39,14 @@ a ordem da fila. A tela alerta sobre revisão posterior; confira o contexto na
 investigação antes de usar a evidência. Contas sem permissão de documentos não
 recebem o resumo nem o link.
 
+A fila também mostra a última avaliação SSVC registrada para cada incidência,
+incluindo o resultado histórico e a data de revisão. O prazo vencido é destacado;
+um prazo ainda aberto não garante que o contexto permaneça igual. Abra o link
+SSVC para conferir o contexto atual, evidências e necessidade de reavaliação.
+O resumo é acessível a quem já pode consultar a incidência, o ativo e a
+vulnerabilidade, sem mostrar a justificativa nem a remediação na fila. A
+avaliação SSVC não altera automaticamente a ordem ou o estado da incidência.
+
 Uma revisão só aceita uma decisão por incidência. Repetir o mesmo pedido é
 idempotente; para registrar uma decisão diferente, crie outra revisão. A gravação
 revalida permissões e revisão atual sob a trava de escrita, verifica ativo, CVE e

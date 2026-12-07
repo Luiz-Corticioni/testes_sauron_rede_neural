@@ -91,6 +91,40 @@ class FluxoSSVC(BancoTesteComBackup):
         self.assertEqual(AvaliacaoSSVC.objects.count(), 2)
         self.assertContains(self.client.get(self.url), 'Pendente de contexto')
 
+    def test_fila_mostra_ultima_avaliacao_com_prazo_e_sem_expor_evidencias(self):
+        from inventario.aplicacao.fila_decisoes import consultar_fila
+        ordem_antes = list(consultar_fila().values_list('pk', flat=True))
+        self.registrar()
+        ultima = self.registrar(human_impact='')
+        AvaliacaoSSVC.objects.filter(pk=ultima.pk).update(revisar_em=timezone.localdate())
+        self.a.zona_rede = 'contexto alterado'
+        self.a.save()
+        resposta = self.client.get('/fila-decisoes/', {'q': self.i.pk})
+        self.assertContains(resposta, ultima.resultado['rotulo'])
+        self.assertContains(resposta, 'prazo de revisão vencido')
+        self.assertContains(resposta, 'Verifique o contexto atual')
+        self.assertContains(resposta, self.url)
+        self.assertNotContains(resposta, 'regra FW-1')
+        self.assertNotContains(resposta, 'CHG-42')
+        self.assertEqual(ordem_antes, list(consultar_fila().values_list('pk', flat=True)))
+        self.assertEqual(AvaliacaoSSVC.objects.count(), 2)
+
+    def test_fila_deixa_explicita_ausencia_de_avaliacao_ssvc(self):
+        resposta = self.client.get('/fila-decisoes/', {'q': self.i.pk})
+        self.assertContains(resposta, 'SSVC: nenhuma avaliação registrada')
+        self.assertContains(resposta, self.url)
+
+    def test_fila_mostra_ssvc_para_perfil_somente_leitura(self):
+        registro = self.registrar()
+        self.usuario.is_superuser = self.usuario.is_staff = False
+        self.usuario.save()
+        self.usuario.user_permissions.set(Permission.objects.filter(content_type__app_label='inventario',
+            codename__in=['view_incidencia', 'view_ativo', 'view_vulnerabilidade']))
+        self.autenticar(self.usuario)
+        resposta = self.client.get('/fila-decisoes/', {'q': self.i.pk})
+        self.assertContains(resposta, registro.resultado['rotulo'])
+        self.assertContains(resposta, self.url)
+
     def test_contexto_alterado_rejeita_formulario_antigo(self):
         dados = self.dados()
         self.a.zona_rede = 'nova-zona'

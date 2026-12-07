@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.http import HttpResponse
 from django.db.models import OuterRef, Q, Subquery
 from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
 from inventario.aplicacao.fila_decisoes import consultar_fila, explicar
@@ -53,6 +54,16 @@ def fila(request):
         observacoes = (visiveis().annotate(ultima_classificacao=Subquery(ultima.values("classificacao")[:1]))
                        .filter(Q(ultima_classificacao__isnull=True) | Q(ultima_classificacao="INCONCLUSIVA"))[:20])
     itens = [explicar(i) for i in pagina]
+    from inventario.models import AvaliacaoSSVC
+    ultima_ssvc = AvaliacaoSSVC.objects.filter(incidencia_id=OuterRef('incidencia_id')).order_by('-criada_em', '-pk')
+    avaliacoes = AvaliacaoSSVC.objects.filter(incidencia_id__in=[item['incidencia'].pk for item in itens],
+        pk=Subquery(ultima_ssvc.values('pk')[:1])).only('incidencia_id', 'resultado', 'revisar_em', 'criada_em')
+    ssvc_por_incidencia = {avaliacao.incidencia_id: avaliacao for avaliacao in avaliacoes}
+    hoje = timezone.localdate()
+    for item in itens:
+        avaliacao = ssvc_por_incidencia.get(item['incidencia'].pk)
+        item['ssvc'] = avaliacao
+        item['ssvc_prazo_vencido'] = bool(avaliacao and avaliacao.revisar_em <= hoje)
     if request.user.has_perms(LEITURA_DOCUMENTOS):
         from inventario.models import DecisaoAchadoScanner, RevisaoAchadoScanner
         ultima_decisao = DecisaoAchadoScanner.objects.filter(incidencia_id=OuterRef('incidencia_id')).order_by('-criada_em', '-pk')
