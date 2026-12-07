@@ -170,6 +170,23 @@ class DecisaoAchadoScannerTeste(BancoTeste):
         self.assertEqual(pagina.status_code, 200)
         self.assertNotContains(pagina, 'Justificativa privada')
 
+    def test_fila_exibe_decisao_historica_e_respeita_permissao(self):
+        self.decidir(self.usuario, self.revisao.pk, self.i.pk, False, 'TRATAR', 'Contexto restrito')
+        url = reverse('fila_decisoes')
+        pagina = self.client.get(url, {'q': self.i.pk})
+        self.assertContains(pagina, 'Última decisão histórica de scanner: Encaminhar para tratamento')
+        self.assertContains(pagina, reverse('scanner_detalhe', args=[self.relatorio.pk]))
+        self.assertNotContains(pagina, 'Contexto restrito')
+        revisar(self.relatorio.pk, 0, 'INCONCLUSIVO', 'Novo exame', self.usuario)
+        self.assertContains(self.client.get(url, {'q': self.i.pk}), 'revisão posterior; reavalie')
+        leitor = get_user_model().objects.create_user('fila-sem-documentos')
+        nomes = ['view_incidencia', 'view_ativo', 'view_vulnerabilidade']
+        leitor.user_permissions.set(Permission.objects.filter(content_type__app_label='inventario', codename__in=nomes))
+        self.autenticar(leitor)
+        pagina = self.client.get(url, {'q': self.i.pk})
+        self.assertNotContains(pagina, 'Última decisão histórica de scanner')
+        self.assertNotContains(pagina, reverse('scanner_detalhe', args=[self.relatorio.pk]))
+
     def test_investigacao_adverte_quando_contexto_posterior_diverge(self):
         self.decidir(self.usuario, self.revisao.pk, self.i.pk, False, 'TRATAR', 'Conferido')
         Vulnerabilidade.objects.filter(pk=self.v.pk).update(cve_id='CVE-2021-99999')

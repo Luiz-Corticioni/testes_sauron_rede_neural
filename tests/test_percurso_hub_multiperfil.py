@@ -81,6 +81,7 @@ class PercursoHubMultiperfil(BancoTeste):
         self.autenticar(operador)
         fila = self.client.get(reverse('fila_decisoes'))
         self.assertContains(fila, f'revisão de limiares #{politica.pk}')
+        self.assertContains(fila, 'Última decisão histórica de scanner: Encaminhar para tratamento')
         trilha = self.client.get(reverse('investigacoes_lista', args=[self.i.pk]))
         self.assertContains(trilha, 'Encaminhar para investigação')
         self.assertContains(trilha, hashlib.sha256(conteudo).hexdigest())

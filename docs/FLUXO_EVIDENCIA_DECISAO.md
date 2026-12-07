@@ -32,6 +32,13 @@ nem uma alteração automática do estado de tratamento da incidência.
    fluxos e permissões. O histórico não afirma que uma mudança posterior de
    estado utilizou esta evidência: isso precisa ser declarado no tratamento.
 
+Na fila, quem possui leitura de documentos vê também a última decisão de scanner
+registrada para cada incidência exibida e um link ao relatório. Ela é histórica,
+pode pertencer a uma revisão ultrapassada ou contexto que mudou, e não altera
+a ordem da fila. A tela alerta sobre revisão posterior; confira o contexto na
+investigação antes de usar a evidência. Contas sem permissão de documentos não
+recebem o resumo nem o link.
+
 Uma revisão só aceita uma decisão por incidência. Repetir o mesmo pedido é
 idempotente; para registrar uma decisão diferente, crie outra revisão. A gravação
 revalida permissões e revisão atual sob a trava de escrita, verifica ativo, CVE e

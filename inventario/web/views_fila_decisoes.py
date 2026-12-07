@@ -52,8 +52,20 @@ def fila(request):
         ultima = RevisaoObservacao.objects.filter(observacao_id=OuterRef("pk")).order_by("-criada_em", "-pk")
         observacoes = (visiveis().annotate(ultima_classificacao=Subquery(ultima.values("classificacao")[:1]))
                        .filter(Q(ultima_classificacao__isnull=True) | Q(ultima_classificacao="INCONCLUSIVA"))[:20])
+    itens = [explicar(i) for i in pagina]
+    if request.user.has_perms(LEITURA_DOCUMENTOS):
+        from inventario.models import DecisaoAchadoScanner, RevisaoAchadoScanner
+        ultima_decisao = DecisaoAchadoScanner.objects.filter(incidencia_id=OuterRef('incidencia_id')).order_by('-criada_em', '-pk')
+        ultima_revisao = RevisaoAchadoScanner.objects.filter(relatorio_id=OuterRef('revisao__relatorio_id'),
+            indice=OuterRef('revisao__indice')).order_by('-pk')
+        registros = DecisaoAchadoScanner.objects.filter(incidencia_id__in=[item['incidencia'].pk for item in itens],
+            pk=Subquery(ultima_decisao.values('pk')[:1])).select_related('revisao').annotate(
+                ultima_revisao_id=Subquery(ultima_revisao.values('pk')[:1]))
+        por_incidencia = {registro.incidencia_id: registro for registro in registros}
+        for item in itens:
+            item['decisao_scanner'] = por_incidencia.get(item['incidencia'].pk)
     resposta = render(request, "inventario/fila_decisoes.html", {
-        "itens": [explicar(i) for i in pagina], "pagina": pagina,
+        "itens": itens, "pagina": pagina,
         "busca": request.GET.get("q", "").strip()[:100],
         "status_filtro": status, "decisao_filtro": decisao,
         "status_opcoes": [(valor, rotulo) for valor, rotulo in Incidencia.Status.choices if valor in status_validos],
