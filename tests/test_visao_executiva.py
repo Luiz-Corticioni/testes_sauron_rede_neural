@@ -48,6 +48,9 @@ class VisaoExecutiva(BancoTeste):
         resposta = self.client.post("/executivo/exportar/", {"destino": "diretoria", "execucao": execucao.pk})
         self.assertEqual(resposta.status_code, 200)
         self.assertContains(resposta, "não é intervalo de confiança")
+        self.assertContains(resposta, "não é a perda máxima")
+        self.assertContains(resposta, "frequência — Estimativa")
+        self.assertContains(resposta, "perdas — Hipótese")
         self.assertContains(resposta, "Cenário fictício")
         evento = RegistroAuditoria.objects.filter(acao="EXPORTAR_EXECUTIVO").latest("id")
         self.assertEqual(evento.detalhes["destino"], "diretoria")
@@ -58,9 +61,12 @@ class VisaoExecutiva(BancoTeste):
         from inventario.aplicacao.visao_executiva import financeiro
         execucao = self.criar_cenario()
         execucao.premissas_snapshot["nome"] = '<img src=x onerror=alert(1)>'
+        execucao.premissas_snapshot["origem_perdas"] = '<script>alert(1)</script>'
         execucao.save(update_fields=["premissas_snapshot"])
         resposta = self.client.post("/executivo/exportar/", {"destino": "arquivo_local", "execucao": execucao.pk})
         self.assertNotContains(resposta, '<img src=x onerror=alert(1)>')
+        self.assertNotContains(resposta, '<script>alert(1)</script>')
+        self.assertContains(resposta, '&lt;script&gt;alert(1)&lt;/script&gt;', html=False)
         self.assertContains(resposta, '&lt;img src=x onerror=alert(1)&gt;', html=False)
         execucao.resultado["perda"]["P95"] = -1
         self.assertIsNone(financeiro(execucao))
@@ -83,6 +89,16 @@ class VisaoExecutiva(BancoTeste):
             with self.assertRaises(RuntimeError):
                 exportar(self.usuario, "diretoria")
         self.assertFalse(RegistroAuditoria.objects.filter(acao="EXPORTAR_EXECUTIVO").exists())
+
+    def test_execucao_antiga_sem_origens_mostra_dados_indisponiveis(self):
+        execucao = self.criar_cenario()
+        execucao.premissas_snapshot.pop('origem_frequencia')
+        execucao.premissas_snapshot['origem_perdas'] = ['não é texto']
+        execucao.save(update_fields=['premissas_snapshot'])
+        resposta = self.client.post('/executivo/exportar/', {'destino': 'arquivo_local', 'execucao': execucao.pk})
+        self.assertEqual(resposta.status_code, 200)
+        self.assertContains(resposta, 'frequência — não informada')
+        self.assertContains(resposta, 'perdas — não informada')
 
     def test_invalidacao_de_permissao_na_trava(self):
         leitor = get_user_model().objects.create_user("revogado")

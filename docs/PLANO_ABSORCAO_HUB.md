@@ -39,6 +39,8 @@ ao ambiente do usuário. O Sauron/Alethion é um protótipo modular Django.
    usuário. Isso não é reprocessamento de arquivo armazenado nem fila de jobs.
 5. **Comunicação de risco.** Melhorar fontes, grafos, incerteza e relatórios com
    premissas reprodutíveis; não alegar calibração sem dados e revisão reais.
+   O resumo executivo apresenta as origens declaradas de frequência e perdas e
+   explica que P95 não é máximo; a verificação das fontes segue humana.
 6. **Homologação e maturidade.** Pessoas, servidor universitário, recuperação e
    carga dependem de ambiente autorizado. Multiempresa e serviços separados
    aguardam necessidade comprovada e testes de isolamento.

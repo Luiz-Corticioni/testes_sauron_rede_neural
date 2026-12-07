@@ -30,12 +30,17 @@ def financeiro(execucao):
     if perda["P5"] > perda["P95"] or resultado.get("horizonte_dias") != 30:
         return None
     premissas = execucao.premissas_snapshot if isinstance(execucao.premissas_snapshot, dict) else {}
+    def origem_declarada(chave):
+        valor = premissas.get(chave)
+        return valor.strip()[:300] if isinstance(valor, str) and valor.strip() else None
     return {"id": execucao.pk, "nome": premissas.get("nome", "Cenário"),
             "escopo": premissas.get("escopo", "Não informado"),
             "qualidade": premissas.get("qualidade", "Não informada"),
             "data_referencia": premissas.get("data_referencia"),
             "modelo": execucao.versao_modelo, "criada_em": execucao.criado_em,
             "n": execucao.n, "media": perda["media"], "p5": perda["P5"], "p95": perda["P95"],
+            "origem_frequencia": origem_declarada("origem_frequencia"),
+            "origem_perdas": origem_declarada("origem_perdas"),
             "qualidade_dados": resultado.get("qualidade_dados")}
 
 
