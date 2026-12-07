@@ -2,10 +2,11 @@
 from datetime import UTC, timedelta
 import hashlib
 import json
+import logging
 
 from django.conf import settings
-from django.core.exceptions import ValidationError
-from django.db import IntegrityError, transaction
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import DatabaseError, IntegrityError, transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
@@ -19,24 +20,28 @@ LEITURA = ("inventario.view_observacaoimportada", "inventario.view_revisaoobserv
 IMPORTAR = (*LEITURA, "inventario.add_observacaoimportada")
 REVISAR = (*LEITURA, "inventario.add_revisaoobservacao")
 PROMOVER = (*REVISAR, "inventario.view_ativo", "inventario.view_relacaoativos", "inventario.add_relacaoativos")
+LOGGER = logging.getLogger(__name__)
 
 
 def canonico(objeto):
     return json.dumps(objeto, sort_keys=True, ensure_ascii=True, separators=(",", ":"), allow_nan=False).encode()
 
 
-@transaction.atomic
 def registrar_falha(formato, usuario):
-    """Registra apenas categoria genérica; não transforma erro em observação válida."""
+    """Registra falha sanitizada por melhor esforço, sem ocultar o erro original."""
     if not settings.SAURON_IMPORTACAO_OBSERVACOES_ENABLED:
         return
-    travar_escrita()
-    usuario = exigir(usuario, *IMPORTAR)
-    if not settings.SAURON_IMPORTACAO_OBSERVACOES_ENABLED:
-        return
-    with usar_usuario(usuario):
-        registrar_evento("FALHA_OBSERVACOES", "ImportacaoObservacoes", "lote",
-                         {"formato": formato if formato in FORMATOS else "DESCONHECIDO", "erro": "ARQUIVO_OU_CONTEXTO_INVALIDO"})
+    try:
+        with transaction.atomic():
+            travar_escrita()
+            usuario = exigir(usuario, *IMPORTAR)
+            if not settings.SAURON_IMPORTACAO_OBSERVACOES_ENABLED:
+                return
+            with usar_usuario(usuario):
+                registrar_evento("FALHA_OBSERVACOES", "ImportacaoObservacoes", "lote",
+                                 {"formato": formato if formato in FORMATOS else "DESCONHECIDO", "erro": "ARQUIVO_OU_CONTEXTO_INVALIDO"})
+    except (DatabaseError, PermissionDenied):
+        LOGGER.warning('Não foi possível auditar uma falha de observações.')
 
 
 def preparar(formato, conteudo, fonte, versao, observado_em, confianca, usuario):

@@ -6,6 +6,7 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import DatabaseError, transaction
 from django.test import override_settings
 from django.utils import timezone
 
@@ -91,6 +92,29 @@ class FluxoObservacoes(BancoTeste):
     def meta(self):
         return {"fonte": "scanner-laboratorio", "versao": "1.0", "observado_em": (timezone.now()-timedelta(days=1)).isoformat(),
                 "confianca": "MEDIA", "usuario": self.usuario}
+
+    def test_falha_na_auditoria_nao_oculta_erro_e_nao_grava_observacoes(self):
+        with patch('inventario.aplicacao.observacoes.registrar_evento', side_effect=DatabaseError('dado privado')):
+            with self.assertRaises(ValidationError):
+                importar('glpi_json', b'{', **self.meta())
+        self.assertFalse(ObservacaoImportada.objects.exists())
+        self.assertFalse(RegistroAuditoria.objects.filter(acao='FALHA_OBSERVACOES').exists())
+
+    def test_auditoria_de_sucesso_permanece_obrigatoria(self):
+        dados = b'[{"id":"1","name":"A","itemtype":"Computer"}]'
+        with patch('inventario.aplicacao.observacoes.registrar_evento', side_effect=DatabaseError('falha')):
+            with self.assertRaises(DatabaseError):
+                importar('glpi_json', dados, **self.meta())
+        self.assertFalse(ObservacaoImportada.objects.exists())
+
+    def test_falha_de_observacoes_participa_da_transacao_externa(self):
+        with self.assertRaisesMessage(RuntimeError, 'reverter'):
+            with transaction.atomic():
+                with self.assertRaises(ValidationError):
+                    importar('glpi_json', b'{', **self.meta())
+                self.assertTrue(RegistroAuditoria.objects.filter(acao='FALHA_OBSERVACOES').exists())
+                raise RuntimeError('reverter')
+        self.assertFalse(RegistroAuditoria.objects.filter(acao='FALHA_OBSERVACOES').exists())
 
     @override_settings(SAURON_IMPORTACAO_OBSERVACOES_ENABLED=False)
     def test_importacao_desabilitada_por_configuracao(self):
