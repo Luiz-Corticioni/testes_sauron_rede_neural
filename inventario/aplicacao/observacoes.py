@@ -31,6 +31,8 @@ def registrar_falha(formato, usuario, *, etapa=None):
     """Registra falha sanitizada por melhor esforço, sem ocultar o erro original."""
     if not settings.SAURON_IMPORTACAO_OBSERVACOES_ENABLED:
         return
+    from inventario.infraestrutura.falhas_importacao import registrar as registrar_diagnostico
+    registrar_diagnostico('observacoes', formato, etapa)
     try:
         with transaction.atomic():
             travar_escrita()
@@ -39,8 +41,8 @@ def registrar_falha(formato, usuario, *, etapa=None):
                 return
             with usar_usuario(usuario):
                 detalhes = {"formato": formato if formato in FORMATOS else "DESCONHECIDO", "erro": "ARQUIVO_OU_CONTEXTO_INVALIDO"}
-                if etapa == 'formulario':
-                    detalhes['etapa'] = 'formulario'
+                if etapa in ('formulario', 'previa', 'gravacao'):
+                    detalhes['etapa'] = etapa
                 registrar_evento("FALHA_OBSERVACOES", "ImportacaoObservacoes", "lote", detalhes)
     except (DatabaseError, PermissionDenied):
         LOGGER.warning('Não foi possível auditar uma falha de observações.')
@@ -86,7 +88,7 @@ def importar(formato, conteudo, fonte, versao, observado_em, confianca, usuario)
     try:
         return _importar(formato, conteudo, fonte, versao, observado_em, confianca, usuario)
     except (ValidationError, IntegrityError):
-        registrar_falha(formato, usuario)
+        registrar_falha(formato, usuario, etapa='gravacao')
         raise
 
 

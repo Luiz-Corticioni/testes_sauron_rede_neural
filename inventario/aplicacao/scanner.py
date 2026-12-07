@@ -18,6 +18,8 @@ LOGGER = logging.getLogger(__name__)
 
 def registrar_falha(formato, etapa, usuario):
     """Auditoria sanitizada e de melhor esforço; não substitui a falha original."""
+    from inventario.infraestrutura.falhas_importacao import registrar as registrar_diagnostico
+    registrar_diagnostico('scanner', formato, etapa)
     try:
         with transaction.atomic():
             travar_escrita()

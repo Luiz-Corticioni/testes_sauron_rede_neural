@@ -68,7 +68,7 @@ def importar_web(request):
             form = ImportacaoForm(initial={**parametros, "confirmacao": signing.dumps(vinculo, salt="observacoes-previa-v1")})
         except (ValidationError, IntegrityError) as erro:
             if not gravacao_iniciada:
-                registrar_falha(d["formato"], request.user)
+                registrar_falha(d["formato"], request.user, etapa='previa')
             form.add_error(None, erro if isinstance(erro, ValidationError) else "Conflito na importação; nenhuma alteração foi salva.")
     elif request.method == "POST" and request.FILES.get('arquivo'):
         registrar_falha(request.POST.get('formato', ''), request.user, etapa='formulario')

@@ -102,6 +102,20 @@ uma transação externa revertida, o evento também é revertido; não é um reg
 independente de falhas. O mesmo limite vale para falhas de observações, cuja
 auditoria também é de melhor esforço; a auditoria das importações bem-sucedidas
 continua obrigatória e sua falha reverte a gravação. Não guarda arquivos para reprocessar.
+Um diagnóstico operacional separado registra a última falha de cada fluxo em
+`DATA_DIR/diagnostico_importacoes/{scanner,observacoes}.json`, além de aviso no
+log. O sinal contém somente formato, etapa e horário; não inclui usuário, nome
+ou conteúdo de arquivo, credenciais nem mensagens de erro. É gravado fora da
+transação do banco e pode permanecer após rollback. A escrita usa trava e troca
+atômica, mas não garante persistência em queda de energia ou de armazenamento.
+O arquivo mais recente substitui o anterior e pode ser perdido ou alterado:
+não integra a cadeia de auditoria nem comprova sua integridade. Falha ao gravar
+esse sinal produz erro genérico no log e não bloqueia a operação original.
+A visualização exige permissão de auditoria e leitura da fonte; sem banco ou
+autenticação disponíveis, consulte os logs do ambiente por canal autorizado.
+Formulários sem arquivo e falhas anteriores à instalação não geram sinal.
+Proteja o diretório de dados e os logs; nos composes fornecidos, o driver Docker
+limita os arquivos de log, mas outras implantações exigem rotação própria.
 Sua leitura não substitui a verificação de integridade da cadeia de auditoria.
 Quando a conta tem permissão de importar, a falha oferece um link para iniciar
 uma nova prévia com um novo envio do arquivo; observações exigem importação

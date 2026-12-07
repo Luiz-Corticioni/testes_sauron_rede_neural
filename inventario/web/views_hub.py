@@ -52,11 +52,15 @@ def catalogo(request):
 
 @require_GET
 def historico_importacoes(request):
+    from inventario.infraestrutura.falhas_importacao import ler as ler_diagnostico
     filtros = Q(pk__in=[])
+    diagnosticos = []
     if request.user.has_perms(DOCUMENTOS_LEITURA):
+        diagnosticos.append({'nome': 'Scanner', 'ultima': ler_diagnostico('scanner')})
         filtros |= Q(acao='IMPORTAR_SCANNER', entidade='RelatorioScanner') | Q(
             acao='FALHA_SCANNER', entidade='ImportacaoScanner')
     if request.user.has_perms(OBSERVACOES):
+        diagnosticos.append({'nome': 'Observações', 'ultima': ler_diagnostico('observacoes')})
         filtros |= Q(acao='IMPORTAR_OBSERVACOES', entidade='ObservacaoImportada') | Q(
             acao='FALHA_OBSERVACOES', entidade='ImportacaoObservacoes')
     registros = RegistroAuditoria.objects.filter(filtros).select_related('usuario').order_by('-ocorrido_em', '-pk')
@@ -64,7 +68,7 @@ def historico_importacoes(request):
     for evento in pagina:
         if evento.acao == 'IMPORTAR_SCANNER' and evento.entidade_id.isascii() and evento.entidade_id.isdecimal():
             evento.url_relatorio = reverse('scanner_detalhe', args=[evento.entidade_id])
-    resposta = render(request, 'inventario/hub_historico_importacoes.html', {'pagina': pagina,
+    resposta = render(request, 'inventario/hub_historico_importacoes.html', {'pagina': pagina, 'diagnosticos': diagnosticos,
         'pode_reiniciar_scanner': request.user.has_perms(DOCUMENTOS_ESCRITA),
         'pode_reiniciar_observacoes': (settings.SAURON_IMPORTACAO_OBSERVACOES_ENABLED
                                         and request.user.has_perms(IMPORTAR_OBSERVACOES))})

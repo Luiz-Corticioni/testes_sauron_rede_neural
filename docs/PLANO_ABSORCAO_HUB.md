@@ -23,6 +23,8 @@ ao ambiente do usuário. O Sauron/Alethion é um protótipo modular Django.
    eventos sanitizados de falha em formulários com arquivo, prévias processadas
    e gravação de scanner e observações; não abrange formulários sem arquivo,
    fornecedores, auditoria indisponível ou eventos antigos.
+   Um sinal operacional sanitizado por fluxo sobrevive a rollback do banco e
+   é limitado à última falha; não substitui auditoria nem armazenamento externo.
 2. **Contratos e identidade de evidência.** Evoluir Trivy/OSV e observações
    com metadados e versões; testar duplicata, conflito, truncamento e retenção.
    O hash dos bytes recebidos de Trivy/OSV não substitui a assinatura
