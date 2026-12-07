@@ -35,6 +35,8 @@ ao ambiente do usuário. O Sauron/Alethion é um protótipo modular Django.
 4. **Operação de conectores.** Definir diagnóstico e reprocessamento manual
    apenas com contrato, armazenamento e idempotência adequados; homologar cada
    provedor e não repetir automaticamente envios de resultado incerto.
+   Há links de falhas auditadas para iniciar nova prévia mediante reenvio pelo
+   usuário. Isso não é reprocessamento de arquivo armazenado nem fila de jobs.
 5. **Comunicação de risco.** Melhorar fontes, grafos, incerteza e relatórios com
    premissas reprodutíveis; não alegar calibração sem dados e revisão reais.
 6. **Homologação e maturidade.** Pessoas, servidor universitário, recuperação e

@@ -9,7 +9,7 @@ from django.views.decorators.http import require_GET
 from inventario.aplicacao.cobertura import LEITURA as COBERTURA
 from inventario.aplicacao.documentos import ESCRITA as DOCUMENTOS_ESCRITA, LEITURA as DOCUMENTOS_LEITURA
 from inventario.aplicacao.fair import LEITURA as FAIR
-from inventario.aplicacao.observacoes import LEITURA as OBSERVACOES
+from inventario.aplicacao.observacoes import IMPORTAR as IMPORTAR_OBSERVACOES, LEITURA as OBSERVACOES
 from inventario.aplicacao.relacoes import LEITURA as RELACOES
 from inventario.aplicacao.tickets import PERMISSOES_TICKET
 from inventario.aplicacao.visao_executiva import LEITURA as EXECUTIVO
@@ -64,6 +64,9 @@ def historico_importacoes(request):
     for evento in pagina:
         if evento.acao == 'IMPORTAR_SCANNER' and evento.entidade_id.isascii() and evento.entidade_id.isdecimal():
             evento.url_relatorio = reverse('scanner_detalhe', args=[evento.entidade_id])
-    resposta = render(request, 'inventario/hub_historico_importacoes.html', {'pagina': pagina})
+    resposta = render(request, 'inventario/hub_historico_importacoes.html', {'pagina': pagina,
+        'pode_reiniciar_scanner': request.user.has_perms(DOCUMENTOS_ESCRITA),
+        'pode_reiniciar_observacoes': (settings.SAURON_IMPORTACAO_OBSERVACOES_ENABLED
+                                        and request.user.has_perms(IMPORTAR_OBSERVACOES))})
     resposta['Cache-Control'] = 'no-store'
     return resposta

@@ -99,6 +99,9 @@ de scanner e observações. Falhas de scanner são registradas a partir desta
 versão para prévias processadas e gravação; formulários inválidos antes da prévia
 e indisponibilidade da auditoria não aparecem. Não guarda arquivos para reprocessar.
 Sua leitura não substitui a verificação de integridade da cadeia de auditoria.
+Quando a conta tem permissão de importar, a falha oferece um link para iniciar
+uma nova prévia com um novo envio do arquivo; observações exigem importação
+habilitada. O link não reenfileira nem reenvia dados automaticamente.
 
 ## Contexto na ficha de ativo
 
