@@ -11,6 +11,7 @@ class HistoricoImportacoesTeste(BancoTeste):
     def eventos(self):
         with usar_usuario(self.usuario):
             registrar_evento('IMPORTAR_SCANNER', 'RelatorioScanner', '17', {'achados': 3, 'ignorados': 1})
+            registrar_evento('FALHA_SCANNER', 'ImportacaoScanner', 'lote', {'formato': 'trivy', 'etapa': 'previa'})
             registrar_evento('IMPORTAR_OBSERVACOES', 'ObservacaoImportada', 'lote',
                 {'formato': 'wazuh', 'novos': 1, 'repetidos': 0, 'ignorados': 0})
             registrar_evento('FALHA_OBSERVACOES', 'ImportacaoObservacoes', 'lote', {'formato': 'wazuh'})
@@ -35,6 +36,7 @@ class HistoricoImportacoesTeste(BancoTeste):
         self.autenticar(usuario)
         pagina = self.client.get(reverse('hub_historico_importacoes'))
         self.assertContains(pagina, 'Scanner confirmado')
+        self.assertContains(pagina, 'Falha de scanner')
         self.assertNotContains(pagina, 'wazuh')
         self.assertNotContains(pagina, 'Falha de observações')
         usuario.user_permissions.remove(Permission.objects.get(content_type__app_label='inventario', codename='view_registroauditoria'))

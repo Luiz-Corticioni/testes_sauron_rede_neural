@@ -32,6 +32,7 @@ laboratório ou demonstração e seus resultados não comprovam eventos reais.
 | Entender a origem das informações de um ativo | [Procedência e evidências](RELATORIO_PROCEDENCIA_ATIVOS.md) |
 | Interpretar a confiabilidade das fontes na fila e nos serviços | [Painel de confiabilidade das fontes](PAINEL_CONFIABILIDADE_FONTES.md) |
 | Entender responsabilidades e contratos internos para a evolução do hub | [Arquitetura e contratos do hub](ARQUITETURA_HUB_MODULOS.md) |
+| Acompanhar referências externas e prioridades do hub | [Plano de evolução a partir de outras aplicações](PLANO_ABSORCAO_HUB.md) |
 | Interpretar o índice de qualidade das evidências | [Qualidade dos dados](QUALIDADE_DADOS.md) |
 | Entender prioridades e mudanças entre registros | [Explicabilidade e mudanças — Fase 2](RELATORIO_FASE_2_2026-11-21.md) |
 | Simular hipóteses financeiras contextuais e perdas | [Monte Carlo v2 — Fase 3](RELATORIO_FASE_3_2026-11-21.md) |

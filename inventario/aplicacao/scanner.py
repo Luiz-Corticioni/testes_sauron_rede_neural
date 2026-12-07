@@ -1,8 +1,9 @@
 """Perfil restrito de relatório Trivy JSON, sem executar scanner ou consultar rede."""
 import hashlib
 import json
+import logging
 import re
-from django.core.exceptions import ObjectDoesNotExist, ValidationError
+from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
 from django.db import DatabaseError, transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -12,6 +13,23 @@ from inventario.infraestrutura.auditoria import registrar_evento, travar_escrita
 from inventario.models import Ativo, RelatorioScanner, RevisaoAchadoScanner
 
 LIMITE = 2 * 1024 * 1024
+LOGGER = logging.getLogger(__name__)
+
+
+def registrar_falha(formato, etapa, usuario):
+    """Auditoria sanitizada e de melhor esforço; não substitui a falha original."""
+    try:
+        with transaction.atomic():
+            travar_escrita()
+            usuario = autorizar(usuario)
+            with usar_usuario(usuario):
+                registrar_evento('FALHA_SCANNER', 'ImportacaoScanner', 'lote', {
+                    'formato': formato if formato in ('trivy', 'osv') else 'desconhecido',
+                    'etapa': etapa if etapa in ('previa', 'gravacao') else 'desconhecida',
+                    'erro': 'ARQUIVO_OU_CONTEXTO_INVALIDO' if etapa == 'previa' else 'IMPORTACAO_NAO_CONCLUIDA',
+                })
+    except (DatabaseError, PermissionDenied):
+        LOGGER.warning('Não foi possível auditar uma falha de scanner.')
 
 
 def _achado_trivy(item):
@@ -97,6 +115,7 @@ def gravar(ativo_id, escopo, origem, conteudo, usuario, formato='trivy', observa
         resultado = _gravar(ativo_id, escopo, origem, conteudo, usuario, formato, observado_em)
     except (ValidationError, ObjectDoesNotExist, DatabaseError, OSError):
         registrar_estado("scanner", "falha")
+        registrar_falha(formato, 'gravacao', usuario)
         raise
     transaction.on_commit(lambda: registrar_estado("scanner", "resposta"))
     return resultado

@@ -7,7 +7,7 @@ from django.db.models import Max, Subquery
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
-from inventario.aplicacao.scanner import LIMITE, extrair_relatorio, gravar, revisar
+from inventario.aplicacao.scanner import LIMITE, extrair_relatorio, gravar, registrar_falha, revisar
 from inventario.aplicacao.comparacao_scanner import comparar_relatorios
 from inventario.aplicacao.cobertura import LEITURA as LEITURA_COBERTURA
 from inventario.models import Ativo, Incidencia, RelatorioScanner, RevisaoAchadoScanner, ServicoNegocio
@@ -64,6 +64,7 @@ def importar(request):
     previa = None
     if request.method == "POST" and form.is_valid():
         dados = form.cleaned_data
+        gravacao_iniciada = False
         try:
             conteudo = dados["arquivo"].read(LIMITE + 1)
             formato = dados['formato'] or 'trivy'
@@ -77,6 +78,7 @@ def importar(request):
                     raise ValidationError("Prévia inválida ou expirada; gere outra.") from erro
                 if validado != vinculo:
                     raise ValidationError("O relatório ou seu contexto mudou; gere outra prévia.")
+                gravacao_iniciada = True
                 relatorio, novo = gravar(dados["ativo"].pk, dados["escopo"], dados["origem"], conteudo, request.user,
                                          formato=formato, observado_em=dados['observado_em'])
                 messages.success(request, "Relatório registrado para revisão." if novo else "Relatório já importado.")
@@ -87,6 +89,8 @@ def importar(request):
                                         "formato": formato, "observado_em": dados['observado_em'],
                                         "confirmacao": signing.dumps(vinculo, salt="scanner-previa")})
         except ValidationError as erro:
+            if not gravacao_iniciada:
+                registrar_falha(dados['formato'] or 'trivy', 'previa', request.user)
             form.add_error(None, erro)
     return render(request, "inventario/scanner.html", {"form": form, "previa": previa,
         "relatorios": RelatorioScanner.objects.select_related("ativo").all()[:50]})

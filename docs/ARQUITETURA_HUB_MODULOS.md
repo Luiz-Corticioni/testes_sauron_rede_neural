@@ -94,9 +94,10 @@ são apresentados como importações offline com escopo limitado. O catálogo n�
 executa integrações nem altera dados e não enumera áreas restritas ao usuário.
 
 O histórico auditado de importações exige permissão de auditoria e filtra eventos
-pelas permissões da fonte. Mostra eventos já registrados de importação de
-scanner, importação e falhas de observações. É parcial: falhas de scanner não
-têm histórico detalhado nessa tela, e ela não guarda arquivos para reprocessar.
+pelas permissões da fonte. Mostra eventos já registrados de importação e falhas
+de scanner e observações. Falhas de scanner são registradas a partir desta
+versão para prévias processadas e gravação; formulários inválidos antes da prévia
+e indisponibilidade da auditoria não aparecem. Não guarda arquivos para reprocessar.
 Sua leitura não substitui a verificação de integridade da cadeia de auditoria.
 
 ## Contexto na ficha de ativo

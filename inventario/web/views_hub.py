@@ -54,7 +54,8 @@ def catalogo(request):
 def historico_importacoes(request):
     filtros = Q(pk__in=[])
     if request.user.has_perms(DOCUMENTOS_LEITURA):
-        filtros |= Q(acao='IMPORTAR_SCANNER', entidade='RelatorioScanner')
+        filtros |= Q(acao='IMPORTAR_SCANNER', entidade='RelatorioScanner') | Q(
+            acao='FALHA_SCANNER', entidade='ImportacaoScanner')
     if request.user.has_perms(OBSERVACOES):
         filtros |= Q(acao='IMPORTAR_OBSERVACOES', entidade='ObservacaoImportada') | Q(
             acao='FALHA_OBSERVACOES', entidade='ImportacaoObservacoes')

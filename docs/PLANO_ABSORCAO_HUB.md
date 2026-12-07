@@ -1,0 +1,41 @@
+# Evolução do hub: referências, prioridades e evidências
+
+Consolidação das pesquisas em `curadoria/`, `RELATORIO_PESQUISA_REPOSITORIOS_2026-11-15.md`,
+`ROADMAP_ATUAL.md`, `ARQUITETURA_HUB_MODULOS.md` e nos ensaios Trivy e PostgreSQL.
+Avaliações anteriores não comprovam o estado atual dos produtos ou sua adequação
+ao ambiente do usuário. O Sauron/Alethion é um protótipo modular Django.
+
+## Referências e lacunas
+
+| Referência | Aprendizado a adaptar | Base atual e lacuna |
+|---|---|---|
+| [DefectDojo](https://docs.defectdojo.com/triage_findings/finding_deduplication/about_deduplication/) | Identidade de achados e histórico; evitar unir componentes ou alvos diferentes | Trivy/OSV, comparação e revisão têm limites explícitos de alvo e versão. |
+| [Wazuh](https://documentation.wazuh.com/current/getting-started/architecture.html), [Greenbone](https://greenbone.github.io/docs/latest/background) | Conhecer origem, estado e limitações, sem recriar agentes ou scanners | Há painel de fontes e importação Wazuh offline; conexão e servidor não homologados. |
+| [MISP](https://github.com/MISP/MISP), [IVRE](https://github.com/ivre/ivre), [IntelOwl](https://github.com/intelowlproject/IntelOwl) | Proveniência, contexto e execução rastreável | Há observações, relações e retenção; não se afirma integração ou equivalência funcional. |
+| [Cowrie](https://docs.cowrie.org/en/latest/OUTPUT.html), [Sigma](https://sigmahq.io/sigma-specification/specification/sigma-rules-specification.html) | Tipos e identidades explícitos, proteção de dados e revisão | Revisão de iscas é limitada; replay e compatibilidade de regras exigem testes e licença próprios. |
+| [FIRST EPSS](https://www.first.org/epss/using-epss) e [pesquisa matemática](PESQUISA_MODELOS_FINANCEIROS_E_GRAFOS_2026-11-15.md) | Explicar premissas, comparar cenários e separar sinais de risco de probabilidade local | Há Monte Carlo, sensibilidade e grafos; calibração independente e histórico real faltam. |
+| [Comparação anterior](ANALISE_COMPARATIVA.md) e [curadoria](curadoria/05-matriz-comparativa.md) | Contexto por ativo, ações verificáveis e origem clara | Fichas e relatórios existem; avaliação humana permanece pendente. |
+
+## Ordem de trabalho e critérios
+
+1. **Confiabilidade e diagnóstico de importações.** Preservar dados, diferenciar
+   sucesso de rejeição, controlar acesso e sanitizar falhas. Primeira entrega:
+   eventos de falha em prévias processadas e gravação de scanner; não abrange
+   erros de formulário, fornecedores, auditoria indisponível ou eventos antigos.
+2. **Contratos e identidade de evidência.** Evoluir Trivy/OSV e observações
+   com metadados e versões; testar duplicata, conflito, truncamento e retenção.
+3. **Triagem integrada e rastreabilidade.** Relacionar ativo, achado, revisão,
+   serviço e investigação sem confirmar exploração ou correção automaticamente.
+4. **Operação de conectores.** Definir diagnóstico e reprocessamento manual
+   apenas com contrato, armazenamento e idempotência adequados; homologar cada
+   provedor e não repetir automaticamente envios de resultado incerto.
+5. **Comunicação de risco.** Melhorar fontes, grafos, incerteza e relatórios com
+   premissas reprodutíveis; não alegar calibração sem dados e revisão reais.
+6. **Homologação e maturidade.** Pessoas, servidor universitário, recuperação e
+   carga dependem de ambiente autorizado. Multiempresa e serviços separados
+   aguardam necessidade comprovada e testes de isolamento.
+
+Cada alteração requer revisão crítica, testes adequados e commit. Etapas sem
+acesso ou dados necessários permanecem pendentes. Testes com contas fictícias
+não são avaliação humana. As referências orientam implementação própria; não
+representam cópia de código nem transferência de licença.
