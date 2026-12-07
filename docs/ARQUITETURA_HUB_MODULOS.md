@@ -93,6 +93,15 @@ nem comprova conectividade, credenciais ou homologação. Scanner e observaçõe
 são apresentados como importações offline com escopo limitado. O catálogo não
 executa integrações nem altera dados e não enumera áreas restritas ao usuário.
 
+## Contexto na ficha de ativo
+
+A ficha reúne vínculos de incidências, procedência de documentos e scanners,
+relações e cenários conforme as permissões. A seção de serviços consulta até 20
+serviços cujos perímetros incluem o ativo; uma lista truncada é identificada na
+tela. O link para investigações aparece em cada incidência somente com as
+permissões correspondentes. Pertencer a um perímetro é uma declaração e não
+confirma impacto nem indisponibilidade.
+
 ## Aceite desta etapa
 
 Este documento é um inventário técnico inicial de responsabilidades e pontos de

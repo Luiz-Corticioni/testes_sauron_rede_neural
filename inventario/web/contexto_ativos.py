@@ -25,6 +25,12 @@ def ficha_ativo(ativo, usuario):
     contexto = {"ativo": ativo}
     from inventario.aplicacao.procedencia import evidencias_ativo
     contexto['procedencia'] = evidencias_ativo(ativo, usuario)
+    from inventario.aplicacao.cobertura import LEITURA as LEITURA_COBERTURA
+    if usuario.has_perms((*LEITURA_COBERTURA, 'inventario.view_serviconegocio')):
+        from inventario.models import ServicoNegocio
+        servicos = list(ServicoNegocio.objects.filter(perimetro__membros__ativo=ativo).order_by('nome', 'pk')[:21])
+        contexto['servicos_associados'] = servicos[:20]
+        contexto['servicos_limitados'] = len(servicos) > 20
     from inventario.aplicacao.qualidade_dados import PERMISSOES as PERMISSOES_QUALIDADE, qualidade_ativo
     if usuario.has_perms(PERMISSOES_QUALIDADE):
         contexto["qualidade"] = qualidade_ativo(usuario, ativo.pk)
