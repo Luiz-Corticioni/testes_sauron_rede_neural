@@ -23,6 +23,18 @@ PostgreSQL não revertem com a transação. Uma falha de limpeza temporária pod
 ocorrer depois do commit; diante de qualquer erro, inspecione o banco descartável
 antes de repetir o ensaio, sem presumir que ele esteja vazio.
 
+O backup cifrado é escrito primeiro em arquivo temporário no diretório de
+destino, sincronizado e relido para comparar os bytes antes da publicação sem
+sobrescrita. A cópia adicional usa o mesmo procedimento. Se ela falhar, o backup
+principal permanece e a retenção não remove cópias anteriores nessa tentativa.
+Uma interrupção abrupta pode deixar arquivos ocultos `.backup-*.tmp`; examine-os
+e remova-os somente após confirmar que não há backup em execução. A verificação
+de bytes não garante persistência após falha de energia nem substitui um ensaio
+de restauração. A cópia adicional precisa estar em outro destino para fornecer
+redundância de fato.
+Em sistemas POSIX, a publicação exige suporte a hard links no sistema de
+arquivos do destino; quando indisponível, a operação falha sem publicar o arquivo.
+
 O backup lógico atual preserva usuários, hashes de senha, grupos, permissões,
 dispositivos TOTP e auditoria. Ele exclui sessões, credenciais API, limites de
 login e de origem API, e limpa dados temporários de códigos de e-mail. Credenciais

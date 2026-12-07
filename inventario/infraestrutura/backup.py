@@ -1,9 +1,9 @@
 """Backup lógico consistente cifrado; restauração explícita em SQLite novo."""
 from datetime import datetime, date
+import hashlib
 import json
 import os
 from pathlib import Path
-import shutil
 import sqlite3
 from contextlib import closing
 # Subprocessos usam apenas Python/manage.py locais e argv fixo, sem shell.
@@ -33,6 +33,32 @@ def cifra():
         return Fernet(settings.SAURON_BACKUP_KEY.encode())
     except (ValueError,AttributeError) as erro:
         raise ValueError("Configure SAURON_BACKUP_KEY com uma chave Fernet válida.") from erro
+
+
+def publicar_token(destino, token):
+    """Publica apenas bytes verificados, sem sobrescrever um destino existente."""
+    destino = Path(destino)
+    temporario = None
+    try:
+        with tempfile.NamedTemporaryFile(mode='w+b', dir=destino.parent, prefix='.backup-', suffix='.tmp', delete=False) as arquivo:
+            temporario = Path(arquivo.name)
+            arquivo.write(token)
+            arquivo.flush()
+            os.fsync(arquivo.fileno())
+            arquivo.seek(0)
+            resumo = hashlib.sha256()
+            for bloco in iter(lambda: arquivo.read(1024 * 1024), b''):
+                resumo.update(bloco)
+            if resumo.digest() != hashlib.sha256(token).digest():
+                raise OSError('Verificação dos bytes do backup falhou.')
+        temporario.chmod(0o600)
+        if os.name == 'nt':
+            os.rename(temporario, destino)
+        else:
+            os.link(temporario, destino)
+    finally:
+        if temporario:
+            temporario.unlink(missing_ok=True)
 
 
 def backup_sqlite(retencao=None):
@@ -127,15 +153,14 @@ def backup_sqlite(retencao=None):
             objetos.extend(itens)
         dados=json.dumps(objetos,cls=PrecisaoJSONEncoder,ensure_ascii=False).encode()
         token=criptografia.encrypt(dados)
-        with destino.open("xb") as arquivo:
-            arquivo.write(token)
-            arquivo.flush()
-            os.fsync(arquivo.fileno())
-        destino.chmod(0o600)
+        publicar_token(destino, token)
         adicional=settings.SAURON_BACKUP_DESTINO_ADICIONAL
         if adicional:
-            Path(adicional).mkdir(parents=True,exist_ok=True)
-            shutil.copy2(destino,Path(adicional)/destino.name)
+            try:
+                Path(adicional).mkdir(parents=True,exist_ok=True)
+                publicar_token(Path(adicional)/destino.name, token)
+            except OSError as erro:
+                raise OSError('Cópia adicional falhou; o backup principal foi preservado.') from erro
         for antigo in sorted(pasta.glob("sauron-*.json.fernet"),reverse=True)[retencao:]:
             antigo.unlink()
     return destino

@@ -4,11 +4,46 @@ from unittest.mock import patch
 from django.conf import settings
 from django.test import override_settings
 from cryptography.fernet import Fernet
-from inventario.infraestrutura.backup import backup_sqlite, restaurar_backup
+from inventario.infraestrutura.backup import backup_sqlite, publicar_token, restaurar_backup
 from .base import BancoTesteComBackup
 
 
 class PublicacaoBackup(BancoTesteComBackup):
+    def test_publicacao_interrompida_nao_deixa_backup_parcial_ou_sobrescreve(self):
+        destino = settings.DATA_DIR / 'backup.fernet'
+        with patch('inventario.infraestrutura.backup.os.fsync', side_effect=OSError('falha')):
+            with self.assertRaises(OSError):
+                publicar_token(destino, b'conteudo cifrado')
+        self.assertFalse(destino.exists())
+        self.assertFalse(list(settings.DATA_DIR.glob('.backup-*.tmp')))
+        destino.write_bytes(b'copia anterior')
+        with self.assertRaises(FileExistsError):
+            publicar_token(destino, b'nova copia')
+        self.assertEqual(destino.read_bytes(), b'copia anterior')
+        self.assertFalse(list(settings.DATA_DIR.glob('.backup-*.tmp')))
+
+    def test_copia_adicional_incompleta_preserva_backup_principal_e_retencao(self):
+        pasta_extra = settings.DATA_DIR / 'copia-adicional'
+        chave = Fernet.generate_key().decode()
+        with override_settings(SAURON_BACKUP_KEY=chave, SAURON_BACKUP_DESTINO_ADICIONAL=''):
+            anterior = backup_sqlite(retencao=1)
+        original = publicar_token
+
+        def falhar_copia(destino, token):
+            if destino.parent == pasta_extra:
+                raise OSError('detalhe privado')
+            return original(destino, token)
+
+        with override_settings(SAURON_BACKUP_KEY=chave, SAURON_BACKUP_DESTINO_ADICIONAL=pasta_extra):
+            with patch('inventario.infraestrutura.backup.publicar_token', side_effect=falhar_copia):
+                with self.assertRaisesMessage(OSError, 'backup principal foi preservado'):
+                    backup_sqlite(retencao=1)
+        self.assertTrue(anterior.exists())
+        backups = list((settings.DATA_DIR / 'backups').glob('sauron-*.json.fernet'))
+        self.assertEqual(len(backups), 2)
+        for arquivo in backups:
+            self.assertTrue(Fernet(chave.encode()).decrypt(arquivo.read_bytes()))
+
     def test_backup_inclui_analise_de_sensibilidade_guardada(self):
         import json
         from decimal import Decimal
