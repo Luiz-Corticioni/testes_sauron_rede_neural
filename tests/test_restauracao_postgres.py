@@ -77,9 +77,13 @@ class RestauracaoPostgres(BancoTransacionalTeste):
                 "inv = abrir(u, Incidencia.objects.first().pk, 'Investigação de ensaio')",
                 "registrar_investigacao(u, inv.pk, 'HIPOTESE', 'Hipótese de ensaio')",
                 "import json, hashlib",
-                "from inventario.aplicacao.scanner import gravar",
-                "conteudo = json.dumps({'SchemaVersion': 2, 'CreatedAt': '2026-11-01T12:00:00Z', 'Results': []}).encode()",
-                "gravar(Ativo.objects.first().pk, 'Escopo de ensaio', 'Ensaio de backup', conteudo, u)",
+                "from inventario.aplicacao.scanner import gravar, revisar",
+                "from inventario.aplicacao.decisao_achado_scanner import decidir",
+                "inc = Incidencia.objects.filter(ativo__status__in=['ATIVO','MANUTENCAO']).exclude(vulnerabilidade__cve_id__isnull=True).exclude(vulnerabilidade__cve_id='').first()",
+                "conteudo = json.dumps({'SchemaVersion': 2, 'CreatedAt': '2026-11-01T12:00:00Z', 'Results': [{'Target':'backup', 'Vulnerabilities':[{'VulnerabilityID':inc.vulnerabilidade.cve_id, 'PkgName':'teste', 'InstalledVersion':'1'}]}]}).encode()",
+                "rel, _ = gravar(inc.ativo_id, 'Escopo de ensaio', 'Ensaio de backup', conteudo, u)",
+                "revisar(rel.pk, 0, 'APLICAVEL', 'Revisão de ensaio', u)",
+                "decidir(u, rel.revisoes.get().pk, inc.pk, False, 'TRATAR', 'Decisão de ensaio', hashlib.sha256(conteudo).hexdigest())",
                 "from inventario.models import TicketRemediacao",
                 "from inventario.aplicacao.tickets import registrar_verificacao",
                 "ticket = TicketRemediacao.objects.create(incidencia=Incidencia.objects.first(), provedor='jira', estado='INCERTO', solicitado_por=u)",
@@ -122,6 +126,10 @@ class RestauracaoPostgres(BancoTransacionalTeste):
                     self.assertEqual(ArquivoRelatorioScanner.objects.count(), 1)
                     from inventario.models import VerificacaoTicket
                     self.assertEqual(VerificacaoTicket.objects.get().referencia, 'SAU-123')
+                    from inventario.models import DecisaoAchadoScanner
+                    decisao_scanner = DecisaoAchadoScanner.objects.select_related('arquivo', 'revisao').get()
+                    self.assertEqual(decisao_scanner.justificativa, 'Decisão de ensaio')
+                    self.assertEqual(decisao_scanner.arquivo.relatorio_id, decisao_scanner.revisao.relatorio_id)
                     self.assertEqual(Session.objects.count(), 0)
                     self.assertTrue(verificar_cadeia(verificar_ancora=False)["integra"])
                     dados_app = raiz / "dados-restaurado"

@@ -39,6 +39,9 @@ ao ambiente do usuário. O Sauron/Alethion é um protótipo modular Django.
    à incidência, quando presente. Essa comparação não confirma identidade,
    origem ou aplicabilidade; PURL/CPE exibidos vêm do cadastro, pois os achados
    atuais do scanner não os preservam. A relação depende de revisão humana.
+   O [fluxo de evidência até decisão](FLUXO_EVIDENCIA_DECISAO.md) registra uma
+   decisão de triagem vinculada à revisão, arquivo e incidência, sem mudar seu
+   estado automaticamente; revisão posterior exige reavaliação.
    Alertas Wazuh mostram decisões humanas por ativo e serviços nos perímetros
    atuais, sujeitos a permissões e sem afirmar impacto ou comprometimento.
 4. **Operação de conectores.** Definir diagnóstico e reprocessamento manual

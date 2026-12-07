@@ -1,0 +1,44 @@
+# Da evidência de scanner à decisão de triagem
+
+Este fluxo atende ao perfil de importação offline Trivy/OSV já disponível. As
+permissões de documentos e scanner se aplicam; a importação não executa scanner.
+O registro é uma decisão humana de triagem, não uma confirmação de exploração
+nem uma alteração automática do estado de tratamento da incidência.
+
+1. Importe o relatório em **Scanner**: selecione ativo, escopo e origem, confira
+   a prévia e reenvie o mesmo arquivo para confirmar. O sistema guarda o hash
+   dos bytes e a identidade normalizada do resultado, não o arquivo original.
+2. Abra o relatório e o achado. Compare CVE, pacote, versão e contexto. PURL e
+   CPE mostrados na tela pertencem ao cadastro do componente; o perfil atual de
+   scanner não os preserva para comparação. A origem e o hash não autenticam o
+   arquivo. Consulte também os documentos associados ao ativo quando necessário.
+3. Registre uma revisão aplicável, não aplicável ou inconclusiva, com justificativa.
+4. Na mesma tela, selecione uma incidência do mesmo ativo e CVE, o hash do arquivo
+   revisado e a decisão: encaminhar para tratamento, investigar mais ou considerar
+   não aplicável. Confira a explicação e confirme. Se houver exatamente um arquivo
+   registrado, seu hash é pré-preenchido; com vários arquivos, consulte a lista
+   completa e informe o correto. Relatórios legados sem hash permanecem sem essa
+   procedência; não são preenchidos retroativamente.
+5. Se não existir incidência, uma revisão aplicável com decisão de tratar pode
+   criar uma incidência **sugerida**, desde que a CVE já esteja cadastrada e o
+   ativo esteja operacional. Se existir uma incidência para o mesmo ativo e CVE,
+   ela é reutilizada sem mudança de estado. Nenhum componente é associado
+   automaticamente. Para CVE ausente, cadastre-a e volte à revisão.
+6. Na lista de investigações da incidência, pessoas com permissão de leitura de
+   documentos veem a decisão, autor, justificativas, revisão, relatório e hash.
+   Uma revisão posterior ou divergência do ativo/CVE atual é sinalizada. Uma
+   investigação e o tratamento da incidência continuam usando seus próprios
+   fluxos e permissões. O histórico não afirma que uma mudança posterior de
+   estado utilizou esta evidência: isso precisa ser declarado no tratamento.
+
+Uma revisão só aceita uma decisão por incidência. Repetir o mesmo pedido é
+idempotente; para registrar uma decisão diferente, crie outra revisão. A gravação
+revalida permissões e revisão atual sob a trava de escrita, verifica ativo, CVE e
+procedência, e audita a decisão na mesma transação. Falha de auditoria reverte a
+decisão e eventual incidência sugerida. O histórico preserva decisões anteriores.
+
+Justificativas e metadados ficam no banco e em backups; não inclua credenciais ou
+dados pessoais desnecessários. O hash não é prova de autenticidade e os dados
+podem estar incompletos. Essas regras não substituem revisão humana, aprovação de
+correção nem validação com usuários e arquivos reais autorizados. A atualização
+exige aplicar a migração `0058_decisaoachadoscanner` após backup verificado.

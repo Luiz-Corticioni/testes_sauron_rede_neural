@@ -47,3 +47,21 @@ class RevisaoAchadoScanner(models.Model):
     class Meta:
         ordering = ["-criado_em", "-pk"]
         default_permissions = ()
+
+
+class DecisaoAchadoScanner(models.Model):
+    """Decisão humana ligada à revisão específica e à incidência, sem alterar seu estado."""
+    DECISOES = [('TRATAR', 'Encaminhar para tratamento'), ('INVESTIGAR', 'Investigar mais'),
+                ('NAO_APLICAVEL', 'Considerar não aplicável')]
+    revisao = models.ForeignKey(RevisaoAchadoScanner, on_delete=models.PROTECT, related_name='decisoes')
+    arquivo = models.ForeignKey(ArquivoRelatorioScanner, null=True, blank=True, on_delete=models.PROTECT, related_name='decisoes')
+    incidencia = models.ForeignKey('Incidencia', on_delete=models.PROTECT, related_name='decisoes_scanner')
+    decisao = models.CharField(max_length=16, choices=DECISOES)
+    justificativa = models.CharField(max_length=500)
+    autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    criada_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-criada_em', '-pk']
+        default_permissions = ()
+        constraints = [models.UniqueConstraint(fields=['revisao', 'incidencia'], name='decisao_scanner_revisao_unica')]

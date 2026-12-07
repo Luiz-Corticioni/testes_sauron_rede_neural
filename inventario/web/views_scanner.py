@@ -11,7 +11,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from inventario.aplicacao.scanner import LIMITE, extrair_relatorio, gravar, registrar_falha, revisar
 from inventario.aplicacao.comparacao_scanner import comparar_relatorios
 from inventario.aplicacao.cobertura import LEITURA as LEITURA_COBERTURA
-from inventario.models import Ativo, Incidencia, RelatorioScanner, RevisaoAchadoScanner, ServicoNegocio
+from inventario.models import Ativo, DecisaoAchadoScanner, Incidencia, RelatorioScanner, RevisaoAchadoScanner, ServicoNegocio
 from inventario.web.paginacao import paginar
 
 
@@ -158,23 +158,63 @@ class RevisaoForm(forms.Form):
     justificativa = forms.CharField(max_length=500, label="Justificativa", widget=forms.Textarea(attrs={"rows": 3}))
 
 
+class DecisaoForm(forms.Form):
+    revisao_id = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+    arquivo_sha256 = forms.CharField(max_length=64, required=False, label='SHA-256 do arquivo revisado',
+        help_text='Obrigatório quando há arquivos registrados; copie da procedência do relatório.')
+    incidencia_id = forms.ChoiceField(required=False, label='Incidência existente')
+    criar_sugestao = forms.BooleanField(required=False, label='Criar incidência sugerida se necessário')
+    decisao = forms.ChoiceField(choices=DecisaoAchadoScanner.DECISOES, label='Decisão de triagem')
+    justificativa = forms.CharField(max_length=500, label='Justificativa da decisão', widget=forms.Textarea(attrs={'rows': 3}))
+    confirmar = forms.BooleanField(label='Revisei a evidência e entendo que esta decisão não altera o estado da incidência.')
+
+    def __init__(self, *args, incidencias, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['incidencia_id'].choices = [('', 'Selecione ou crie uma sugestão')] + [
+            (i.pk, f'{i.pk} · {i.get_status_display()}') for i in incidencias]
+
+
 @require_http_methods(["GET", "POST"])
 def revisao(request, pk, indice):
     relatorio = get_object_or_404(RelatorioScanner, pk=pk)
     if indice >= len(relatorio.achados):
         from django.http import Http404
         raise Http404
-    form = RevisaoForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        revisar(pk, indice, form.cleaned_data["classificacao"], form.cleaned_data["justificativa"], request.user)
-        messages.success(request, "Revisão registrada. Nenhuma incidência foi alterada.")
-        return redirect("scanner_revisao", pk=pk, indice=indice)
     achado = relatorio.achados[indice]
     incidencias = list(Incidencia.objects.filter(ativo_id=relatorio.ativo_id,
         vulnerabilidade__cve_id__iexact=achado["cve"]).order_by("pk")[:21])
+    incidencias, incidencias_limitadas = incidencias[:20], len(incidencias) > 20
+    revisoes = relatorio.revisoes.filter(indice=indice).select_related('autor').order_by('-pk')
+    ultima = revisoes.first()
+    arquivos = list(relatorio.arquivos_origem.all()[:2])
+    acao = request.POST.get('acao', 'revisar')
+    form = RevisaoForm(request.POST if request.method == 'POST' and acao == 'revisar' else None)
+    decisao_form = DecisaoForm(request.POST if request.method == 'POST' and acao == 'decidir' else None,
+                               incidencias=incidencias, initial={'revisao_id': ultima.pk if ultima else None,
+                                   'arquivo_sha256': arquivos[0].sha256_arquivo if len(arquivos) == 1 else ''})
+    if request.method == 'POST' and acao == 'revisar' and form.is_valid():
+        revisar(pk, indice, form.cleaned_data['classificacao'], form.cleaned_data['justificativa'], request.user)
+        messages.success(request, 'Revisão registrada. Nenhuma incidência foi alterada.')
+        return redirect('scanner_revisao', pk=pk, indice=indice)
+    if request.method == 'POST' and acao == 'decidir' and decisao_form.is_valid():
+        from inventario.aplicacao.decisao_achado_scanner import decidir
+        dados = decisao_form.cleaned_data
+        if not relatorio.revisoes.filter(pk=dados['revisao_id'], indice=indice).exists():
+            decisao_form.add_error(None, 'Revisão inválida para este achado.')
+        else:
+            try:
+                registro = decidir(request.user, dados['revisao_id'], dados['incidencia_id'],
+                                   dados['criar_sugestao'], dados['decisao'], dados['justificativa'], dados['arquivo_sha256'])
+            except (ValidationError, Incidencia.DoesNotExist, Ativo.DoesNotExist) as erro:
+                decisao_form.add_error(None, erro if isinstance(erro, ValidationError) else 'Ativo ou incidência não encontrado.')
+            else:
+                messages.success(request, f'Decisão vinculada à incidência {registro.incidencia_id}; revise seu tratamento separadamente.')
+                return redirect('scanner_revisao', pk=pk, indice=indice)
+    decisoes = DecisaoAchadoScanner.objects.filter(revisao__relatorio=relatorio, revisao__indice=indice).select_related('autor', 'incidencia', 'revisao', 'arquivo')[:21]
+    decisoes = list(decisoes)
     resposta = render(request, "inventario/scanner_revisao.html", {"form": form, "relatorio": relatorio,
-        "indice": indice, "achado": achado, "incidencias": incidencias[:20],
-        "incidencias_limitadas": len(incidencias) > 20,
-        "revisoes": relatorio.revisoes.filter(indice=indice).select_related("autor")[:100]})
+        "indice": indice, "achado": achado, "incidencias": incidencias,
+        "incidencias_limitadas": incidencias_limitadas, 'ultima_revisao': ultima, 'decisao_form': decisao_form,
+        'decisoes': decisoes[:20], 'decisoes_limitadas': len(decisoes) > 20, 'revisoes': revisoes[:100]})
     resposta["Cache-Control"] = "no-store"
     return resposta
