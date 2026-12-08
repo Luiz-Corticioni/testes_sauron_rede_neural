@@ -1,5 +1,9 @@
 # Backtest offline de priorização — Fase 4
 
+> **Relatório histórico:** a estratégia chamada Sauron e a referência à fila neste
+> ensaio descrevem o experimento daquela fase; não são a especificação da fila
+> consultiva atual. Para as regras vigentes, consulte [Política da fila](POLITICA_FILA.md).
+
 **Situação em 22/11/2026:** implementação testada com dados sintéticos. Não há
 resultado com dados reais neste relatório e não há evidência aqui de que uma
 estratégia seja superior a outra. Os identificadores e eventos da fixture são

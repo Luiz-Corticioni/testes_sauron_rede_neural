@@ -2,12 +2,20 @@
 
 # Executar e publicar o Sauron
 
+> **Banco e recuperação:** este guia contém exemplos da instalação legada.
+> Antes de atualizar, mudar de banco ou restaurar dados, consulte a
+> [referência de banco, backup e recuperação](BANCO_BACKUP_RECUPERACAO.md).
+> Não use as instruções de uma instalação nova para migrar um banco existente.
+
 ## Atualizar uma instalação existente
 
 Extraia esta distribuição em uma pasta nova. Sobrepor arquivos não apaga os testes e
 pastas antigos que estavam na instalação anterior. Antes de substituir uma instalação,
 pare o servidor e o agendador e faça um backup pelo comando `python manage.py backup`.
 Preserve o `.env` privado e a pasta de dados, incluindo o SQLite e os caches.
+Essa orientação de cópia de arquivos descreve uma instalação SQLite; não transfere
+os dados para PostgreSQL. Para mudança de banco, siga o plano específico vinculado
+na referência acima, sem apagar volumes ou remover salvaguardas de ensaio.
 
 Copie os dados para a instalação nova, confira os caminhos em `SAURON_DATA_DIR` e
 `SAURON_DB_PATH` e execute `python manage.py preparar_servidor` com as dependências instaladas.

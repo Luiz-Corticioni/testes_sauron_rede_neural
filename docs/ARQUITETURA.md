@@ -64,9 +64,12 @@ sessão. Reautenticação recente antecede POSTs privilegiados na web.
 Auditoria v1 SHA-256 permanece histórica; novos elos v2 HMAC. Triggers SQLite
 impedem UPDATE/DELETE. Âncoras assinadas são replicáveis por syslog; proteção contra
 administrador do banco depende da cópia externa e da guarda da chave.
-Backups lógicos Fernet preservam microssegundos e removem sessões expiradas da
-cópia. Restauração cria SQLite novo e confere a cadeia. PostgreSQL é opção de
-configuração com driver externo à lista de dependências autorizadas.
+Backups lógicos Fernet preservam microssegundos e excluem sessões e credenciais
+de integração. O restaurador legado cria um SQLite novo e verifica a cadeia;
+existe também ensaio de restauração direta em PostgreSQL vazio e descartável.
+O driver `psycopg` está em `requirements.txt`. A recuperação operacional em
+PostgreSQL e a troca do servidor ainda não foram homologadas. Consulte a
+[referência de banco e recuperação](BANCO_BACKUP_RECUPERACAO.md).
 
 Produção usa preparação, web e agendador separados. Liveness pública não acessa
 ORM/disco; detalhes exigem permissão. Docker combina HTTP e heartbeat.

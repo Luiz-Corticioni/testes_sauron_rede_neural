@@ -1,5 +1,9 @@
 # Fluxo operacional: Trivy, serviço e revisão
 
+> **Atualização:** uma revisão, por si só, não muda uma incidência. Um fluxo
+> posterior de decisão humana pode vinculá-la e, sob condições específicas, criar
+> uma incidência sugerida. Consulte [Da evidência à decisão](FLUXO_EVIDENCIA_DECISAO.md).
+
 Este fluxo usa relatórios Trivy JSON já gerados: o Sauron não executa o scanner.
 A avaliação humana permanece necessária e a comparação não modifica incidências.
 

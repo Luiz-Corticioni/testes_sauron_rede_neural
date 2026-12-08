@@ -66,7 +66,8 @@ gradual, portanto arquivos, variáveis e documentos históricos ainda podem usar
 O [roadmap atual](docs/ROADMAP_ATUAL.md) distingue implementações, testes e
 pendências. Para atualizar uma instalação existente, preserve e teste uma cópia
 do banco, arquivos e chaves: o Compose PostgreSQL cria um banco separado e **não
-migra automaticamente os dados do SQLite**. Consulte o [plano de troca e retorno](docs/PLANO_TROCA_ROLLBACK_POSTGRESQL.md).
+migra automaticamente os dados do SQLite**. Consulte a [referência de banco e recuperação](docs/BANCO_BACKUP_RECUPERACAO.md)
+e o [plano de troca e retorno](docs/PLANO_TROCA_ROLLBACK_POSTGRESQL.md).
 
 ## Comece por aqui
 

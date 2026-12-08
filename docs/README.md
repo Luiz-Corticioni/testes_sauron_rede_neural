@@ -17,6 +17,7 @@ laboratório ou demonstração e seus resultados não comprovam eventos reais.
 | Necessidade | Documento |
 |---|---|
 | Entender os nomes e acessos das áreas do hub | [Áreas do Alethion](GUIA_MODULOS_ALETHION.md) |
+| Escolher o banco e planejar backup ou recuperação | [Banco, backup e recuperação](BANCO_BACKUP_RECUPERACAO.md) |
 | Planejar a troca de SQLite para PostgreSQL com retorno | [Plano de troca e retorno](PLANO_TROCA_ROLLBACK_POSTGRESQL.md) |
 | Conferir o último ensaio local registrado | [Validação Alethion de 08/12/2026](VALIDACAO_ALETHION_2026-12-08.md) |
 | Consultar os testes locais da revisão anterior | [Validação local de 07/12/2026](VALIDACAO_LOCAL_2026-12-07.md) |

@@ -5,6 +5,10 @@ Situação: os arquivos existem; a construção, a reinicialização, a persist�
 documentação. Docker Engine/Compose e acesso ao servidor dependem do responsável
 pelo ambiente; ter acesso à aplicação não concede acesso administrativo ao host.
 
+Este roteiro usa o `compose.yaml` legado, normalmente com SQLite quando
+`DATABASE_URL` não está configurada. Para o Compose PostgreSQL separado e os
+cuidados com dados existentes, consulte [banco e recuperação](BANCO_BACKUP_RECUPERACAO.md).
+
 Uma **imagem** é o pacote construído pelo Dockerfile; um **container** é uma instância
 em execução da imagem; o **volume** conserva dados entre recriações de containers.
 Neste projeto, o Compose cria um serviço de preparação, um web e um agendador. O
@@ -19,7 +23,7 @@ disponíveis, execute uma linha de cada vez:
 
 ```sh
 python3 scripts/preparar_ambiente.py
-docker compose config
+docker compose config --quiet
 docker compose up -d --build
 docker compose ps -a
 docker compose logs --tail=100 preparar sauron agendador
@@ -28,6 +32,8 @@ docker compose exec -it sauron python manage.py provisionar_mfa --usuario admin
 ```
 
 O gerador cria `.env` privado com chaves aleatórias e não sobrescreve o existente.
+A opção `config --quiet` valida a configuração sem imprimi-la; a saída normal de
+`docker compose config` pode expor segredos do ambiente.
 A senha do administrador é pedida no terminal. O último comando é uma opção para
 configurar TOTP; para códigos por e-mail é necessário configurar SMTP, conforme
 [EMAIL_E_MFA.md](EMAIL_E_MFA.md). Não cole senhas, QR codes, URI TOTP, `.env` ou
