@@ -37,6 +37,19 @@ as salvaguardas. A saída normal de `docker compose config` pode revelar
 segredos; para validar sem imprimir o conteúdo, use `config --quiet` com os
 arquivos Compose efetivamente escolhidos.
 
+O workflow de CI define um PostgreSQL 16 descartável, confirma o backend, aplica
+migrações e executa a suíte Django. A conta e a senha são exclusivas do serviço
+de teste; os testes precisam criar e limpar banco e não representam permissões
+operacionais. A configuração do workflow não comprova que uma execução no GitHub
+passou, nem obriga sua aprovação para merge sem regras no repositório. Consulte
+os resultados da execução correspondente e mantenha os ensaios operacionais.
+
+Em 08/12/2026, uma reprodução local do trabalho usou a imagem da aplicação e um
+PostgreSQL 16 isolado, com PostgreSQL obrigatório: `check`, verificação de
+migrações e migração passaram; a suíte Django executou 867 testes, com quatro
+ignorados. Isso não é o resultado de uma execução hospedada pelo GitHub e não
+homologa a instalação de produção.
+
 ## O que o backup lógico cobre
 
 O comando `backup` cria um arquivo cifrado com a chave `SAURON_BACKUP_KEY`, no
