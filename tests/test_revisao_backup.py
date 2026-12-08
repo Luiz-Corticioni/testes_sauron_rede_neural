@@ -1,14 +1,56 @@
 from pathlib import Path
 import subprocess
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from django.conf import settings
 from django.test import override_settings
 from cryptography.fernet import Fernet
-from inventario.infraestrutura.backup import backup_sqlite, publicar_token, restaurar_backup
+from inventario.infraestrutura.backup import aplicar_retencao, backup_sqlite, publicar_token, restaurar_backup
 from .base import BancoTesteComBackup
 
 
 class PublicacaoBackup(BancoTesteComBackup):
+    def test_backups_reais_mantem_ultima_copia_de_cada_formato(self):
+        with TemporaryDirectory() as pasta, override_settings(
+                DATA_DIR=Path(pasta), SAURON_BACKUP_KEY=Fernet.generate_key().decode(),
+                SAURON_BACKUP_DESTINO_ADICIONAL=''):
+            antigo = backup_sqlite(retencao=1)
+            v2_antigo = backup_sqlite(retencao=1, versionado=True)
+            v2_atual = backup_sqlite(retencao=1, versionado=True)
+            self.assertTrue(antigo.exists())
+            self.assertFalse(v2_antigo.exists())
+            atual = backup_sqlite(retencao=1)
+            self.assertFalse(antigo.exists())
+            self.assertTrue(atual.exists())
+            self.assertTrue(v2_atual.exists())
+
+    def test_retencao_separa_formatos_e_preserva_chaves_diferentes(self):
+        import json
+        chave = Fernet.generate_key()
+        cifra = Fernet(chave)
+        fixture = [{'model': 'contenttypes.contenttype', 'pk': 1, 'fields': {}},
+                   {'model': 'auth.permission', 'pk': 1, 'fields': {}}]
+        v2 = {'formato': 'sauron.backup', 'versao': 2, 'migracoes': [['app', '0001']], 'objetos': fixture}
+        with TemporaryDirectory() as pasta:
+            raiz = Path(pasta)
+            dados = {'sauron-20260101.json.fernet': fixture,
+                     'sauron-20260102.json.fernet': fixture,
+                     'sauron-20260103.json.fernet': v2,
+                     'sauron-v2-20260104.json.fernet': v2}
+            for nome, conteudo in dados.items():
+                (raiz / nome).write_bytes(cifra.encrypt(json.dumps(conteudo).encode()))
+            desconhecido = raiz / 'sauron-20260100.json.fernet'
+            desconhecido.write_bytes(Fernet(Fernet.generate_key()).encrypt(b'[]'))
+            corrompido = raiz / 'sauron-20260099.json.fernet'
+            corrompido.write_bytes(b'invalido')
+            incompleto = raiz / 'sauron-20260098.json.fernet'
+            incompleto.write_bytes(cifra.encrypt(b'[]'))
+            aplicar_retencao(raiz, cifra, 1, versionado=True)
+            aplicar_retencao(raiz, cifra, 1, versionado=False)
+            self.assertEqual({p.name for p in raiz.iterdir()}, {
+                'sauron-20260102.json.fernet', 'sauron-v2-20260104.json.fernet',
+                desconhecido.name, corrompido.name, incompleto.name})
+
     def test_inspecao_versionada_confere_migracoes_no_banco_real(self):
         import json
         from io import StringIO
@@ -66,9 +108,12 @@ class PublicacaoBackup(BancoTesteComBackup):
         self.assertFalse(list(settings.DATA_DIR.glob('.backup-*.tmp')))
 
     def test_copia_adicional_incompleta_preserva_backup_principal_e_retencao(self):
-        pasta_extra = settings.DATA_DIR / 'copia-adicional'
+        pasta_teste = TemporaryDirectory(prefix='sauron-teste-retencao-')
+        self.addCleanup(pasta_teste.cleanup)
+        pasta_dados = Path(pasta_teste.name)
+        pasta_extra = pasta_dados / 'copia-adicional'
         chave = Fernet.generate_key().decode()
-        with override_settings(SAURON_BACKUP_KEY=chave, SAURON_BACKUP_DESTINO_ADICIONAL=''):
+        with override_settings(DATA_DIR=pasta_dados, SAURON_BACKUP_KEY=chave, SAURON_BACKUP_DESTINO_ADICIONAL=''):
             anterior = backup_sqlite(retencao=1)
         original = publicar_token
 
@@ -77,12 +122,12 @@ class PublicacaoBackup(BancoTesteComBackup):
                 raise OSError('detalhe privado')
             return original(destino, token)
 
-        with override_settings(SAURON_BACKUP_KEY=chave, SAURON_BACKUP_DESTINO_ADICIONAL=pasta_extra):
+        with override_settings(DATA_DIR=pasta_dados, SAURON_BACKUP_KEY=chave, SAURON_BACKUP_DESTINO_ADICIONAL=pasta_extra):
             with patch('inventario.infraestrutura.backup.publicar_token', side_effect=falhar_copia):
                 with self.assertRaisesMessage(OSError, 'backup principal foi preservado'):
                     backup_sqlite(retencao=1)
         self.assertTrue(anterior.exists())
-        backups = list((settings.DATA_DIR / 'backups').glob('sauron-*.json.fernet'))
+        backups = list((pasta_dados / 'backups').glob('sauron-*.json.fernet'))
         self.assertEqual(len(backups), 2)
         for arquivo in backups:
             self.assertTrue(Fernet(chave.encode()).decrypt(arquivo.read_bytes()))

@@ -62,6 +62,13 @@ reversão de versão, preserve também um backup no formato antigo e teste sua
 restauração com a versão que será usada. Nunca descarte cópias existentes apenas
 porque o backup versionado foi criado.
 
+A retenção é aplicada separadamente a cada formato no destino principal; por
+exemplo, retenção 7 permite até sete históricos e sete v2. A classificação
+verifica o conteúdo cifrado, inclusive v2 antigos sem marca no nome. Arquivos
+corrompidos, inacessíveis ou protegidos por outra chave são preservados e geram
+aviso, podendo elevar o uso de disco. Essa verificação relê backups anteriores e
+pode custar tempo e memória. A cópia adicional não recebe retenção automática.
+
 Para inspecionar sem restaurar, execute:
 
 ```sh

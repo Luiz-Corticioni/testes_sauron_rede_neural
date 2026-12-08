@@ -2,6 +2,7 @@
 from datetime import datetime, date
 import hashlib
 import json
+import logging
 import os
 from pathlib import Path
 import sqlite3
@@ -19,6 +20,8 @@ from django.core.serializers.json import DjangoJSONEncoder
 from django.db import connection, transaction
 from django.utils import timezone
 from inventario.infraestrutura.arquivos import trava_arquivo
+
+LOGGER = logging.getLogger(__name__)
 
 
 class PrecisaoJSONEncoder(DjangoJSONEncoder):
@@ -83,6 +86,31 @@ def decodificar_fixture(dados):
     return fixture, migracoes
 
 
+def aplicar_retencao(pasta, criptografia, retencao, versionado):
+    """Preserva outros formatos e arquivos que não puderem ser identificados."""
+    arquivos = sorted(pasta.glob('sauron-*.json.fernet'),
+                      key=lambda arquivo: arquivo.name.replace('sauron-v2-', 'sauron-', 1), reverse=True)
+    encontrados = desconhecidos = 0
+    for arquivo in arquivos:
+        try:
+            fixture, migracoes = decodificar_fixture(criptografia.decrypt(arquivo.read_bytes()))
+            itens = json.loads(fixture)
+            if (any(not isinstance(item, dict) or set(item) != {'model', 'pk', 'fields'}
+                    or not isinstance(item['model'], str) or not isinstance(item['fields'], dict) for item in itens)
+                    or not {'contenttypes.contenttype', 'auth.permission'}.issubset({item['model'] for item in itens})):
+                raise ValueError('Formato de registros não reconhecido.')
+        except (OSError, InvalidToken, ValueError, UnicodeError):
+            desconhecidos += 1
+            continue
+        if (migracoes is not None) != versionado:
+            continue
+        encontrados += 1
+        if encontrados > retencao:
+            arquivo.unlink()
+    if desconhecidos:
+        LOGGER.warning('%s backup(s) não puderam ser classificados e foram preservados.', desconhecidos)
+
+
 def backup_sqlite(retencao=None, versionado=False):
     """Nome legado: exportação lógica também suporta backend PostgreSQL configurado."""
     if connection.vendor == "postgresql" and connection.in_atomic_block:
@@ -93,7 +121,8 @@ def backup_sqlite(retencao=None, versionado=False):
     criptografia=cifra()
     pasta=settings.DATA_DIR/"backups"
     pasta.mkdir(parents=True,exist_ok=True)
-    destino=pasta/f"sauron-{timezone.now():%Y%m%dT%H%M%S%f}-{uuid.uuid4().hex[:6]}.json.fernet"
+    prefixo = 'sauron-v2-' if versionado else 'sauron-'
+    destino=pasta/f"{prefixo}{timezone.now():%Y%m%dT%H%M%S%f}-{uuid.uuid4().hex[:6]}.json.fernet"
     with trava_arquivo(pasta/"backup.lock"),transaction.atomic():
         if connection.vendor=="postgresql":
             with connection.cursor() as cursor:
@@ -185,8 +214,7 @@ def backup_sqlite(retencao=None, versionado=False):
                 publicar_token(Path(adicional)/destino.name, token)
             except OSError as erro:
                 raise OSError('Cópia adicional falhou; o backup principal foi preservado.') from erro
-        for antigo in sorted(pasta.glob("sauron-*.json.fernet"),reverse=True)[retencao:]:
-            antigo.unlink()
+        aplicar_retencao(pasta, criptografia, retencao, versionado)
     return destino
 
 
