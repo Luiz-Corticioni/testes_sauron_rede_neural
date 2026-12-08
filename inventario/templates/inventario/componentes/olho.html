@@ -1,20 +1,10 @@
 {% load l10n %}
-<svg class="sauron-eye {% if compacto %}eye-small{% endif %}" data-eye data-disponivel="{% if risco and risco.indices %}true{% else %}false{% endif %}" data-index="{{ indice_medio|default:0|unlocalize }}" viewBox="0 0 440 240" role="img" aria-labelledby="{{ olho_id }}-titulo">
+<svg class="sauron-eye {% if compacto %}eye-small{% endif %}" data-eye data-disponivel="{% if risco and risco.indices %}true{% else %}false{% endif %}" data-index="{{ indice_medio|default:0|unlocalize }}" viewBox="0 0 128 128" role="img" aria-labelledby="{{ olho_id }}-titulo">
   <title id="{{ olho_id }}-titulo">{% if compacto %}Indicador de resposta do serviço{% elif risco and risco.indices %}Índice global: média dos índices dos ativos, {{ indice_medio|floatformat:1 }} de 100{% else %}Índice global indisponível{% endif %}</title>
-  <defs>
-    <radialGradient id="{{ olho_id }}-iris"><stop class="eye-core" offset="0"/><stop class="eye-warm" offset=".42"/><stop class="eye-hot" offset=".7"/><stop offset="1" stop-color="#7a0a14" stop-opacity="0"/></radialGradient>
-    <filter id="{{ olho_id }}-chama" x="-40%" y="-40%" width="180%" height="180%">
-      <feTurbulence type="fractalNoise" baseFrequency=".018 .025" numOctaves="2" seed="8" result="ruido"></feTurbulence>
-      <feDisplacementMap in="SourceGraphic" in2="ruido" scale="11" xChannelSelector="R" yChannelSelector="G"/>
-    </filter>
-    <clipPath id="{{ olho_id }}-limite"><path d="M24 120Q220 -15 416 120Q220 255 24 120Z"/></clipPath>
-  </defs>
-  <g class="eye-shape"><g clip-path="url(#{{ olho_id }}-limite)">
-    <path fill="#050506" d="M24 120Q220 -15 416 120Q220 255 24 120Z"/>
-    <circle class="eye-fire" cx="220" cy="120" r="103" fill="url(#{{ olho_id }}-iris)" filter="url(#{{ olho_id }}-chama)"/>
-    <g class="eye-rings" fill="none" stroke="#ff4d2e"><ellipse cx="220" cy="120" rx="68" ry="84"/><ellipse cx="220" cy="120" rx="57" ry="72"/><ellipse cx="220" cy="120" rx="45" ry="58"/></g>
-    <path class="eye-slit" d="M220 37Q196 120 220 203Q244 120 220 37Z" fill="#050506"/>
+  <g class="selo-base" fill="none" stroke-linecap="butt" stroke-linejoin="round">
+    <path stroke-width="8" d="M54 9 C40 10 29 16 20 26 M15 32 C9 40 7 51 8 61 M8 68 C9 80 13 90 20 99 M25 105 C33 113 43 117 53 119 M61 120 C72 120 82 117 91 112 M98 108 C108 100 114 90 117 80 M119 72 C120 61 118 51 115 44 M111 36 C107 29 103 25 98 21"/>
+    <path stroke-width="7" d="M58 23 C48 24 39 28 32 34 M27 39 C22 46 20 55 21 63 M22 70 C23 79 27 86 33 92 M38 97 C45 102 53 105 61 105 M68 104 C77 103 84 100 90 95 M95 90 C101 84 104 76 105 68 M105 61 C104 53 102 46 98 40 M93 35 C87 29 80 26 74 24"/>
+    <path stroke-width="5.5" d="M59 37 C52 38 46 41 42 46 M39 51 C36 57 36 63 37 69 M40 75 C43 81 49 85 55 87 M61 89 C67 89 74 87 79 84 M84 79 C88 74 90 68 90 62 M89 56 C88 50 84 46 80 43 M75 40 C71 38 67 37 64 37"/>
   </g>
-  <path class="eye-outline" d="M24 120Q220 -15 416 120Q220 255 24 120Z" fill="none"/>
-  </g>
+  <g class="selo-acento" fill="none" stroke-width="8" stroke-linecap="butt"><path d="M63 8 C75 8 85 11 93 16"/><path d="M22 104 C27 109 32 112 37 114"/></g>
 </svg>

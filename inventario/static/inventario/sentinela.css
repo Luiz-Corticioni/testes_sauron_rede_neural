@@ -35,8 +35,6 @@ body.sauron-observatorio{background:#0b0909}
 .asset-sigil{width:22px;height:22px;vertical-align:middle;fill:none;stroke:var(--incandescente);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 @property --risco { syntax:'<number>'; inherits:true; initial-value:0; }
 .sauron-eye:not(.eye-small){transition:--risco 900ms ease}
-.sauron-eye:not(.eye-small) .eye-shape{transform-box:view-box;transform-origin:220px 120px;transform:scaleY(calc(.65 + var(--risco) * .35));transition:transform 900ms ease}
-.sauron-eye:not(.eye-small) .eye-slit{transform:scaleX(calc(1.25 - var(--risco) * .7));transition:transform 900ms ease}
 .visao-geral .astrolabio{transition:transform 250ms ease-out}
 .visao-geral .astrolabio::before{content:'';position:absolute;inset:17%;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#e7553029,transparent 70%);opacity:.2;transition:opacity 900ms ease}
 body[data-risco-faixa='medio'] .astrolabio::before{opacity:.4}

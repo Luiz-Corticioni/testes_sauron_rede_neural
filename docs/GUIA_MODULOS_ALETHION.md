@@ -6,6 +6,10 @@ transição de nomes ainda é gradual. Identificadores técnicos, URLs, variáve
 `SAURON_*`, arquivos, banco de dados, alguns títulos e relatórios históricos
 continuam com o nome anterior para preservar compatibilidade.
 
+O selo também acompanha o índice global no panorama e na simulação de
+prioridades. O número e o texto informam o resultado e a ausência de dados;
+a cor do selo é apenas um apoio visual. O índice não é probabilidade de ataque.
+
 O catálogo **Áreas do Alethion** fica no início da navegação e mostra somente
 os acessos permitidos à conta. Cada nome abre uma página própria de navegação;
 áreas sem nenhum acesso permitido não são exibidas e sua página retorna 404.

@@ -1,6 +1,6 @@
 {% extends "inventario/base.html" %}
 {% load static %}
-{% block title %}Sauron — Dashboard{% endblock %}
+{% block title %}Skopos — Alethion{% endblock %}
 {% block body_class %}visao-geral{% endblock %}
 {% block content %}
 {% if empresa_ficticia %}<div class="demo-banner" role="status"><strong>EMPRESA AURORA · DADOS FICTÍCIOS{% if cenario_aurora %} · {{ cenario_aurora|upper }}{% endif %}</strong><span>{% if demo_realista %}Produtos e CVEs são reais; ativos, ocorrências, configurações e relações são simulados. EPSS é uma fotografia de {% if aurora_epss_data %}{{ aurora_epss_data }}{% else %}27/11/2026{% endif %}: atualize pela FIRST quando expirar. Consulte os avisos dos fabricantes.{% else %}Ativos, vulnerabilidades e pesos são exemplos para apresentação; não representam a segurança de uma empresa real.{% endif %}</span></div>{% elif user.is_superuser %}<details class="panel demo-setup"><summary>Preparar uma demonstração fictícia</summary><p>Escolha uma Aurora com 50 ativos fictícios, 32 CVEs reais e fotografias EPSS/KEV datadas. Cada cenário deve ser carregado em uma base de demonstração vazia.</p><form method="post" action="{% url 'carregar_empresa_ficticia' %}">{% csrf_token %}<button class="button secondary" name="cenario" value="conturbado" type="submit">Aurora conturbada</button> <button class="button secondary" name="cenario" value="controlado" type="submit">Aurora controlada</button></form><p>A versão controlada simula correções e menor exposição; isso não demonstra que os produtos estejam livres de outras vulnerabilidades.</p></details>{% endif %}
@@ -22,7 +22,7 @@
   <button class="button" type="submit">Aplicar filtros</button><a href="{% url 'dashboard' %}?perfil={{ perfil }}">Limpar filtros</a>
 </form>
 {% if recorte.ativo %}
-<section class="panel" aria-labelledby="recorte-titulo"><span class="kicker">RECORTE DO INVENTÁRIO</span><h2 id="recorte-titulo">Ativos selecionados</h2><p>O filtro de CVSS seleciona ativos com ao menos uma incidência considerada nessa faixa. Os totais abaixo incluem todas as incidências desses ativos. O Olho acima permanece global.</p>
+<section class="panel" aria-labelledby="recorte-titulo"><span class="kicker">RECORTE DO INVENTÁRIO</span><h2 id="recorte-titulo">Ativos selecionados</h2><p>O filtro de CVSS seleciona ativos com ao menos uma incidência considerada nessa faixa. Os totais abaixo incluem todas as incidências desses ativos. O índice acima permanece global.</p>
   <div class="metrics"><article><span>Ativos</span><strong>{{ recorte.total_ativos }}</strong></article><article><span>Vulnerabilidades vinculadas</span><strong>{{ recorte.total_vulnerabilidades }}</strong></article><article><span>Incidências pendentes</span><strong>{{ recorte.pendencias }}</strong></article><article><span>Ativos com pendências</span><strong>{{ recorte.ativos_com_pendencias }}</strong></article></div>
   <h3>Risco dos ativos selecionados</h3><p>Valores calculados na rede completa e exibidos apenas para este recorte. Relações com ativos fora do filtro continuam influenciando o resultado.</p><div id="riskChart"></div>
   {% if recorte.prioridades %}<h3>Explorar prioridades dos ativos</h3><p>Ordenação pelo risco efetivo x, diferente da prioridade de correção por vulnerabilidade.</p>{% for item in recorte.prioridades %}<details><summary>{{ item.nome }} · risco efetivo {{ item.risco|floatformat:2 }}</summary><p>Este ativo aparece nesta posição pelo valor de x calculado na rede completa. A posição é indicativa; valide criticidade, cobertura e contexto antes de decidir.</p><a href="{% url 'detalhe_ativo' item.id %}">Abrir ativo</a></details>{% endfor %}{% endif %}
@@ -66,7 +66,7 @@
 
 <section class="grid two">
   <article class="panel">
-    <h2>Índice observado pelo Olho</h2>
+    <h2>Índice global do inventário</h2>
     {% if risco and risco.indices %}<label for="indice-olho">Média dos índices dos ativos: {{ indice_medio|floatformat:1 }}/100</label>
     <meter id="indice-olho" min="0" max="100" value="{{ indice_medio|stringformat:'f' }}"></meter>{% else %}<p>Índice indisponível; confira os dados cadastrados e eventuais erros do modelo.</p>{% endif %}
     {% for id, indice, relatorio in indicadores|slice:":20" %}

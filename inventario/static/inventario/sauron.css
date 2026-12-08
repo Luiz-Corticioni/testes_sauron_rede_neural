@@ -223,20 +223,13 @@ summary { cursor:pointer; color:var(--incandescente); padding:10px 0; }
 .simulation-eye .sauron-eye { max-width:360px; display:block; margin:-15px auto -10px; }
 .simulation-eye [data-global-index] { font-size:32px; font-weight:400; }
 .sauron-eye { --risco:0; width:100%; height:auto; overflow:visible; }
-.eye-core { stop-color:var(--incandescente); }.eye-warm { stop-color:var(--brasa); }.eye-hot { stop-color:var(--carmesim); }
-.eye-outline { stroke:var(--brasa); stroke-width:1.6; opacity:.6; }
-.eye-rings { stroke-width:1.5; opacity:.5; }
-.eye-slit { transform-box:view-box; transform-origin:220px 120px; transform:scaleX(calc(.55 + var(--risco) * 1.6)); }
-.eye-fire { opacity:calc(.62 + .38 * var(--risco)); }
-/* O atributo filter mantém a turbulência SVG; o contorno fornece o brilho. */
-.eye-outline { filter:drop-shadow(0 0 7px rgba(193,18,31,.45)); }
-.sauron-eye[data-band=medio] .eye-warm { stop-color:#e83229; }
-.sauron-eye[data-band=alto] .eye-warm { stop-color:var(--carmesim); }
-.sauron-eye[data-band=critico] .eye-core { stop-color:#fff2dd; }
-.sauron-eye[data-band=critico] .eye-warm { stop-color:var(--incandescente); }
-.sauron-eye[data-band=critico] .eye-outline { stroke:var(--incandescente); }
-.eye-small .eye-rings { display:none; }
-.live-badge.offline .eye-fire { opacity:.35; }
+.sauron-eye .selo-base { stroke:#efece3; }
+.sauron-eye .selo-acento { stroke:#bb805e; }
+.sauron-eye[data-band=medio] .selo-acento { stroke:#e4a878; }
+.sauron-eye[data-band=alto] .selo-acento { stroke:#e48164; }
+.sauron-eye[data-band=critico] .selo-acento { stroke:#ffb68c; }
+.sauron-eye[data-band=indisponivel] .selo-base, .sauron-eye[data-band=indisponivel] .selo-acento { opacity:.4; }
+.live-badge.offline .selo-acento { opacity:.35; }
 .flame-band { position:relative; height:145px; overflow:hidden; margin:20px -38px -30px; pointer-events:none; }
 .flame-band::before,.flame-band::after { content:""; position:absolute; inset:55px -15% -80px; background:radial-gradient(ellipse at 15% 85%,#7a0a14 0,transparent 42%),radial-gradient(ellipse at 67% 90%,#c1121f 0,transparent 32%),radial-gradient(ellipse at 90% 98%,#7a0a14 0,transparent 35%); opacity:.25; transform-origin:bottom; }
 .flame-band::after { opacity:.18; transform:scaleX(-1); }
@@ -268,7 +261,6 @@ summary { cursor:pointer; color:var(--incandescente); padding:10px 0; }
   *,*::before,*::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
 }
 
-.eye-small .eye-fire { filter:none; }
 
 /* Sugestões seguem a estética do painel e funcionam com mouse e teclado. */
 .autocomplete-wrap { position:relative; min-width:0; width:100%; }

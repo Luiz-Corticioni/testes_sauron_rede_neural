@@ -8,6 +8,15 @@ from .base import BancoTeste
 
 
 class InterfaceVisual(BancoTeste):
+    def test_selo_preserva_indice_e_substitui_a_forma_antiga(self):
+        for rota in ('dashboard', 'prioridades'):
+            with self.subTest(rota=rota):
+                resposta = self.client.get(reverse(rota))
+                self.assertContains(resposta, 'class="selo-base"')
+                self.assertContains(resposta, 'data-global-index')
+                self.assertContains(resposta, 'Índice global: média')
+                self.assertNotContains(resposta, 'class="eye-slit"')
+
     def test_recorte_filtra_dados_sem_mutar_cache_global(self):
         resposta = self.client.get(reverse('dashboard'), {'severidade': 'critica'})
         self.assertEqual(resposta.status_code, 200)
@@ -15,7 +24,7 @@ class InterfaceVisual(BancoTeste):
         self.assertTrue(recorte['ativo'])
         self.assertIn(self.a.pk, recorte['grafico']['ids_ativos'])
         self.assertEqual(recorte['total_ativos'], 1)
-        self.assertContains(resposta, 'O Olho acima permanece global')
+        self.assertContains(resposta, 'O índice acima permanece global')
         normal = self.client.get(reverse('dashboard'))
         self.assertFalse(normal.context['recorte']['ativo'])
         self.assertEqual(normal.context['total_ativos'], 2)
