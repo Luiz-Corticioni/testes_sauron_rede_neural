@@ -62,6 +62,19 @@ reversão de versão, preserve também um backup no formato antigo e teste sua
 restauração com a versão que será usada. Nunca descarte cópias existentes apenas
 porque o backup versionado foi criado.
 
+Para inspecionar sem restaurar, execute:
+
+```sh
+python manage.py inspecionar_backup --arquivo /caminho/backup.json.fernet
+```
+
+Acrescente `--comparar-banco` para
+comparar o manifesto com as migrações do banco configurado; backups históricos
+recebem resultado desconhecido. Com essa opção, resultados diferentes ou
+desconhecidos geram saída de erro para evitar aprovação automática. A saída contém somente resumo, quantidade e hash
+do arquivo cifrado. Ela não valida os registros, a cadeia de auditoria, o esquema
+físico, os arquivos externos nem quem criou o backup; não substitui restauração.
+
 ## Ensaio isolado
 
 1. Crie um banco PostgreSQL novo e dedicado chamado `sauron_migracao_*`, sem web,

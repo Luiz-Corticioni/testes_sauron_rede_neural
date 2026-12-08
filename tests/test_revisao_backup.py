@@ -9,6 +9,18 @@ from .base import BancoTesteComBackup
 
 
 class PublicacaoBackup(BancoTesteComBackup):
+    def test_inspecao_versionada_confere_migracoes_no_banco_real(self):
+        import json
+        from io import StringIO
+        from django.core.management import call_command
+        chave = Fernet.generate_key().decode()
+        with override_settings(SAURON_BACKUP_KEY=chave, SAURON_BACKUP_DESTINO_ADICIONAL=''):
+            arquivo = backup_sqlite(versionado=True)
+            saida = StringIO()
+            call_command('inspecionar_backup', arquivo=arquivo, comparar_banco=True, stdout=saida)
+            self.assertEqual(json.loads(saida.getvalue())['comparacao_migracoes'], 'iguais')
+            self.assertNotIn(self.usuario.username, saida.getvalue())
+
     def test_comando_backup_versionado_e_opt_in(self):
         import json
         from io import StringIO
