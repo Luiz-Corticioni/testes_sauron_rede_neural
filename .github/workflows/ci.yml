@@ -76,7 +76,7 @@ jobs:
       SAURON_ROTINAS_SEM_REDE: "1"
       SAURON_EXIGIR_POSTGRES: "1"
       DATABASE_URL: postgresql://sauron_ci:senha-descartavel-ci@127.0.0.1:5432/sauron_ci?sslmode=disable
-      SAURON_DATA_DIR: ${{ runner.temp }}/sauron-postgres-testes
+      SAURON_DATA_DIR: /tmp/sauron-postgres-testes
       PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
