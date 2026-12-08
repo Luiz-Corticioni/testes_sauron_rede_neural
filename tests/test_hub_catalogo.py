@@ -7,6 +7,34 @@ from .base import BancoTeste
 
 
 class CatalogoHubTeste(BancoTeste):
+    def test_tela_de_entrada_apresenta_identidade_escolhida(self):
+        self.client.logout()
+        pagina = self.client.get(reverse('entrar'))
+        self.assertContains(pagina, 'Acesso ao Alethion')
+        self.assertContains(pagina, 'alethion-selo-claro.svg')
+
+    def test_areas_nomeadas_apontam_para_telas_acessiveis(self):
+        pagina = self.client.get(reverse('hub_catalogo'))
+        modulos = pagina.context['modulos']
+        self.assertEqual([m['nome'] for m in modulos],
+            ['Skopos', 'Atlas', 'Lumen', 'Krisis', 'Mneme', 'Nexus', 'Tyche', 'Praxis', 'Logos', 'Lab', 'Core'])
+        self.assertContains(pagina, 'Alethion')
+        self.assertContains(pagina, 'alethion-selo-claro.svg')
+        for modulo in modulos:
+            with self.subTest(area=modulo['slug']):
+                destino = reverse('hub_modulo', args=[modulo['slug']])
+                self.assertContains(pagina, destino)
+                resposta = self.client.get(destino)
+                self.assertContains(resposta, modulo['funcao'])
+                self.assertEqual(resposta['Cache-Control'], 'no-store')
+                self.assertEqual(self.client.post(destino).status_code, 405)
+        self.assertEqual(self.client.get(reverse('hub_modulo', args=['inexistente'])).status_code, 404)
+        rotas = {a['rota'] for modulo in modulos for a in modulo['acessos']}
+        for rota in rotas:
+            with self.subTest(rota=rota):
+                resposta = self.client.get(reverse(rota))
+                self.assertEqual(resposta.status_code, 200, rota)
+
     @override_settings(SAURON_IMPORTACAO_OBSERVACOES_ENABLED=False,
         SAURON_TICKETS_JIRA_ENABLED=False, SAURON_TICKETS_GLPI_ENABLED=True)
     def test_estados_sao_configuracao_e_links_apontam_para_areas_reais(self):
@@ -30,6 +58,21 @@ class CatalogoHubTeste(BancoTeste):
         self.assertNotContains(pagina, 'Wazuh')
         self.assertNotContains(pagina, reverse('scanner_importar'))
         self.assertNotContains(pagina, reverse('grafo_relacoes'))
+        self.assertEqual([m['nome'] for m in pagina.context['modulos']], ['Atlas', 'Core'])
+        self.assertEqual(self.client.get(reverse('hub_modulo', args=['tyche'])).status_code, 404)
+        for modulo in pagina.context['modulos']:
+            for acesso in modulo['acessos']:
+                with self.subTest(rota=acesso['rota']):
+                    self.assertEqual(self.client.get(reverse(acesso['rota'])).status_code, 200)
+
+    def test_investigacao_e_acessivel_pela_incidencia_so_com_permissao(self):
+        destino = reverse('investigacoes_lista', args=[self.i.pk])
+        self.assertContains(self.client.get(reverse('incidencias')), destino)
+        usuario = get_user_model().objects.create_user('leitor-incidencias')
+        usuario.user_permissions.add(Permission.objects.get(content_type__app_label='inventario', codename='view_incidencia'))
+        self.autenticar(usuario)
+        self.assertNotContains(self.client.get(reverse('incidencias')), destino)
+        self.assertEqual(self.client.get(destino).status_code, 403)
 
     @override_settings(SAURON_IMPORTACAO_OBSERVACOES_ENABLED=True)
     def test_mostra_habilitacao_sem_inferir_conectividade(self):

@@ -60,6 +60,7 @@ PERMISSOES_RISCO = (
 
 urlpatterns = [
     path('hub/', proteger(views_hub.catalogo), name='hub_catalogo'),
+    path('hub/area/<slug:slug>/', proteger(views_hub.modulo), name='hub_modulo'),
     path('hub/historico-importacoes/', proteger(views_hub.historico_importacoes, 'inventario.view_registroauditoria'), name='hub_historico_importacoes'),
     path('incidencias/<str:incidencia_id>/investigacoes/', proteger(views_investigacoes.lista, *LEITURA_INVESTIGACOES), name='investigacoes_lista'),
     path('incidencias/<str:incidencia_id>/investigacoes/criar/', proteger(views_investigacoes.criar, *CRIAR_INVESTIGACAO), name='investigacao_criar'),

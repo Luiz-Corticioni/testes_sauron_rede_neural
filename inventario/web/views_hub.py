@@ -2,34 +2,22 @@
 from django.conf import settings
 from django.core.paginator import Paginator
 from django.db.models import Q
+from django.http import Http404
 from django.shortcuts import render
 from django.urls import reverse
 from django.views.decorators.http import require_GET
 
-from inventario.aplicacao.cobertura import LEITURA as COBERTURA
 from inventario.aplicacao.documentos import ESCRITA as DOCUMENTOS_ESCRITA, LEITURA as DOCUMENTOS_LEITURA
-from inventario.aplicacao.fair import LEITURA as FAIR
 from inventario.aplicacao.observacoes import IMPORTAR as IMPORTAR_OBSERVACOES, LEITURA as OBSERVACOES
-from inventario.aplicacao.relacoes import LEITURA as RELACOES
 from inventario.aplicacao.tickets import PERMISSOES_TICKET
-from inventario.aplicacao.visao_executiva import LEITURA as EXECUTIVO
+from inventario.hub.modulos import modulos_visiveis
 from inventario.models import RegistroAuditoria
 
 
 @require_GET
 def catalogo(request):
     usuario = request.user
-    modulos = [
-        ('Inventário', 'Ativos cadastrados e seus responsáveis.', 'ativos', ('inventario.view_ativo',)),
-        ('Serviços', 'Perímetros e contexto de negócio declarados.', 'servicos_negocio', (*COBERTURA, 'inventario.view_serviconegocio')),
-        ('Prioridades', 'Fila consultiva de incidências e decisões.', 'fila_decisoes', ('inventario.view_incidencia', 'inventario.view_ativo', 'inventario.view_vulnerabilidade')),
-        ('Grafo', 'Relações declaradas e caminhos por camada.', 'grafo_relacoes', RELACOES),
-        ('Cenários financeiros', 'Premissas, simulação e sensibilidade FAIR.', 'fair_lista', FAIR),
-        ('Fontes', 'Atualidade e limitações dos dados locais.', 'estado_fontes', ('inventario.view_vulnerabilidade',)),
-        ('Relatório executivo', 'Resumo consultivo dos registros existentes.', 'visao_executiva', EXECUTIVO),
-    ]
-    visiveis = [{'titulo': titulo, 'descricao': descricao, 'rota': rota}
-                for titulo, descricao, rota, permissoes in modulos if usuario.has_perms(permissoes)]
+    visiveis = modulos_visiveis(usuario)
     integracoes = []
     if usuario.has_perms(DOCUMENTOS_LEITURA):
         integracoes.append({'titulo': 'Trivy e OSV-Scanner', 'estado': 'Importação de arquivos offline',
@@ -46,6 +34,16 @@ def catalogo(request):
             integracoes.append({'titulo': titulo, 'estado': 'Habilitado na configuração' if habilitado else 'Desativado na configuração',
                 'detalhe': 'Configuração não comprova credenciais válidas, conectividade ou homologação.', 'rota': None})
     resposta = render(request, 'inventario/hub_catalogo.html', {'modulos': visiveis, 'integracoes': integracoes})
+    resposta['Cache-Control'] = 'no-store'
+    return resposta
+
+
+@require_GET
+def modulo(request, slug):
+    area = next((item for item in modulos_visiveis(request.user) if item['slug'] == slug), None)
+    if area is None:
+        raise Http404('Área não disponível.')
+    resposta = render(request, 'inventario/hub_modulo.html', {'modulo': area})
     resposta['Cache-Control'] = 'no-store'
     return resposta
 

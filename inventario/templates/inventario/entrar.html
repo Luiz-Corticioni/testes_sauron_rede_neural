@@ -1,10 +1,10 @@
 {% extends "inventario/base.html" %}
-{% block title %}Entrar — Sauron{% endblock %}
+{% block title %}Entrar — Alethion{% endblock %}
 {% block eyebrow %}Acesso ao inventário{% endblock %}
 {% block content %}
 <section class="panel login-panel">
   <span class="kicker">AUTENTICAÇÃO</span>
-  <h1>Acesso ao Sauron</h1>
+  <h1>Acesso ao Alethion</h1>
   <p>Entre com sua conta de operador ou gerente. A administração é reservada à equipe autorizada.</p>
   <form method="post" action="{% url 'entrar' %}">
     {% csrf_token %}

@@ -1,0 +1,6 @@
+{% extends 'inventario/base.html' %}
+{% block title %}{{ modulo.nome }} · {{ modulo.funcao }} — Alethion{% endblock %}
+{% block content %}
+<section class="page-heading"><div><span class="kicker">ÁREA ALETHION</span><h1>{{ modulo.nome }} · {{ modulo.funcao }}</h1><p>{{ modulo.descricao }}</p></div></section>
+<section class="panel"><h2>Acessos disponíveis</h2><p>Os dados e as permissões são compartilhados com as demais áreas da aplicação.</p><ul>{% for acesso in modulo.acessos %}<li><a href="{% url acesso.rota %}">{{ acesso.titulo }}</a></li>{% endfor %}</ul><p><a href="{% url 'hub_catalogo' %}">Voltar às áreas do Alethion</a></p></section>
+{% endblock %}
