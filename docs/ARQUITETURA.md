@@ -1,5 +1,9 @@
 # Arquitetura atual
 
+Para os nomes de interface das áreas Alethion e seus acessos, consulte o
+[guia dos módulos](GUIA_MODULOS_ALETHION.md). As áreas compartilham esta mesma
+aplicação e banco; não são serviços implantados separadamente.
+
 Fase 7: [carga de 100 usuários, cache e cadastro inicial](RELATORIO_FASE7_CARGA_CACHE.md).
 
 Fase 6: [consolidação de acesso, cenários de 30 dias e orientação](RELATORIO_FASE6_CONSOLIDACAO.md).

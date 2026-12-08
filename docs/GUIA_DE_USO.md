@@ -1,4 +1,4 @@
-# Manual de uso do Sauron
+# Manual de uso do Alethion
 
 [← Voltar ao início](../README.md) · [Índice de documentos](README.md) ·
 [Login e MFA](EMAIL_E_MFA.md)
@@ -8,6 +8,11 @@ comece no [README](../README.md#abrir-a-interface-gráfica). A interface abre no
 navegador; não é um programa gráfico separado. A visibilidade de menus e as ações
 possíveis dependem das permissões da conta. Uma tela pode aparecer no menu e ainda
 retornar acesso negado se faltar alguma permissão exigida.
+
+Use **Áreas do Alethion** no início da navegação para encontrar os módulos pelo
+nome e pela função em português. O [guia das áreas](GUIA_MODULOS_ALETHION.md)
+explica o que cada uma contém e seus limites. Outros textos e nomes técnicos ainda
+podem usar Sauron durante a transição de identidade.
 
 ## 1. Primeiro acesso e perfis
 

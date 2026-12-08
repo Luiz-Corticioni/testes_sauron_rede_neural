@@ -21,7 +21,7 @@ laboratório ou demonstração e seus resultados não comprovam eventos reais.
 | Conferir o último ensaio local registrado | [Validação local de 07/12/2026](VALIDACAO_LOCAL_2026-12-07.md) |
 | Preparar apresentação de 30 minutos e responder perguntas técnicas | [Roteiro de apresentação](ROTEIRO_APRESENTACAO.md) |
 | Repetir o ensaio de backup em PostgreSQL descartável | [Restauração PostgreSQL](ENSAIO_RESTAURACAO_POSTGRESQL.md) |
-| Conferir evidências e limites da validação mais recente | [Validação da entrega](VALIDACAO_ENTREGA_2026-12-01.md) |
+| Consultar evidências históricas da entrega de 01/12 | [Validação da entrega](VALIDACAO_ENTREGA_2026-12-01.md) |
 | Comparar testes e migração em SQLite e PostgreSQL | [Paridade PostgreSQL](PARIDADE_POSTGRESQL_2026-12-02.md) |
 | Triar incidências e comparar dois relatórios Trivy | [Fila e comparação Trivy](EVOLUCAO_FILA_TRIVY.md) |
 | Vincular evidência de scanner a uma decisão humana de triagem | [Da evidência à decisão](FLUXO_EVIDENCIA_DECISAO.md) |
