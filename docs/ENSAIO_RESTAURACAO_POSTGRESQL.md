@@ -48,6 +48,20 @@ ausentes em backups antigos podem receber os valores padrão do esquema atual.
 Compare os dados relevantes após restaurar e não trate essa verificação como
 prova de equivalência de esquema entre versões.
 
+O comando `python manage.py backup --versionado` cria um envelope opcional v2
+que inclui, dentro da cifra, os nomes das migrações aplicadas na origem. Na
+restauração, o conjunto precisa coincidir exatamente com o destino, ou a carga
+é recusada. A mesma comparação vale para a restauração SQLite legada. Coincidência
+de nomes não garante que os arquivos das migrações ou o esquema físico sejam
+idênticos; continue conferindo dados, restrições e auditoria após o ensaio.
+
+O formato padrão e os backups já existentes continuam aceitos. O modo v2 é
+opt-in: agendador e comando sem a opção continuam produzindo o formato antigo.
+Versões anteriores do Sauron não reconhecem o envelope v2; antes de uma possível
+reversão de versão, preserve também um backup no formato antigo e teste sua
+restauração com a versão que será usada. Nunca descarte cópias existentes apenas
+porque o backup versionado foi criado.
+
 ## Ensaio isolado
 
 1. Crie um banco PostgreSQL novo e dedicado chamado `sauron_migracao_*`, sem web,

@@ -23,6 +23,16 @@ from .base_transacional import BancoTransacionalTeste
 
 
 class GuardaRestauracao(SimpleTestCase):
+    def test_envelope_recusa_versao_e_manifesto_invalidos(self):
+        from inventario.infraestrutura.backup import decodificar_fixture
+        valido = {'formato': 'sauron.backup', 'versao': 2,
+                  'migracoes': [['inventario', '0001_initial']], 'objetos': []}
+        for alteracao in ({'versao': 3}, {'versao': True}, {'migracoes': []},
+                          {'migracoes': [['app', ''], ['app', 'x']]},
+                          {'migracoes': [['app', 'x'], ['app', 'x']]}):
+            with self.subTest(alteracao=alteracao), self.assertRaises(ValueError):
+                decodificar_fixture(json.dumps({**valido, **alteracao}).encode())
+
     def test_recusa_destino_antes_de_abrir_backup(self):
         with patch("inventario.management.commands.ensaiar_restauracao_postgres.restaurar_direto") as restaurar:
             with self.assertRaises(CommandError):
@@ -60,6 +70,11 @@ class RestauracaoPostgres(BancoTransacionalTeste):
                 ativo = Ativo.objects.create(tipo='1', nome='Origem PostgreSQL', fabricante='Teste', sala=sala)
                 identificador = ativo.pk
                 backup = backup_sqlite()
+                backup_versionado = backup_sqlite(versionado=True)
+                envelope = json.loads(Fernet(chave).decrypt(backup_versionado.read_bytes()))
+                envelope['migracoes'].append(['inventario', '9999_inexistente'])
+                versao_incompativel = Path(pasta) / 'migracoes-incompativeis.fernet'
+                versao_incompativel.write_bytes(Fernet(chave).encrypt(json.dumps(envelope).encode()))
                 itens = json.loads(Fernet(chave).decrypt(backup.read_bytes()))
                 registro = next(item for item in itens if item['model'] == 'inventario.registroauditoria')
                 registro['fields']['hash'] = '0' * 64
@@ -67,6 +82,9 @@ class RestauracaoPostgres(BancoTransacionalTeste):
                 adulterado.write_bytes(Fernet(chave).encrypt(json.dumps(itens).encode()))
                 self._fixture_teardown()
                 with patch.dict(connection.settings_dict, {'NAME': 'sauron_migracao_teste_isolado'}):
+                    with self.assertRaisesMessage(CommandError, 'Migrações do backup diferem'):
+                        call_command('ensaiar_restauracao_postgres', arquivo=versao_incompativel, destino_descartavel=True)
+                    self.assertFalse(Ativo.objects.exists())
                     with self.assertRaisesMessage(CommandError, 'Cadeia de auditoria inválida'):
                         call_command('ensaiar_restauracao_postgres', arquivo=adulterado, destino_descartavel=True)
                     self.assertFalse(Ativo.objects.exists())
@@ -76,7 +94,7 @@ class RestauracaoPostgres(BancoTransacionalTeste):
                             call_command('ensaiar_restauracao_postgres', arquivo=backup, destino_descartavel=True)
                     self.assertFalse(Ativo.objects.exists())
                     with patch('sqlite3.connect', side_effect=AssertionError('SQLite não deve ser utilizado')):
-                        call_command('ensaiar_restauracao_postgres', arquivo=backup, destino_descartavel=True)
+                        call_command('ensaiar_restauracao_postgres', arquivo=backup_versionado, destino_descartavel=True)
                     self.assertEqual(Ativo.objects.get(pk=identificador).nome, 'Origem PostgreSQL')
                     self.assertTrue(get_user_model().objects.filter(username='postgres-origem').exists())
                     get_user_model().objects.create_user('criado-apos-restauracao', password='senha-de-ensaio')

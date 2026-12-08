@@ -17,7 +17,7 @@ from django.db.migrations.executor import MigrationExecutor
 from django.db.models.signals import m2m_changed
 
 from inventario.infraestrutura.auditoria import conectar_sinais_autenticacao, verificar_cadeia
-from inventario.infraestrutura.backup import PrecisaoJSONEncoder, cifra
+from inventario.infraestrutura.backup import PrecisaoJSONEncoder, cifra, decodificar_fixture
 from inventario.infraestrutura.ensaio_postgres import modelos_transferidos, tabelas_e_migracoes, validar_destino_descartavel
 
 
@@ -26,9 +26,9 @@ EXCLUIDOS = {'sessions.session', 'inventario.limitelogin', 'inventario.credencia
 
 def _ler_fixture(arquivo):
     try:
-        dados = cifra().decrypt(Path(arquivo).read_bytes())
+        dados, migracoes = decodificar_fixture(cifra().decrypt(Path(arquivo).read_bytes()))
         itens = json.loads(dados)
-    except (InvalidToken, UnicodeError, json.JSONDecodeError) as erro:
+    except (InvalidToken, UnicodeError, json.JSONDecodeError, ValueError) as erro:
         raise CommandError('Backup inválido ou chave Fernet incorreta.') from erro
     if not isinstance(itens, list) or not itens:
         raise CommandError('Formato de backup inválido.')
@@ -49,7 +49,7 @@ def _ler_fixture(arquivo):
         grupos[nome].append(item)
     if not {'contenttypes.contenttype', 'auth.permission'}.issubset(grupos):
         raise CommandError('Backup incompleto: tipos de conteúdo ou permissões ausentes.')
-    return dados, grupos, permitidos
+    return dados, grupos, permitidos, migracoes
 
 
 def _comparar(grupos, permitidos):
@@ -83,7 +83,7 @@ def _comparar(grupos, permitidos):
 def restaurar_direto(arquivo, confirmado=False):
     """Exige confirmação explícita e um destino de ensaio vazio."""
     validar_destino_descartavel(confirmado)
-    dados, grupos, permitidos = _ler_fixture(arquivo)
+    dados, grupos, permitidos, migracoes_origem = _ler_fixture(arquivo)
     modelos = modelos_transferidos()
     tabelas, migracoes = tabelas_e_migracoes('default')
     conhecidas = {m._meta.db_table for m in modelos} | {'django_migrations', 'django_session'}
@@ -102,6 +102,8 @@ def restaurar_direto(arquivo, confirmado=False):
                 cursor.execute(f'LOCK TABLE {nomes} IN ACCESS EXCLUSIVE MODE NOWAIT')
                 if tabelas_e_migracoes('default') != (tabelas, migracoes):
                     raise CommandError('O esquema mudou durante a restauração.')
+                if migracoes_origem is not None and migracoes_origem != migracoes:
+                    raise CommandError('Migrações do backup diferem do destino; restauração recusada.')
                 tecnicas = {'inventario_contadorativo': 'ultimo', 'inventario_travadominio': 'versao'}
                 ignoradas = {'django_migrations', 'django_content_type', 'auth_permission', *tecnicas}
                 for tabela in sorted(tabelas - ignoradas):

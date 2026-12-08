@@ -9,6 +9,37 @@ from .base import BancoTesteComBackup
 
 
 class PublicacaoBackup(BancoTesteComBackup):
+    def test_comando_backup_versionado_e_opt_in(self):
+        import json
+        from io import StringIO
+        from django.core.management import call_command
+        chave = Fernet.generate_key()
+        with override_settings(SAURON_BACKUP_KEY=chave.decode(), SAURON_BACKUP_DESTINO_ADICIONAL=''):
+            anteriores = set((settings.DATA_DIR / 'backups').glob('sauron-*.json.fernet'))
+            call_command('backup', '--versionado', stdout=StringIO())
+            arquivos = list(set((settings.DATA_DIR / 'backups').glob('sauron-*.json.fernet')) - anteriores)
+            self.assertEqual(len(arquivos), 1)
+            self.assertEqual(json.loads(Fernet(chave).decrypt(arquivos[0].read_bytes()))['versao'], 2)
+
+    def test_backup_versionado_restaura_sqlite_e_recusa_migracoes_diferentes(self):
+        import json
+        chave = Fernet.generate_key()
+        with override_settings(SAURON_BACKUP_KEY=chave.decode(), SAURON_BACKUP_DESTINO_ADICIONAL=''):
+            arquivo = backup_sqlite(versionado=True)
+            conteudo = json.loads(Fernet(chave).decrypt(arquivo.read_bytes()))
+            self.assertEqual(conteudo['versao'], 2)
+            self.assertIn(['inventario', '0059_identificadoresarquivoscanner'], conteudo['migracoes'])
+            destino = settings.DATA_DIR / 'versionado.sqlite3'
+            restaurar_backup(arquivo, destino)
+            self.assertTrue(destino.exists())
+            conteudo['migracoes'].append(['inventario', '9999_teste_inexistente'])
+            incompat = settings.DATA_DIR / 'incompativel.fernet'
+            incompat.write_bytes(Fernet(chave).encrypt(json.dumps(conteudo).encode()))
+            rejeitado = settings.DATA_DIR / 'rejeitado.sqlite3'
+            with self.assertRaisesMessage(ValueError, 'Migrações do backup diferem'):
+                restaurar_backup(incompat, rejeitado)
+            self.assertFalse(rejeitado.exists())
+
     def test_publicacao_interrompida_nao_deixa_backup_parcial_ou_sobrescreve(self):
         destino = settings.DATA_DIR / 'backup.fernet'
         with patch('inventario.infraestrutura.backup.os.fsync', side_effect=OSError('falha')):

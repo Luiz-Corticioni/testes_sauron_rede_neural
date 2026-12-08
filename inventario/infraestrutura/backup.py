@@ -61,7 +61,29 @@ def publicar_token(destino, token):
             temporario.unlink(missing_ok=True)
 
 
-def backup_sqlite(retencao=None):
+def decodificar_fixture(dados):
+    """Aceita o formato histórico e o envelope opcional com migrações."""
+    conteudo = json.loads(dados)
+    if isinstance(conteudo, list):
+        return dados, None
+    if (not isinstance(conteudo, dict) or set(conteudo) != {'formato', 'versao', 'migracoes', 'objetos'}
+            or conteudo['formato'] != 'sauron.backup' or type(conteudo['versao']) is not int
+            or conteudo['versao'] != 2 or not isinstance(conteudo['objetos'], list)
+            or not isinstance(conteudo['migracoes'], list) or not conteudo['migracoes']):
+        raise ValueError('Formato de backup inválido ou versão não suportada.')
+    migracoes = set()
+    for item in conteudo['migracoes']:
+        if (not isinstance(item, list) or len(item) != 2
+                or any(not isinstance(valor, str) or not valor for valor in item)):
+            raise ValueError('Manifesto de migrações inválido.')
+        migracoes.add(tuple(item))
+    if len(migracoes) != len(conteudo['migracoes']):
+        raise ValueError('Manifesto de migrações contém duplicatas.')
+    fixture = json.dumps(conteudo['objetos'], ensure_ascii=False).encode()
+    return fixture, migracoes
+
+
+def backup_sqlite(retencao=None, versionado=False):
     """Nome legado: exportação lógica também suporta backend PostgreSQL configurado."""
     if connection.vendor == "postgresql" and connection.in_atomic_block:
         raise ValueError("Backup PostgreSQL exige execução fora de uma transação existente para preservar a consistência.")
@@ -151,7 +173,9 @@ def backup_sqlite(retencao=None):
                 for item in itens:
                     item["fields"].update(codigo_hash="", nonce="", pode_adotar=False, expira_em=None)
             objetos.extend(itens)
-        dados=json.dumps(objetos,cls=PrecisaoJSONEncoder,ensure_ascii=False).encode()
+        conteudo = {'formato': 'sauron.backup', 'versao': 2,
+                    'migracoes': sorted([list(item) for item in aplicadas]), 'objetos': objetos} if versionado else objetos
+        dados=json.dumps(conteudo,cls=PrecisaoJSONEncoder,ensure_ascii=False).encode()
         token=criptografia.encrypt(dados)
         publicar_token(destino, token)
         adicional=settings.SAURON_BACKUP_DESTINO_ADICIONAL
@@ -171,9 +195,7 @@ def restaurar_backup(arquivo,saida):
     if destino.exists():
         raise ValueError("Restauração exige arquivo de destino novo; nenhum banco é sobrescrito.")
     try:
-        dados=cifra().decrypt(Path(arquivo).read_bytes())
-        if not isinstance(json.loads(dados),list):
-            raise ValueError("Formato de backup inválido.")
+        dados, migracoes_origem = decodificar_fixture(cifra().decrypt(Path(arquivo).read_bytes()))
     except (InvalidToken,UnicodeError,json.JSONDecodeError) as erro:
         raise ValueError("Backup inválido ou chave Fernet incorreta.") from erro
     destino.parent.mkdir(parents=True,exist_ok=True)
@@ -188,8 +210,14 @@ def restaurar_backup(arquivo,saida):
                         SAURON_AUDIT_HMAC_KEY=settings.SAURON_AUDIT_HMAC_KEY)
         raiz=Path(__file__).resolve().parents[2]
         try:
-            for comando in (["migrate","--noinput"],["carregar_fixture_restauracao",str(fixture)],["verificar_auditoria", "--somente-cadeia"]):
+            comandos = (["migrate","--noinput"],["carregar_fixture_restauracao",str(fixture)],["verificar_auditoria", "--somente-cadeia"])
+            for indice, comando in enumerate(comandos):
                 subprocess.run([sys.executable,str(raiz/"manage.py"),*comando],cwd=raiz,env=ambiente,check=True,capture_output=True,text=True)  # nosec B603
+                if indice == 0 and migracoes_origem is not None:
+                    with closing(sqlite3.connect(temporario)) as banco:
+                        migracoes_destino = set(banco.execute('SELECT app, name FROM django_migrations'))
+                    if migracoes_origem != migracoes_destino:
+                        raise ValueError('Migrações do backup diferem do destino; restauração recusada.')
             with closing(sqlite3.connect(temporario)) as banco:
                 banco.execute("PRAGMA wal_checkpoint(TRUNCATE)")
                 banco.execute("PRAGMA journal_mode=DELETE")

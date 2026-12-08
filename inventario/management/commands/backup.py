@@ -10,10 +10,11 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--retencao", type=int)
+        parser.add_argument("--versionado", action="store_true", help="Inclui manifesto cifrado das migrações; exige restaurador compatível.")
 
     def handle(self, *args, **options):
         try:
-            caminho = backup_sqlite(options["retencao"])
+            caminho = backup_sqlite(options["retencao"], versionado=True) if options["versionado"] else backup_sqlite(options["retencao"])
         except (OSError, ValueError, TimeoutError, sqlite3.Error) as erro:
             raise CommandError(str(erro)) from erro
         self.stdout.write(self.style.SUCCESS(f"Backup criado: {caminho}"))
