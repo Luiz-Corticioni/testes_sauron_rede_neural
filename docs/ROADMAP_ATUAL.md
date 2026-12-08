@@ -1,6 +1,6 @@
 # Roadmap e limitações do Sauron
 
-Atualizado em 07/12/2026 na branch `evolução`. Este documento distingue código
+Atualizado em 08/12/2026. Este documento distingue código
 presente de validação real; relatórios históricos preservam seus resultados de
 teste e não certificam versões posteriores.
 
@@ -15,7 +15,7 @@ teste e não certificam versões posteriores.
 | Investigações | Uma [trilha textual ligada à incidência](INVESTIGACOES.md) registra hipóteses, referências, análises e conclusões humanas. O [fluxo de scanner até decisão](FLUXO_EVIDENCIA_DECISAO.md) vincula revisão, arquivo e incidência a uma decisão humana, sem confirmar automaticamente o tratamento. Os [PURLs Trivy](IDENTIDADE_COMPONENTES_SCANNER.md) são aproveitados apenas em casos limitados e inequívocos; não há equivalência geral por CPE ou OSV. A trilha textual não armazena nem verifica anexos e não confirma ataques. |
 | Remediação | Comparação Trivy e emissão OpenVEX cobrem recortes específicos. Jira e GLPI vêm desativados e foram testados com simulações; a homologação externa e reconciliação de envios incertos permanecem pendentes. |
 | Visão executiva | O relatório usa registros existentes, com faixa de simulações e avisos de limitação. Precisa de avaliação com stakeholders e acessibilidade; não constitui certificação. |
-| Entrega | O CI inclui SBOM como artefato, testes e análise de imagem, mas a execução da branch e publicação do artefato devem ser verificadas no GitHub. Implantação e validação no servidor exigem ambiente autorizado. O posicionamento e os avisos dos laboratórios foram atualizados nesta branch. |
+| Entrega | O CI inclui SBOM como artefato, testes e análise de imagem, mas a execução da revisão e publicação do artefato devem ser verificadas no GitHub. Implantação e validação no servidor exigem ambiente autorizado. O catálogo apresenta as [áreas Alethion](GUIA_MODULOS_ALETHION.md), sem separação de serviços ou bancos. |
 
 ## Limites dos laboratórios
 

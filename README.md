@@ -1,6 +1,6 @@
-# Sauron — observatório de exposição cibernética
+# Alethion — observatório de exposição cibernética
 
-O Sauron é um inventário de ativos e vulnerabilidades que ajuda equipes técnicas e
+O Alethion, anteriormente apresentado como Sauron, é um inventário de ativos e vulnerabilidades que ajuda equipes técnicas e
 responsáveis pelo negócio a entender dependências, acompanhar tratamentos e discutir
 prioridades de segurança. Possui uma **interface gráfica no navegador** e uma
 interface de terminal. É um protótipo de apoio à decisão: seus cálculos e sugestões
@@ -8,7 +8,7 @@ dependem dos dados cadastrados e não comprovam, por si só, uma invasão ou a s
 do ambiente. Sua proposta é ajudar organizações sem SOC dedicado a priorizar
 exposições de forma explicável e auditável, com dados revisados por pessoas.
 
-## O que o Sauron não é
+## O que o Alethion não é
 
 - Não substitui EDR, SIEM, scanner de vulnerabilidades ou equipe de resposta.
 - Um mapa de dependências não prova que um ataque ocorreu ou que um caminho é explorável.
@@ -17,6 +17,15 @@ exposições de forma explicável e auditável, com dados revisados por pessoas.
 - Euler, contágio, sistema imune e iscas são recursos de laboratório ou demonstração; exigem avaliação antes de qualquer uso operacional.
 
 Consulte o [roadmap atual e as pendências](docs/ROADMAP_ATUAL.md) para distinguir o que está implementado do que ainda precisa de validação.
+O [guia das áreas](docs/GUIA_MODULOS_ALETHION.md) explica os nomes Skopos, Atlas,
+Lumen, Krisis, Mneme, Nexus, Tyche, Praxis, Logos, Lab e Core. A transição de
+marca é gradual: nomes técnicos e vários documentos históricos ainda usam Sauron.
+
+Para atualizar uma instalação anterior, preserve e teste uma cópia do banco,
+arquivos e chaves antes de aplicar as migrações. O Compose PostgreSQL cria um
+banco separado: ele não transfere automaticamente os dados do SQLite. Consulte o
+[plano de troca e retorno](docs/PLANO_TROCA_ROLLBACK_POSTGRESQL.md) antes de
+alterar uma instalação existente.
 
 ## Comece por aqui
 

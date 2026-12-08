@@ -1,11 +1,12 @@
 # Hub: responsabilidades e contratos existentes
 
-Este mapa descreve a branch `evolução` no início da organização do hub. Os
+Este mapa descreve a organização do hub na evolução para Alethion. Os
 nomes de áreas são agrupamentos conceituais: não são aplicações independentes,
 plugins instaláveis ou serviços implantados separadamente. O produto continua
-um projeto Django com persistência compartilhada. O nome Alethion é uma direção
-visual em estudo; os identificadores técnicos e a marca exibida pela aplicação
-ainda não foram migrados.
+um projeto Django com persistência compartilhada. O catálogo e o cabeçalho usam
+Alethion; identificadores técnicos, URLs e outros textos preservam nomes legados.
+Os nomes e acessos por área estão no [guia dos módulos](GUIA_MODULOS_ALETHION.md)
+e no registro `inventario/hub/modulos.py`; a autorização continua nas rotas.
 
 ## Limites e responsabilidades observados
 
@@ -21,7 +22,7 @@ ainda não foram migrados.
 | Grafos e cobertura | `dominio/grafo_relacoes.py`, `aplicacao/relacoes.py`, `cobertura.py`, `contexto_grafo_servicos.py` | Alcance estrutural em camada e escopo declarados, com evidências limitadas e interseção dos destinos exibidos com serviços. Não prova exploração nem interrupção. |
 | Risco e finanças | `aplicacao/risco.py`, `montecarlo.py`, `montecarlo_v2.py`, `cenario_financeiro.py`, `fair.py` | Cálculo de risco, simulações e sensibilidade com hipóteses; modelos possuem escopos e limitações próprios. |
 | Confiabilidade e relatórios | `aplicacao/estado_fontes.py`, `qualidade_dados.py`, `relatorio_tecnico.py`, `visao_executiva.py` | Resumos e exportações de dados existentes, sujeitos a permissões e limites; situação local não é prova de conectividade ou segurança. |
-| Interfaces e operação | `web/urls.py`, `web/api_v1.py`, `cli_menus/`, `infraestrutura/backup.py` | Web, CLI e API de leitura usam lógica compartilhada. Backup lógico suporta PostgreSQL; o processo de restauração documentado usa SQLite intermediário e ensaio de PostgreSQL descartável. |
+| Interfaces e operação | `web/urls.py`, `web/api_v1.py`, `cli_menus/`, `infraestrutura/backup.py` | Web, CLI e API de leitura usam lógica compartilhada. Backup lógico suporta PostgreSQL; há restauração direta em PostgreSQL descartável, sem homologação operacional em produção. |
 
 ## Contratos internos encontrados
 
@@ -86,12 +87,15 @@ dos metadados de origem, prévias, falhas e persistência segue pendente.
 
 ## Catálogo do hub
 
-A página `hub/`, acessível pelo menu **Catálogo do hub**, apresenta áreas e
+A página `hub/`, acessível pelo menu **Áreas do Alethion**, apresenta áreas e
 integrações visíveis conforme as permissões da conta. Os estados de Wazuh, Jira e
 GLPI refletem apenas a configuração local; a página não consulta os fornecedores
 nem comprova conectividade, credenciais ou homologação. Scanner e observações
 são apresentados como importações offline com escopo limitado. O catálogo não
 executa integrações nem altera dados e não enumera áreas restritas ao usuário.
+Cada área também possui uma página de navegação em `hub/area/<nome>/` e apresenta
+somente os acessos autorizados. Uma área indisponível retorna 404. O registro
+de acessos não substitui a autorização verificada pelas rotas de destino.
 
 O histórico auditado de importações exige permissão de auditoria e filtra eventos
 pelas permissões da fonte. Mostra eventos já registrados de importação e falhas

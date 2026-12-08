@@ -1,4 +1,4 @@
-# Documentação do Sauron
+# Documentação do Alethion
 
 [← Voltar ao README](../README.md) · [Manual de uso](GUIA_DE_USO.md)
 
@@ -16,6 +16,9 @@ laboratório ou demonstração e seus resultados não comprovam eventos reais.
 
 | Necessidade | Documento |
 |---|---|
+| Entender os nomes e acessos das áreas do hub | [Áreas do Alethion](GUIA_MODULOS_ALETHION.md) |
+| Planejar a troca de SQLite para PostgreSQL com retorno | [Plano de troca e retorno](PLANO_TROCA_ROLLBACK_POSTGRESQL.md) |
+| Conferir o último ensaio local registrado | [Validação local de 07/12/2026](VALIDACAO_LOCAL_2026-12-07.md) |
 | Preparar apresentação de 30 minutos e responder perguntas técnicas | [Roteiro de apresentação](ROTEIRO_APRESENTACAO.md) |
 | Repetir o ensaio de backup em PostgreSQL descartável | [Restauração PostgreSQL](ENSAIO_RESTAURACAO_POSTGRESQL.md) |
 | Conferir evidências e limites da validação mais recente | [Validação da entrega](VALIDACAO_ENTREGA_2026-12-01.md) |
