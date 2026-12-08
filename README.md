@@ -1,56 +1,86 @@
-# Alethion — observatório de exposição cibernética
+<div align="center">
+  <img src="docs/assets/alethion-capa.svg" alt="Alethion: observatório de exposição cibernética. Um selo de poço cercado por linhas que representam conexões." width="100%">
 
-O Alethion, anteriormente apresentado como Sauron, é um inventário de ativos e vulnerabilidades que ajuda equipes técnicas e
-responsáveis pelo negócio a entender dependências, acompanhar tratamentos e discutir
-prioridades de segurança. Possui uma **interface gráfica no navegador** e uma
-interface de terminal. É um protótipo de apoio à decisão: seus cálculos e sugestões
-dependem dos dados cadastrados e não comprovam, por si só, uma invasão ou a segurança
-do ambiente. Sua proposta é ajudar organizações sem SOC dedicado a priorizar
-exposições de forma explicável e auditável, com dados revisados por pessoas.
+# Alethion
 
-## O que o Alethion não é
+  **Observe o contexto. Investigue as evidências. Decida com clareza.**
 
-- Não substitui EDR, SIEM, scanner de vulnerabilidades ou equipe de resposta.
-- Um mapa de dependências não prova que um ataque ocorreu ou que um caminho é explorável.
-- Cenários financeiros são simulações com premissas, não previsões de perdas reais.
-- Resultados e referências de controles não constituem certificação de segurança ou conformidade.
-- Euler, contágio, sistema imune e iscas são recursos de laboratório ou demonstração; exigem avaliação antes de qualquer uso operacional.
+  [Conheça as áreas](#um-hub-várias-perspectivas) · [Experimente](#abrir-a-interface-gráfica) · [Documentação](docs/README.md) · [Roadmap e limites](docs/ROADMAP_ATUAL.md)
+</div>
 
-Consulte o [roadmap atual e as pendências](docs/ROADMAP_ATUAL.md) para distinguir o que está implementado do que ainda precisa de validação.
-O [guia das áreas](docs/GUIA_MODULOS_ALETHION.md) explica os nomes Skopos, Atlas,
-Lumen, Krisis, Mneme, Nexus, Tyche, Praxis, Logos, Lab e Core. A transição de
-marca é gradual: nomes técnicos e vários documentos históricos ainda usam Sauron.
+---
 
-Para atualizar uma instalação anterior, preserve e teste uma cópia do banco,
-arquivos e chaves antes de aplicar as migrações. O Compose PostgreSQL cria um
-banco separado: ele não transfere automaticamente os dados do SQLite. Consulte o
-[plano de troca e retorno](docs/PLANO_TROCA_ROLLBACK_POSTGRESQL.md) antes de
-alterar uma instalação existente.
+## Uma visão compartilhada do risco
+
+O Alethion, anteriormente apresentado como Sauron, reúne inventário, vulnerabilidades,
+fontes de dados e cenários para ajudar equipes técnicas e responsáveis pelo negócio
+a compreender a exposição cibernética. É um protótipo de apoio à decisão, com
+interface web e de terminal: seus resultados dependem dos dados cadastrados e da
+revisão humana.
+
+```mermaid
+flowchart LR
+    A["1 · Conhecer<br/>Ativos e serviços"] --> B["2 · Investigar<br/>Fontes e evidências"]
+    B --> C["3 · Contextualizar<br/>Relações e prioridades"]
+    C --> D["4 · Decidir<br/>Tratamento e registro"]
+    C -. "premissas" .-> E["Explorar cenários<br/>Impacto financeiro"]
+    D --> F["Comunicar<br/>Visões e relatórios"]
+```
+
+Uma incidência conecta uma vulnerabilidade a um ativo. A partir dela, a equipe pode
+revisar evidências, investigar o contexto, registrar decisões e acompanhar o
+tratamento. As simulações financeiras ajudam a discutir hipóteses; não preveem
+perdas reais nem comprovam que um ataque ocorrerá.
+[Veja o fluxo de evidência até decisão](docs/FLUXO_EVIDENCIA_DECISAO.md).
+
+## Um hub, várias perspectivas
+
+| Área | Para explorar | Comece por |
+|:---|:---|:---|
+| **Skopos** | Panorama da exposição | Visão geral |
+| **Atlas** | Ativos, software e serviços de negócio | Ativos ou Serviços de negócio |
+| **Lumen** | Fontes, evidências e importações | Estado das fontes ou comparação de scanner |
+| **Krisis** | Incidências, prioridades e decisões | Fila de decisões |
+| **Mneme** | Investigações e hipóteses | Investigações de uma incidência |
+| **Nexus** | Dependências, grafos e cobertura | Grafo de relações |
+| **Tyche** | Cenários de risco e impacto financeiro | Monte Carlo |
+| **Praxis** | Acompanhamento de tratamentos | Incidências ou Alertas e decisões |
+| **Logos** | Comunicação dos resultados | Visão executiva |
+| **Lab** | Modelos e experiências exploratórias | Modo Euler, Sistema imune ou Sensores de isca |
+| **Core** | Operação, auditoria e integrações | Guia rápido ou documentação da API |
+
+O catálogo mostra apenas os acessos permitidos à conta. As áreas organizam uma
+mesma aplicação Django; não são serviços independentes. A mudança de marca é
+gradual, portanto arquivos, variáveis e documentos históricos ainda podem usar
+**Sauron**. [Conheça as áreas e seus limites](docs/GUIA_MODULOS_ALETHION.md) e a
+[arquitetura do hub](docs/ARQUITETURA_HUB_MODULOS.md).
+
+## Antes de interpretar os resultados
+
+- O Alethion não substitui EDR, SIEM, scanners ou uma equipe de resposta.
+- Um vínculo ou caminho no grafo não comprova ataque, exploração ou impacto real.
+- Cenários financeiros são simulações condicionadas às premissas informadas.
+- Resultados e referências de controles não são certificações de segurança ou conformidade.
+- Euler, contágio, sistema imune e iscas são recursos exploratórios; precisam de avaliação antes de uso operacional.
+
+O [roadmap atual](docs/ROADMAP_ATUAL.md) distingue implementações, testes e
+pendências. Para atualizar uma instalação existente, preserve e teste uma cópia
+do banco, arquivos e chaves: o Compose PostgreSQL cria um banco separado e **não
+migra automaticamente os dados do SQLite**. Consulte o [plano de troca e retorno](docs/PLANO_TROCA_ROLLBACK_POSTGRESQL.md).
 
 ## Comece por aqui
 
 | Quero... | Acesse |
-|---|---|
-| Instalar e abrir no meu computador Windows | [Primeiro acesso no Windows](docs/INSTALACAO_WINDOWS.md) |
-| Instalar e abrir no Linux | [Instalação Linux](docs/INSTALACAO_LINUX.md) |
-| Usar a interface, do cadastro aos relatórios | [Manual de uso](docs/GUIA_DE_USO.md) |
-| Criar o primeiro administrador e configurar o segundo fator | [Primeiro administrador e login](#primeiro-administrador-e-login) e [e-mail e MFA](docs/EMAIL_E_MFA.md) |
-| Integrar consultas com outra aplicação | [Credenciais de integração](docs/CREDENCIAIS_INTEGRACAO.md) |
-| Entender os resultados sem conhecimento técnico profundo | [Guia simples das funcionalidades](docs/GUIA_SIMPLES_REANALISE_2026-11-10.md) |
-| Entender lacunas e qualidade das evidências | [Qualidade dos dados](docs/QUALIDADE_DADOS.md) |
-| Executar com Docker ou implantar em servidor | [Docker](docs/DOCKER_TRABALHO_2.md) e [implantação](docs/IMPLANTACAO.md) |
-| Acompanhar requisitos da Sprint 5 | [Rastreabilidade e pendências](docs/SPRINT5_RASTREABILIDADE.md) |
-| Entender a licença e os componentes de terceiros | [Licença do Sauron](docs/DECISAO_LICENCA.md) |
-| Testar sensores de isca e eventos fictícios | [Guia de honeypot](docs/HONEYPOT_FASE1.md) |
-| Encontrar documentos técnicos e relatórios | [Índice da documentação](docs/README.md) |
-| Preparar visão executiva e imprimir relatório | [Visão executiva — fase 7](docs/RELATORIO_FASE_7_2026-11-24.md) |
-| Conferir as alterações recentes de instalação e TOTP | [Relatório de 11/11/2026](docs/RELATORIO_INSTALACAO_E_TOTP_2026-11-11.md) |
-| Entender o plano e as premissas da análise financeira | [Risco financeiro e contexto empresarial](docs/PLANO_RISCO_FINANCEIRO_2026-11-11.md) |
-| Entender os componentes e critérios da interface | [Sistema visual](docs/DESIGN_SISTEMA.md) |
-| Entender a correção de edições concorrentes | [Relatório de concorrência](docs/RELATORIO_CONCORRENCIA_2026-11-12.md) |
+|:---|:---|
+| Instalar no Windows ou Linux | [Windows](docs/INSTALACAO_WINDOWS.md) · [Linux](docs/INSTALACAO_LINUX.md) |
+| Subir com Docker ou planejar implantação | [Docker](docs/DOCKER_TRABALHO_2.md) · [Implantação](docs/IMPLANTACAO.md) |
+| Preparar administrador e segundo fator | [Primeiro administrador e login](#primeiro-administrador-e-login) · [E-mail e MFA](docs/EMAIL_E_MFA.md) |
+| Aprender a usar cada funcionalidade | [Manual de uso](docs/GUIA_DE_USO.md) · [Guia simples](docs/GUIA_SIMPLES_REANALISE_2026-11-10.md) |
+| Entender dados, arquitetura e limitações | [Qualidade dos dados](docs/QUALIDADE_DADOS.md) · [Arquitetura](docs/ARQUITETURA.md) · [Roadmap](docs/ROADMAP_ATUAL.md) |
+| Integrar ou conhecer a documentação técnica | [Credenciais de integração](docs/CREDENCIAIS_INTEGRACAO.md) · [Índice completo](docs/README.md) |
 
-O código próprio do Sauron é disponibilizado sob a [Apache License 2.0](LICENSE).
-Componentes de terceiros mantêm suas próprias licenças e avisos; consulte a
+O código próprio é disponibilizado sob a [Apache License 2.0](LICENSE).
+Componentes de terceiros mantêm suas respectivas licenças e avisos; consulte a
 [decisão de licença](docs/DECISAO_LICENCA.md).
 
 ## Abrir a interface gráfica
@@ -154,6 +184,20 @@ oito CVEs reais e relações hipotéticas; não altera inventários preenchidos.
 FIRST tem data de 27/11/2026 e fica desatualizada após dois dias. Na página de simulação financeira,
 use **Consultar FIRST e atualizar EPSS** para obter dados recentes; isso depende de rede e permissões.
 Produtos e CVEs são reais, mas configuração, ocorrências e impactos são hipóteses, não detecções.
+
+Há ainda duas versões alternativas da Aurora, **conturbada** e **controlada**,
+com 50 ativos fictícios e 32 CVEs reais em cada cenário. Para preparar uma delas
+em um inventário vazio, escolha apenas um comando:
+
+```bash
+python manage.py seed_demo --cenario-aurora conturbado
+python manage.py seed_demo --cenario-aurora controlado
+```
+
+As fotografias EPSS e KEV são datadas; ocorrências e relações são hipotéticas. O
+comando não carrega o cenário quando detecta dados nos modelos principais do
+inventário. Para preservar seus dados e comparar cenários, use bancos de teste
+separados. Consulte o [manual de uso](docs/GUIA_DE_USO.md).
 
 Um percurso para conhecer o sistema com dados fictícios:
 

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-labelledby="title desc">
+  <title id="title">Alethion — observatório de exposição cibernética</title>
+  <desc id="desc">Selo inspirado em um poço, em fundo escuro com linhas finas que sugerem conexões.</desc>
+  <defs><linearGradient id="fundo" x2="1" y2="1"><stop stop-color="#101c25"/><stop offset="1" stop-color="#20343c"/></linearGradient></defs>
+  <rect width="1200" height="300" rx="8" fill="url(#fundo)"/>
+  <g fill="none" stroke="#91b6b3" stroke-opacity=".16" stroke-width="1">
+    <path d="M770 0l84 86 138-36 107 72 101-30M765 300l91-77 111 26 128-76 105 41M854 86l2 137 111 26 25-199M1099 122l-4 51M967 249l125 51"/>
+    <circle cx="854" cy="86" r="5"/><circle cx="992" cy="50" r="5"/><circle cx="1099" cy="122" r="5"/><circle cx="856" cy="223" r="5"/><circle cx="967" cy="249" r="5"/><circle cx="1095" cy="173" r="5"/>
+  </g>
+  <g transform="translate(74 75) scale(1.17)" fill="none" stroke="#efece3" stroke-linecap="butt" stroke-linejoin="round">
+    <path stroke-width="8" d="M54 9 C40 10 29 16 20 26 M15 32 C9 40 7 51 8 61 M8 68 C9 80 13 90 20 99 M25 105 C33 113 43 117 53 119 M61 120 C72 120 82 117 91 112 M98 108 C108 100 114 90 117 80 M119 72 C120 61 118 51 115 44 M111 36 C107 29 103 25 98 21"/>
+    <path stroke-width="7" d="M58 23 C48 24 39 28 32 34 M27 39 C22 46 20 55 21 63 M22 70 C23 79 27 86 33 92 M38 97 C45 102 53 105 61 105 M68 104 C77 103 84 100 90 95 M95 90 C101 84 104 76 105 68 M105 61 C104 53 102 46 98 40 M93 35 C87 29 80 26 74 24"/>
+    <path stroke-width="5.5" d="M59 37 C52 38 46 41 42 46 M39 51 C36 57 36 63 37 69 M40 75 C43 81 49 85 55 87 M61 89 C67 89 74 87 79 84 M84 79 C88 74 90 68 90 62 M89 56 C88 50 84 46 80 43 M75 40 C71 38 67 37 64 37"/>
+    <g stroke="#bb805e" stroke-width="8"><path d="M63 8 C75 8 85 11 93 16"/><path d="M22 104 C27 109 32 112 37 114"/></g>
+  </g>
+  <text x="270" y="140" fill="#f3f0e9" font-family="Georgia, serif" font-size="67" letter-spacing="8">ALETHION</text>
+  <path d="M274 163h74" stroke="#bb805e" stroke-width="3"/>
+  <text x="274" y="199" fill="#b5ccc8" font-family="Arial, sans-serif" font-size="20" letter-spacing="1">OBSERVATÓRIO DE EXPOSIÇÃO CIBERNÉTICA</text>
+</svg>
