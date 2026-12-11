@@ -8,6 +8,8 @@ atuais do formulário e envia um arquivo com:
 - Premissas do cenário, incluindo origem e data de referência declaradas.
 - Faixas, origem declarada para elas e resultados de cada variação individual.
 - Número de amostras, semente, versões dos modelos, Python e NumPy.
+- SHA-256 de três arquivos do modelo presentes em disco na exportação; se não
+  puderem ser lidos, o resultado informa indisponibilidade.
 - Avisos e componentes de qualidade retornados pela análise.
 
 O arquivo pode conter informações sensíveis: proteja-o e compartilhe-o apenas
@@ -19,9 +21,11 @@ gera evento de auditoria e permite baixar até as dez análises recentes. A
 gravação é recusada se o cenário mudar durante o cálculo. Esses registros entram
 no backup lógico; não são assinados nem provam a validade das premissas.
 
-Conserve também a versão exata do
-código e o ambiente de execução, pois o arquivo não inclui o código nem seu
-hash, e uma mesma semente não garante resultados idênticos em todo ambiente.
+Conserve a versão exata do código e o ambiente de execução. Os hashes são de
+uma seleção limitada de arquivos em disco no momento da exportação: não incluem
+o código, não comprovam que ele estava carregado durante o cálculo, não cobrem
+todas as dependências e não autenticam a origem. O código pode mudar durante a
+execução. Uma mesma semente não garante resultados idênticos em todo ambiente.
 
 Os valores são simulações condicionadas a hipóteses, não previsões. A análise
 varia uma premissa por vez e não é uma análise global de sensibilidade. A

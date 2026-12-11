@@ -141,6 +141,25 @@ def analisar_sensibilidade(cenario, usuario, faixas, n=10000, seed=42):
             "qualidade_dados": avaliar(qualidade["componentes"] + [origem_faixas])}
 
 
+def identificar_fontes_sensibilidade():
+    """Identifica arquivos em disco, sem afirmar que correspondem ao código carregado."""
+    from hashlib import sha256
+    from pathlib import Path
+    from django.conf import settings
+
+    caminhos = ('inventario/aplicacao/cenario_financeiro.py',
+                'inventario/matematica/cenario_financeiro.py',
+                'inventario/matematica/montecarlo.py')
+    hashes = {}
+    for caminho in caminhos:
+        try:
+            hashes[caminho] = sha256((Path(settings.BASE_DIR) / caminho).read_bytes()).hexdigest()
+        except OSError:
+            hashes[caminho] = None
+    return {'arquivos_sha256': hashes, 'completo': all(hashes.values()),
+            'limite': 'Arquivos em disco no momento da exportação; não provam o código carregado nem identificam todas as dependências.'}
+
+
 def exportacao_sensibilidade(cenario, resultado, origem):
     """Registra as entradas usadas, sem afirmar validação da origem declarada."""
     import sys
@@ -157,7 +176,8 @@ def exportacao_sensibilidade(cenario, resultado, origem):
         "premissas": {campo: getattr(cenario, campo) for campo in campos},
         "origem_faixas_declarada": origem,
         "resultado": resultado,
-        "ambiente": {"python": '.'.join(str(v) for v in sys.version_info[:3]), "numpy": numpy.__version__},
+        "ambiente": {"python": '.'.join(str(v) for v in sys.version_info[:3]), "numpy": numpy.__version__,
+                     "codigo_em_disco": identificar_fontes_sensibilidade()},
         "aviso": "Resultados hipotéticos para 30 dias; a origem é declarada e não foi verificada. O arquivo não é assinado nem comprova integridade.",
     }
 

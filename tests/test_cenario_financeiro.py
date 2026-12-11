@@ -319,8 +319,11 @@ class CenáriosFinanceiros(BancoTeste):
         self.assertEqual(self.client.get(url).url, "/mfa/")
 
     def test_exportacao_da_sensibilidade_registra_premissas_e_permite_recalculo(self):
+        from hashlib import sha256
         import json
+        from pathlib import Path
         from types import SimpleNamespace
+        from django.conf import settings
         from inventario.aplicacao.cenario_financeiro import analisar_sensibilidade
         from inventario.matematica.cenario_financeiro import simular_interrupcao
         c = self.salvar()
@@ -336,6 +339,13 @@ class CenáriosFinanceiros(BancoTeste):
         self.assertEqual(Decimal(documento["premissas"]["probabilidade"]), c.probabilidade)
         self.assertEqual(documento["origem_faixas_declarada"], "Hipótese do laboratório")
         self.assertEqual(documento["resultado"]["modelo_base"], "sauron.interrupcao/30d-v2")
+        codigo = documento['ambiente']['codigo_em_disco']
+        self.assertTrue(codigo['completo'])
+        self.assertEqual(len(codigo['arquivos_sha256']), 3)
+        self.assertTrue(all(len(h) == 64 for h in codigo['arquivos_sha256'].values()))
+        caminho = 'inventario/matematica/cenario_financeiro.py'
+        self.assertEqual(codigo['arquivos_sha256'][caminho], sha256((Path(settings.BASE_DIR) / caminho).read_bytes()).hexdigest())
+        self.assertIn('não provam o código carregado', codigo['limite'])
         self.assertIn("não foi verificada", documento["aviso"])
         faixas = {item['campo']: (item['minimo'], item['maximo']) for item in documento['resultado']['faixas']}
         repetido = analisar_sensibilidade(c, self.usuario, faixas,
@@ -351,6 +361,15 @@ class CenáriosFinanceiros(BancoTeste):
         sem = get_user_model().objects.create_user("sem-exportacao")
         self.autenticar(sem)
         self.assertEqual(self.client.post(url, dados).status_code, 403)
+
+    def test_identificacao_de_codigo_ausente_e_explicita(self):
+        from pathlib import Path
+        from unittest.mock import patch
+        from inventario.aplicacao.cenario_financeiro import identificar_fontes_sensibilidade
+        with patch.object(Path, 'read_bytes', side_effect=OSError('indisponível')):
+            resultado = identificar_fontes_sensibilidade()
+        self.assertFalse(resultado['completo'])
+        self.assertTrue(all(valor is None for valor in resultado['arquivos_sha256'].values()))
 
     def test_guardar_sensibilidade_preserva_retrato_e_restringe_escrita(self):
         import json

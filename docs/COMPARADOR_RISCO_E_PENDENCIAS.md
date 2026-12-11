@@ -47,7 +47,8 @@ correção ou perda real. Custos e fatores continuam sendo hipóteses.
    testar carga e comportamento sob alteração concorrente do inventário.
 3. **Reprodutibilidade financeira:** identificar versão efetiva do código e
    ambiente junto com premissas, sem afirmar que uma semente garante igualdade
-   entre plataformas; o histórico atual não inclui hash do código.
+   entre plataformas. A exportação registra hashes de alguns arquivos em disco,
+   mas não comprova o código carregado nem identifica todo o ambiente.
 4. **Dados e modelos:** backtest com históricos verificáveis, revisão independente
    das premissas, calibração financeira e análise global de sensibilidade. Não
    há base suficiente para declarar esses modelos validados.
