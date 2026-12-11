@@ -53,6 +53,10 @@ class IntegracaoMonteCarlo(BancoTeste):
         resposta = self.client.get(reverse("montecarlo"))
         for texto in ("VISÃO GERAL", "mc-kpi-media", "mc-kpi-p95", "mc-contexto", "enviada à API", "Loja Aurora", "mc-ranking", "mc-percentil95"):
             self.assertContains(resposta, texto)
+        self.assertContains(resposta, 'mc-busca-correcoes')
+        self.assertContains(resposta, 'mc-selecao-incidencias')
+        self.assertContains(resposta, self.i.pk)
+        self.assertContains(resposta, self.a.nome)
         self.client.logout()
         self.assertEqual(self.client.get(reverse("montecarlo")).status_code, 302)
 
@@ -67,6 +71,13 @@ class IntegracaoMonteCarlo(BancoTeste):
         self.assertEqual(self.client.post(reverse("api_montecarlo"), "{", content_type="application/json").status_code, 400)
         self.assertEqual(self.client.get(reverse("api_montecarlo")).status_code, 405)
         self.assertEqual(self.client.post(reverse("api_montecarlo"), {}).status_code, 400)
+
+    def test_selecao_limita_a_500_e_avisa_sem_inferir_cobertura_total(self):
+        with patch('inventario.web.views_analises.incidencias_elegiveis', return_value=[self.i] * 501):
+            resposta = self.client.get(reverse('montecarlo'))
+        self.assertContains(resposta, 'primeiros 500 vínculos elegíveis')
+        self.assertEqual(len(resposta.context['incidencias_selecao']), 500)
+        self.assertTrue(resposta.context['incidencias_limitadas'])
 
     def test_autenticacao_permissoes_csrf(self):
         self.client.logout()

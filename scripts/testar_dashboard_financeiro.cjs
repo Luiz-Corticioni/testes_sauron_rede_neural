@@ -21,7 +21,7 @@ parametros.dados = {C_min:"1", C_moda:"2", C_max:"3", I_min:"1", I_moda:"2", I_m
   A_min:"1", A_moda:"2", A_max:"3", n:"100", seed:"42", teto:"", exposicao_internet:"1", exposicao_interna:"1"};
 laboratorio.elements = {incidencias:no("incidencias")};
 contexto.dados = {custo_hora:"1000", recuperacao:"2000", horas_min:"4", horas_moda:"8", horas_max:"24"};
-let temporizador, resposta, contador = 0;
+let temporizador, resposta, corpoEnviado, contador = 0;
 const ambiente = {
   CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
   document: {dispatchEvent: evento => { ambiente.ultimoEvento = evento; }, addEventListener: (evento, fn) => { if (evento === "DOMContentLoaded") fn(); }, getElementById:no,
@@ -30,9 +30,23 @@ const ambiente = {
   FormData: class { constructor(form) { this.form = form; } get(chave) { return this.form.dados[chave]; } },
   Intl, Number, Object, Math, String, Array, TextEncoder, TextDecoder,
   setTimeout: fn => { temporizador = fn; return 1; }, clearTimeout: () => {}, AbortController: class {abort() {}},
-  SauronHTTP: {json: async () => resposta},
+  SauronHTTP: {json: async (_url, opcoes) => { corpoEnviado = JSON.parse(opcoes.body); return resposta; }},
 };
 vm.runInNewContext(fs.readFileSync("inventario/static/inventario/montecarlo.js", "utf8"), ambiente);
+const opcaoCve = {textContent:"CVE-2021-44228 · INC-0001", hidden:false, input:{value:"CVE-2021-44228", checked:true}};
+const opcaoInc = {textContent:"INC-0001 · servidor azul", hidden:false, input:{value:"INC-0001", checked:true}};
+for (const opcao of [opcaoCve, opcaoInc]) opcao.querySelector = () => opcao.input;
+for (const [id, opcao] of [["mc-selecao", opcaoCve], ["mc-selecao-incidencias", opcaoInc]]) {
+  no(id).querySelectorAll = seletor => seletor === ".mc-opcao" ? [opcao] :
+    seletor === "input:checked" ? (opcao.input.checked ? [opcao.input] : []) : [opcao.input];
+}
+no("mc-busca-correcoes").value = "servidor";
+no("mc-busca-correcoes").eventos.input();
+assert.equal(opcaoCve.hidden, true);
+assert.equal(opcaoInc.hidden, false);
+assert.equal(opcaoCve.input.checked, true);
+assert.match(no("mc-busca-status").textContent, /1 opção.*2 selecionada/);
+laboratorio.elements.incidencias.value = "INC-0001, INC-0002";
 const submeter = () => contexto.eventos.submit({preventDefault(){}});
 submeter();
 assert.equal(no("mc-contexto-aplicar").disabled, false);
@@ -61,6 +75,8 @@ assert.equal(no("mc-contexto-aplicar").disabled, true);
     hipotese_epss:"hipótese", escopo:"escopo", n:100, seed:42, quantidade_ativos:1, quantidade_incidencias:1,
     qualidade_dados:{score:null, aviso:"Não mede risco.", componentes:[{nome:"EPSS",percentual:100,origem:"teste"}]}};
   await temporizador();
+  assert.deepEqual(corpoEnviado.cves_corrigidas, ["CVE-2021-44228"]);
+  assert.deepEqual(corpoEnviado.incidencias_corrigidas, ["INC-0001", "INC-0002"]);
   assert.equal(ambiente.ultimoEvento.type, "sauron:superficie");
   assert.equal(ambiente.ultimoEvento.detail.teste, true);
   assert.equal(no("mc-3d-conteudo").hidden, false);

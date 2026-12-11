@@ -56,10 +56,19 @@
   <p>Marque as CVEs para corrigir todos os seus vínculos. O laboratório também aceita IDs de incidências para simular uma correção em um ativo específico. Ambos usam as mesmas amostras e preservam os cadastros.</p>
   <div class="mc-tabela"><table><caption>Comparação em reais no horizonte de 30 dias</caption><thead><tr><th scope="col">Medida</th><th scope="col">Atual</th><th scope="col">Após correções</th></tr></thead><tbody id="mc-comparacao"></tbody></table></div>
   <p id="mc-ganho"></p>
+  <label for="mc-busca-correcoes">Buscar CVE, incidência ou ativo na lista</label>
+  <input id="mc-busca-correcoes" type="search" autocomplete="off" placeholder="Ex.: CVE-2021 ou servidor">
+  <p id="mc-busca-status" role="status" aria-live="polite">A busca filtra as opções exibidas e não altera a seleção.</p>
   <fieldset id="mc-selecao"><legend>CVEs a corrigir</legend>
     {% for cve in cves %}<label class="mc-opcao"><input type="checkbox" name="cve" value="{{ cve.cve }}"> <span>{{ cve.cve }} · {{ cve.ativos }} ativo{{ cve.ativos|pluralize }} · incidências: {{ cve.incidencias|join:", " }}</span></label>
     {% empty %}<p>Nenhuma incidência elegível. Cadastre os vínculos necessários; ausência de registros não demonstra ausência de risco.</p>{% endfor %}
   </fieldset>
+  <details><summary>Selecionar incidências individuais</summary>
+  <p>Uma incidência representa o vínculo específico entre ativo e vulnerabilidade. Seleções por CVE e incidência são combinadas, sem alterar o inventário.</p>
+  {% if incidencias_limitadas %}<p>Esta lista apresenta os primeiros 500 vínculos elegíveis. Para outros, informe o ID no laboratório abaixo.</p>{% endif %}
+  <fieldset id="mc-selecao-incidencias"><legend>Incidências a corrigir</legend>
+  {% for inc in incidencias_selecao %}<label class="mc-opcao"><input type="checkbox" name="incidencia" value="{{ inc.pk }}"> <span>{{ inc.pk }} · {{ inc.ativo.nome }} · {{ inc.vulnerabilidade.cve_id|default:inc.vulnerabilidade_id }}</span></label>{% empty %}<p>Nenhuma incidência elegível.</p>{% endfor %}
+  </fieldset></details>
   {% include 'inventario/componentes/simulacao.html' with montecarlo_financeiro=True %}
   <div class="mc-tabela"><table><caption>Contribuição em 30 dias atribuída e ganho marginal ao corrigir cada CVE</caption><thead><tr><th scope="col">CVE / ID</th><th scope="col">Parcela da perda média</th><th scope="col">Redução da média ao corrigir</th></tr></thead><tbody id="mc-contribuicoes"></tbody></table></div>
   <p class="muted">No mesmo ativo vale a maior perda, e as perdas entre ativos são somadas. As contribuições atribuem o máximo ao vencedor; empates seguem a ordem dos IDs. Ganhos individuais não devem ser somados.</p>

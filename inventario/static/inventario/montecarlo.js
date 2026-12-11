@@ -6,6 +6,21 @@ document.addEventListener("DOMContentLoaded", () => {
   const parametros = porId("mc-parametros"), laboratorio = porId("simulacao-montecarlo");
   const status = porId("mc-status"), saida = laboratorio.querySelector("#resultado-simulacao");
   const selecao = porId("mc-selecao");
+  const selecaoIncidencias = porId("mc-selecao-incidencias"), buscaCorrecoes = porId("mc-busca-correcoes");
+  const buscaStatus = porId("mc-busca-status");
+  const filtrarCorrecoes = () => {
+    const termo = buscaCorrecoes.value.trim().toLocaleLowerCase("pt-BR");
+    let exibidas = 0, selecionadas = 0;
+    for (const grupo of [selecao, selecaoIncidencias]) {
+      for (const opcao of grupo.querySelectorAll(".mc-opcao")) {
+        opcao.hidden = !opcao.textContent.toLocaleLowerCase("pt-BR").includes(termo);
+        if (!opcao.hidden) exibidas++;
+        if (opcao.querySelector("input").checked) selecionadas++;
+      }
+    }
+    buscaStatus.textContent = `${exibidas} opção(ões) visível(is); ${selecionadas} selecionada(s), inclusive ocultas pela busca.`;
+  };
+  buscaCorrecoes.addEventListener("input", filtrarCorrecoes);
   const modoDemo = porId("mc-modo-demo");
   const moeda = v => new Intl.NumberFormat("pt-BR", {style:"currency", currency:"BRL", maximumFractionDigits:0}).format(v);
   const moedaEixo = v => new Intl.NumberFormat("pt-BR", {style:"currency", currency:"BRL", notation:"compact", maximumFractionDigits:1}).format(v);
@@ -185,7 +200,7 @@ document.addEventListener("DOMContentLoaded", () => {
       fundo.append(faixa); botao.append(topo, fundo);
       botao.addEventListener("click", () => {
         const entrada = [...selecao.querySelectorAll("input")].find(c => c.value === item.cve);
-        if (entrada) { entrada.checked = !entrada.checked; agendar(true); }
+        if (entrada) { entrada.checked = !entrada.checked; filtrarCorrecoes(); agendar(true); }
       });
       bloco.append(botao);
     });
@@ -206,7 +221,8 @@ document.addEventListener("DOMContentLoaded", () => {
     return {custos, n:valor("n"), seed:valor("seed"), teto:campos.get("teto") === "" ? null : valor("teto"),
       exposicao_internet:valor("exposicao_internet"), exposicao_interna:valor("exposicao_interna"),
       cves_corrigidas:[...selecao.querySelectorAll("input:checked")].map(c => c.value),
-      incidencias_corrigidas:laboratorio.elements.incidencias.value.split(",").map(v => v.trim()).filter(Boolean),
+      incidencias_corrigidas:[...new Set([...selecaoIncidencias.querySelectorAll("input:checked")].map(c => c.value)
+        .concat(laboratorio.elements.incidencias.value.split(",").map(v => v.trim()).filter(Boolean)))],
       modo_demonstracao: Boolean(modoDemo?.checked)};
   };
   const executar = async atual => {
@@ -245,12 +261,16 @@ document.addEventListener("DOMContentLoaded", () => {
   parametros.addEventListener("submit", e => {e.preventDefault(); agendar(true);});
   laboratorio.addEventListener("submit", e => {e.preventDefault(); agendar(true);});
   laboratorio.elements.incidencias.addEventListener("input", () => agendar());
-  selecao.addEventListener("change", () => agendar());
+  selecao.addEventListener("change", () => { filtrarCorrecoes(); agendar(); });
+  selecaoIncidencias.addEventListener("change", () => { filtrarCorrecoes(); agendar(); });
   modoDemo?.addEventListener("change", () => agendar(true));
   laboratorio.querySelector("#reset-simulation").addEventListener("click", () => {
     laboratorio.elements.incidencias.value = "";
     selecao.querySelectorAll("input").forEach(c => {c.checked=false;});
+    selecaoIncidencias.querySelectorAll("input").forEach(c => {c.checked=false;});
+    filtrarCorrecoes();
     agendar(true);
   });
+  filtrarCorrecoes();
   agendar(true);
 });

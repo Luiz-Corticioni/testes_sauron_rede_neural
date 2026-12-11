@@ -52,3 +52,4 @@
 @media(max-width:1250px){#mc-painel{grid-template-areas:"abas" "links" "intro" "dados" "resumo" "hist" "exced" "controles" "ranking" "correcao" "tabelas"}}
 
 #mc-painel>section.caso-espaco{grid-column:1/-1}
+.mc-opcao[hidden]{display:none}
