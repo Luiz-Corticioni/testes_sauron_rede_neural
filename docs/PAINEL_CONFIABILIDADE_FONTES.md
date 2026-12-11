@@ -20,9 +20,10 @@ as fontes, e não testa a conexão atual com os provedores.
 - **EPSS do recorte:** na fila, considera CVEs distintas das incidências que
   correspondem aos filtros, em todas as páginas. No serviço, considera CVEs
   distintas de todas as incidências dos ativos do perímetro, inclusive as
-  encerradas. Incidências sem CVE não entram no denominador. A contagem é
-  diferente da ordenação da fila, que usa valor e data locais sem verificar a
-  observação vinculada; o painel não altera essa regra.
+  encerradas. Incidências sem CVE não entram no denominador. A fila exige a
+  mesma coerência e janela para usar EPSS na ordenação; o painel usa CVEs
+  distintas como denominador e a fila ordena incidências, por isso suas contagens
+  e posições não são diretamente comparáveis. O painel não altera a regra.
 - **Scanner do recorte:** total de relatórios, número de ativos que possuem ao
   menos um relatório e datas mais recentes. Na fila, o recorte segue os filtros;
   no serviço, os ativos do perímetro. A tentativa de importação exibida é

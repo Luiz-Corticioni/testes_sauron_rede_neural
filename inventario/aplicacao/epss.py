@@ -3,6 +3,7 @@ from datetime import date
 import hashlib
 import json
 from django.db import transaction
+from django.db.models import F, Q
 from django.utils import timezone
 from inventario.infraestrutura.auditoria import registrar_evento, travar_escrita
 from inventario.infraestrutura.cve_client import EpssClient, IntegracaoCVEError
@@ -67,6 +68,28 @@ def sincronizar_epss(usuario=None, limite=None):
     if cves:
         registrar_estado("epss", estado)
     return resultado
+
+
+def filtro_epss_coerente(prefixo=""):
+    """Condição compartilhada para CVE, valor, data e observação vinculada."""
+    def campo(nome):
+        return f"{prefixo}{nome}"
+    return (Q(**{campo("cve_id__isnull"): False, campo("epss__isnull"): False,
+                 campo("epss_data__isnull"): False, campo("epss_observacao__isnull"): False,
+                 campo("epss_observacao__cve_id"): F(campo("cve_id")),
+                 campo("epss_observacao__data"): F(campo("epss_data")),
+                 campo("epss_observacao__epss"): F(campo("epss"))})
+            & ~Q(**{campo("cve_id"): ""}))
+
+
+def situacao_epss_fila(v):
+    if v.epss is None or v.epss_data is None:
+        return "Sem dados completos"
+    observacao = v.epss_observacao
+    if not v.cve_id or observacao is None or (observacao.cve_id, observacao.data, observacao.epss) != (
+            v.cve_id, v.epss_data, v.epss):
+        return "Observação ausente ou incoerente"
+    return situacao_epss(v)
 
 
 def situacao_epss(v):

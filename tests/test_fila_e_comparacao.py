@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from inventario.aplicacao.comparacao_trivy import comparar_trivy
 from inventario.aplicacao.fila_decisoes import consultar_fila, explicar
-from inventario.models import Incidencia, ObservacaoImportada, Vulnerabilidade
+from inventario.models import Incidencia, ObservacaoEPSS, ObservacaoImportada, Vulnerabilidade
 from .base import BancoTeste
 
 
@@ -58,8 +58,10 @@ class FilaEComparacaoWeb(BancoTeste):
 
     @override_settings(SAURON_FILA_EPSS_LIMIAR=0.5, SAURON_FILA_CVSS_LIMIAR=9)
     def test_regra_epss_apenas_recente_e_limiares_configuraveis(self):
+        hoje = timezone.now().date()
+        observacao = ObservacaoEPSS.objects.create(cve_id=self.v.cve_id, data=hoje, epss=.8, percentil=.9, assinatura='a' * 64)
         Vulnerabilidade.objects.filter(pk=self.v.pk).update(kev=False, cvss=5, epss=.8,
-                                                           epss_data=timezone.now().date())
+                                                           epss_data=hoje, epss_observacao=observacao)
         Incidencia.objects.filter(pk=self.i.pk).update(prazo_correcao=None)
         item = consultar_fila().get(pk=self.i.pk)
         self.assertEqual(explicar(item)["titulo"], "EPSS recente acima do limiar")
@@ -70,6 +72,44 @@ class FilaEComparacaoWeb(BancoTeste):
         Vulnerabilidade.objects.filter(pk=self.v.pk).update(epss_data=timezone.now().date())
         with self.settings(SAURON_FILA_EPSS_LIMIAR=.9, SAURON_FILA_CVSS_LIMIAR=4):
             self.assertEqual(explicar(consultar_fila().get(pk=self.i.pk))["titulo"], "CVSS acima do limiar")
+
+    @override_settings(SAURON_FILA_EPSS_LIMIAR=.5, SAURON_FILA_CVSS_LIMIAR=9)
+    def test_epss_exige_observacao_coerente_e_respeita_precedencia(self):
+        from inventario.aplicacao.estado_fontes import estado_epss
+        hoje = timezone.now().date()
+        Vulnerabilidade.objects.filter(pk=self.v.pk).update(kev=False, cvss=5, epss=.8, epss_data=hoje)
+        Incidencia.objects.filter(pk=self.i.pk).update(prazo_correcao=None)
+        observacao = ObservacaoEPSS.objects.create(cve_id=self.v.cve_id, data=hoje, epss=.8, percentil=.9, assinatura='b' * 64)
+        outra_cve = ObservacaoEPSS.objects.create(cve_id='CVE-2024-9999', data=hoje, epss=.8, percentil=.9, assinatura='c' * 64)
+        outra_data = ObservacaoEPSS.objects.create(cve_id=self.v.cve_id, data=hoje-timedelta(days=1), epss=.8, percentil=.9, assinatura='d' * 64)
+        outro_valor = ObservacaoEPSS.objects.create(cve_id=self.v.cve_id, data=hoje, epss=.7, percentil=.9, assinatura='e' * 64)
+        for origem in (None, outra_cve, outra_data, outro_valor):
+            with self.subTest(origem=origem):
+                Vulnerabilidade.objects.filter(pk=self.v.pk).update(epss_observacao=origem)
+                item = consultar_fila().get(pk=self.i.pk)
+                self.assertEqual(item.ordem_fila, 7)
+                self.assertEqual(explicar(item)['estado_epss'], 'Observação ausente ou incoerente')
+                self.assertEqual(estado_epss(Vulnerabilidade.objects.filter(pk=self.v.pk), 1)['sem_dados_coerentes'], 1)
+        Vulnerabilidade.objects.filter(pk=self.v.pk).update(epss_observacao=observacao)
+        self.assertEqual(consultar_fila().get(pk=self.i.pk).ordem_fila, 5)
+        self.assertEqual(estado_epss(Vulnerabilidade.objects.filter(pk=self.v.pk), 1)['recentes'], 1)
+        pagina = self.client.get('/fila-decisoes/', {'q': self.i.pk})
+        self.assertContains(pagina, 'EPSS recente acima do limiar')
+        self.assertContains(pagina, 'sauron.fila/2')
+        Vulnerabilidade.objects.filter(pk=self.v.pk).update(cve_id=None)
+        self.assertEqual(consultar_fila().get(pk=self.i.pk).ordem_fila, 7)
+        Vulnerabilidade.objects.filter(pk=self.v.pk).update(cve_id=observacao.cve_id)
+        for dias, esperado in ((2, 5), (3, 7), (-1, 7)):
+            with self.subTest(dias=dias):
+                data = hoje-timedelta(days=dias)
+                nova = ObservacaoEPSS.objects.create(cve_id=self.v.cve_id, data=data, epss=.8, percentil=.9,
+                                                      assinatura=str(dias).ljust(64, 'x'))
+                Vulnerabilidade.objects.filter(pk=self.v.pk).update(epss_data=data, epss_observacao=nova)
+                self.assertEqual(consultar_fila().get(pk=self.i.pk).ordem_fila, esperado)
+        Vulnerabilidade.objects.filter(pk=self.v.pk).update(epss_observacao=None, cvss=9)
+        self.assertEqual(consultar_fila().get(pk=self.i.pk).ordem_fila, 6)
+        Incidencia.objects.filter(pk=self.i.pk).update(prazo_correcao=timezone.localdate()-timedelta(days=1))
+        self.assertEqual(consultar_fila().get(pk=self.i.pk).ordem_fila, 2)
 
     def test_fila_explicavel_e_filtravel_sem_alterar_incidencias(self):
         hoje = timezone.localdate()

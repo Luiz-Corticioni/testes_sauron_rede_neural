@@ -3,8 +3,9 @@ import json
 from datetime import datetime, timedelta
 
 from django.conf import settings
-from django.db.models import Count, F, Max, Q
+from django.db.models import Count, Max, Q
 from django.utils import timezone
+from inventario.aplicacao.epss import filtro_epss_coerente
 
 from inventario.infraestrutura.cve_client import CisaKevClient, IntegracaoCVEError, MAXIMO_DOWNLOAD, NvdClient
 from inventario.infraestrutura.estado_consultas_fontes import ler_estado
@@ -126,9 +127,7 @@ def estado_nvd(qs, total):
 
 def estado_epss(qs, total):
     hoje = timezone.now().date()
-    coerente = Q(epss__isnull=False, epss_data__isnull=False, epss_observacao__isnull=False,
-                 epss_observacao__cve_id=F("cve_id"), epss_observacao__data=F("epss_data"),
-                 epss_observacao__epss=F("epss"))
+    coerente = filtro_epss_coerente()
     recente = coerente & Q(epss_data__gte=hoje - timedelta(days=2), epss_data__lte=hoje)
     antigo = coerente & Q(epss_data__lt=hoje - timedelta(days=2))
     futuro = coerente & Q(epss_data__gt=hoje)

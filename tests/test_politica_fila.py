@@ -12,14 +12,16 @@ from django.utils import timezone
 
 from inventario.aplicacao.fila_decisoes import consultar_fila
 from inventario.aplicacao.politica_fila import publicar, vigente
-from inventario.models import Incidencia, PoliticaFila, RegistroAuditoria, Vulnerabilidade
+from inventario.models import Incidencia, ObservacaoEPSS, PoliticaFila, RegistroAuditoria, Vulnerabilidade
 from .base import BancoTeste, BancoTesteComBackup
 
 
 @override_settings(SAURON_FILA_EPSS_LIMIAR=0.5, SAURON_FILA_CVSS_LIMIAR=9)
 class PoliticaFilaTeste(BancoTeste):
     def test_revisao_altera_limiares_e_relatorio_mostra_mesma_versao(self):
-        Vulnerabilidade.objects.filter(pk=self.v.pk).update(kev=False, cvss=5, epss=.8, epss_data=timezone.now().date())
+        hoje = timezone.now().date()
+        observacao = ObservacaoEPSS.objects.create(cve_id=self.v.cve_id, data=hoje, epss=.8, percentil=.9, assinatura='a' * 64)
+        Vulnerabilidade.objects.filter(pk=self.v.pk).update(kev=False, cvss=5, epss=.8, epss_data=hoje, epss_observacao=observacao)
         Incidencia.objects.filter(pk=self.i.pk).update(prazo_correcao=None)
         self.assertEqual(vigente()['base'], 'ambiente')
         self.assertEqual(consultar_fila().get(pk=self.i.pk).ordem_fila, 5)
@@ -76,6 +78,19 @@ class PoliticaFilaTeste(BancoTeste):
         PoliticaFila.objects.filter(pk=politica.pk).update(limiar_epss=2)
         self.assertEqual(self.client.get(reverse('fila_decisoes')).status_code, 503)
         self.assertEqual(self.client.post(reverse('exportar_tecnico')).status_code, 400)
+
+    def test_limiares_da_versao_anterior_permanecem_com_regras_atuais(self):
+        anterior = publicar(self.usuario, .7, 8, 'Política anterior', 'ambiente')
+        PoliticaFila.objects.filter(pk=anterior.pk).update(regras_versao='sauron.fila/1')
+        atual = vigente()
+        self.assertEqual((atual['id'], atual['limiar_epss'], atual['limiar_cvss']), (anterior.pk, .7, 8))
+        self.assertEqual((atual['regras_versao'], atual['versao_limiares']), ('sauron.fila/2', 'sauron.fila/1'))
+        pagina = self.client.get(reverse('politica_fila'))
+        self.assertContains(pagina, 'sauron.fila/2')
+        self.assertContains(pagina, 'sauron.fila/1')
+        self.assertEqual(PoliticaFila.objects.get(pk=anterior.pk).regras_versao, 'sauron.fila/1')
+        nova = publicar(self.usuario, .6, 7, 'Atualização', str(anterior.pk))
+        self.assertEqual(nova.regras_versao, 'sauron.fila/2')
 
 
 @skipUnless(connection.vendor == 'postgresql', 'Exige PostgreSQL descartável para concorrência real.')
