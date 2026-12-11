@@ -17,8 +17,11 @@ nem uma alteração automática do estado de tratamento da incidência.
 4. Na mesma tela, selecione uma incidência do mesmo ativo e CVE, o hash do arquivo
    revisado e a decisão: encaminhar para tratamento, investigar mais ou considerar
    não aplicável. Confira a explicação e confirme. Se houver exatamente um arquivo
-   registrado, seu hash é pré-preenchido; com vários arquivos, consulte a lista
-   completa e informe o correto. Relatórios legados sem hash permanecem sem essa
+   registrado, seu hash é pré-preenchido; com vários arquivos, use **Selecionar
+   arquivo registrado**, confira a procedência e escolha o correto na lista
+   paginada para voltar à revisão com o hash preenchido. Ainda é possível
+   informá-lo manualmente. A seleção não grava uma decisão nem autentica a origem;
+   a confirmação revalida o arquivo e as permissões. Relatórios legados sem hash permanecem sem essa
    procedência; não são preenchidos retroativamente.
 5. Se não existir incidência, uma revisão aplicável com decisão de tratar pode
    criar uma incidência **sugerida**, desde que a CVE já esteja cadastrada e o

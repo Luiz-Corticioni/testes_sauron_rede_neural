@@ -134,7 +134,14 @@ def detalhe(request, pk):
 def arquivos(request, pk):
     relatorio = get_object_or_404(RelatorioScanner.objects.select_related('ativo'), pk=pk)
     navegacao = paginar(relatorio.arquivos_origem.select_related('recebido_por'), request)
-    resposta = render(request, 'inventario/scanner_arquivos.html', {'relatorio': relatorio, **navegacao})
+    from inventario.aplicacao.documentos import ESCRITA as ESCRITA_DOCUMENTOS
+    valor = request.GET.get('achado', '')
+    indice = int(valor) if len(valor) <= 8 and valor.isascii() and valor.isdigit() else None
+    if (not request.user.has_perms(ESCRITA_DOCUMENTOS) or not isinstance(relatorio.achados, list)
+            or indice is None or indice >= len(relatorio.achados)):
+        indice = None
+    resposta = render(request, 'inventario/scanner_arquivos.html',
+                      {'relatorio': relatorio, 'indice_revisao': indice, **navegacao})
     resposta['Cache-Control'] = 'no-store'
     return resposta
 

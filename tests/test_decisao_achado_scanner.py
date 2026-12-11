@@ -12,7 +12,7 @@ from django.urls import reverse
 from inventario.aplicacao.decisao_achado_scanner import decidir
 from inventario.aplicacao.scanner import gravar, revisar
 from inventario.infraestrutura.auditoria import verificar_cadeia
-from inventario.models import DecisaoAchadoScanner, Incidencia, RegistroAuditoria, Vulnerabilidade
+from inventario.models import ArquivoRelatorioScanner, DecisaoAchadoScanner, Incidencia, RegistroAuditoria, Vulnerabilidade
 from .base import BancoTeste, BancoTesteComBackup
 
 
@@ -114,6 +114,38 @@ class DecisaoAchadoScannerTeste(BancoTeste):
         self.assertFalse(DecisaoAchadoScanner.objects.exists())
         self.assertEqual(self.client.post(url, dados | {'arquivo_sha256': self.hash_arquivo}).status_code, 302)
         self.assertEqual(DecisaoAchadoScanner.objects.get().arquivo.sha256_arquivo, self.hash_arquivo)
+
+    def test_selecao_paginada_de_arquivo_retorna_a_revisao_sem_gravar(self):
+        for numero in range(26):
+            ArquivoRelatorioScanner.objects.create(relatorio=self.relatorio, sha256_arquivo=f'{numero:064x}',
+                                                   recebido_por=self.usuario)
+        url = reverse('scanner_revisao', args=[self.relatorio.pk, 0])
+        arquivos = reverse('scanner_arquivos', args=[self.relatorio.pk])
+        pagina = self.client.get(url)
+        self.assertContains(pagina, f'{arquivos}?achado=0')
+        segunda = self.client.get(arquivos, {'achado': '0', 'page': '2'})
+        self.assertContains(segunda, f'{url}?arquivo={self.hash_arquivo}')
+        selecionada = self.client.get(url, {'arquivo': self.hash_arquivo})
+        self.assertEqual(selecionada.context['decisao_form'].initial['arquivo_sha256'], self.hash_arquivo)
+        self.assertFalse(DecisaoAchadoScanner.objects.exists())
+        self.assertContains(self.client.get(arquivos, {'achado': '0'}), 'achado=0')
+        self.assertNotContains(self.client.get(arquivos, {'achado': '999'}), 'Escolher este arquivo')
+        self.assertNotContains(self.client.get(arquivos, {'achado': '9' * 5000}), 'Escolher este arquivo')
+        self.assertEqual(self.client.post(url, {'acao': 'decidir', 'revisao_id': self.revisao.pk,
+            'incidencia_id': self.i.pk, 'decisao': 'TRATAR', 'justificativa': 'Arquivo revisado',
+            'arquivo_sha256': self.hash_arquivo, 'confirmar': 'on'}).status_code, 302)
+        self.assertEqual(DecisaoAchadoScanner.objects.get().arquivo.sha256_arquivo, self.hash_arquivo)
+
+    def test_selecao_de_arquivo_nao_concede_permissao_de_revisao(self):
+        usuario = get_user_model().objects.create_user('leitor-arquivos')
+        from inventario.aplicacao.documentos import LEITURA
+        usuario.user_permissions.set(Permission.objects.filter(content_type__app_label='inventario',
+            codename__in=[nome.split('.')[1] for nome in LEITURA]))
+        self.autenticar(usuario)
+        pagina = self.client.get(reverse('scanner_arquivos', args=[self.relatorio.pk]), {'achado': '0'})
+        self.assertEqual(pagina.status_code, 200)
+        self.assertNotContains(pagina, 'Escolher este arquivo')
+        self.assertEqual(self.client.get(reverse('scanner_revisao', args=[self.relatorio.pk, 0])).status_code, 403)
 
     def test_falha_auditoria_reverte_decisao_e_nova_incidencia(self):
         self.i.delete()
