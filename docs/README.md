@@ -18,6 +18,10 @@ laboratório ou demonstração e seus resultados não comprovam eventos reais.
 |---|---|
 | Entender os nomes e acessos das áreas do hub | [Áreas do Alethion](GUIA_MODULOS_ALETHION.md) |
 | Conhecer a pesquisa e as pendências do comparador de risco | [Comparador e pendências](COMPARADOR_RISCO_E_PENDENCIAS.md) |
+| Entender sensibilidade conjunta e suas hipóteses | [Sensibilidade global financeira](SENSIBILIDADE_GLOBAL_FINANCEIRA.md) |
+| Ver o experimento histórico com fontes públicas | [Avaliação pública EPSS e KEV](AVALIACAO_PUBLICA_EPSS_KEV.md) |
+| Repetir as medições sintéticas da busca | [Benchmark da busca Monte Carlo](BENCHMARK_BUSCA_MONTECARLO.md) |
+| Conferir a validação desta sequência de melhorias | [Validação do comparador em 12/12/2026](VALIDACAO_COMPARADOR_2026-12-12.md) |
 | Consultar atualização de segurança do Django | [Django 5.2.20](ATUALIZACAO_DJANGO_2026-12-12.md) |
 | Escolher o banco e planejar backup ou recuperação | [Banco, backup e recuperação](BANCO_BACKUP_RECUPERACAO.md) |
 | Planejar a troca de SQLite para PostgreSQL com retorno | [Plano de troca e retorno](PLANO_TROCA_ROLLBACK_POSTGRESQL.md) |

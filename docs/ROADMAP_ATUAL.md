@@ -1,6 +1,6 @@
 # Roadmap e limitações do Sauron
 
-Atualizado em 08/12/2026. Este documento distingue código
+Atualizado em 12/12/2026 na branch de evolução do comparador. Este documento distingue código
 presente de validação real; relatórios históricos preservam seus resultados de
 teste e não certificam versões posteriores.
 
@@ -10,7 +10,8 @@ teste e não certificam versões posteriores.
 | Qualidade | Há componentes por ativo, serviço, cenário e recortes principais de risco, com dados ausentes explícitos. O [painel de fontes](PAINEL_CONFIABILIDADE_FONTES.md) diferencia o diagnóstico global do recorte da fila e do serviço. O grafo relaciona destinos exibidos a serviços de perímetros declarados, sem atestar impacto. Ainda faltam alguns laboratórios e registro de validação independente de premissas. |
 | Priorização | A fila consultiva tem [limiares versionados](POLITICA_FILA.md) para EPSS e CVSS; mantém ordem fixa e exige observação EPSS recente e coerente. A última avaliação SSVC e a decisão de scanner são exibidas como histórico, sujeitas a permissões e à revisão do contexto, sem alterar a ordem. A decomposição usa o cálculo real; EPSS, SSVC e criticidade do serviço não integram a fórmula de risco atual. Uma política nova precisa explicar hipóteses e não atribuir probabilidades arbitrárias. |
 | Monte Carlo v2 | Há fatores declarados, cenários, correlação e ajuste de custos. O ajuste é heurístico e exige revisão independente e dados locais representativos; a simulação não é previsão nem FAIR completo. |
-| Backtest | A infraestrutura é reproduzível com dados sintéticos. Avaliação com dados históricos reais depende de arquivos obtidos e verificados pelo responsável; a fixture não comprova superioridade. |
+| Comparador e sensibilidade | O simulador compara alternativas A/B, permite guardar, baixar e reabrir resultados históricos. A análise financeira inclui [sensibilidade conjunta analítica](SENSIBILIDADE_GLOBAL_FINANCEIRA.md) sob hipóteses específicas. Faltam validação das premissas, dados organizacionais autorizados e confirmação do ambiente de execução completo. Veja [limites e pendências](COMPARADOR_RISCO_E_PENDENCIAS.md). |
+| Backtest | O backtest da fila tem fixture sintética. Um [experimento EPSS/KEV público](AVALIACAO_PUBLICA_EPSS_KEV.md) usa quatro janelas históricas, mas não avalia a fila do Alethion nem demonstra desempenho em empresas. O backtest da fila com histórico adequado permanece pendente. |
 | Observações offline | Há perfis delimitados, incluindo [importação Wazuh](IMPORTACAO_WAZUH.md), e retenção configurável de 30 a 180 dias, com padrão de 90. O perfil Wazuh foi testado com dados sintéticos, sem API ou instalação real; cópias em relações, auditoria e backups exigem controle próprio. |
 | Investigações | Uma [trilha textual ligada à incidência](INVESTIGACOES.md) registra hipóteses, referências, análises e conclusões humanas. O [fluxo de scanner até decisão](FLUXO_EVIDENCIA_DECISAO.md) vincula revisão, arquivo e incidência a uma decisão humana, sem confirmar automaticamente o tratamento. Os [PURLs Trivy](IDENTIDADE_COMPONENTES_SCANNER.md) são aproveitados apenas em casos limitados e inequívocos; não há equivalência geral por CPE ou OSV. A trilha textual não armazena nem verifica anexos e não confirma ataques. |
 | Remediação | Comparação Trivy e emissão OpenVEX cobrem recortes específicos. Jira e GLPI vêm desativados e foram testados com simulações; a homologação externa e reconciliação de envios incertos permanecem pendentes. |
@@ -29,7 +30,7 @@ Nenhum deles deve ser interpretado como prova de comprometimento.
 1. **Base operacional:** [ensaio de Docker, PostgreSQL e restauração](ENSAIO_HUB_FASE1_2026-12-06.md) local concluído; recuperação operacional, TLS e servidor real pendentes.
 2. **Fluxo de trabalho:** [importação, comparação e revisão Trivy](FLUXO_HUB_TRIVY.md), com ensaio de dois relatórios reais de laboratório. Faltam dados organizacionais autorizados e avaliação por pessoas.
 3. **Contexto de serviços:** a ficha mostra ativos, incidências e até 20 relatórios dos ativos do perímetro, sujeitos às permissões. Relações declaradas não provam impacto.
-4. **Análise financeira:** [exportação e histórico de sensibilidade](EXPORTACAO_SENSIBILIDADE.md) guardam premissas, faixas, versões e resultados; fontes não são verificadas automaticamente e o código exato não acompanha o arquivo.
+4. **Análise financeira:** [exportação e histórico de sensibilidade](EXPORTACAO_SENSIBILIDADE.md) guardam premissas, faixas, versões e resultados individuais ou conjuntos. Identificadores locais auxiliam a comparação de ambiente; fontes não são verificadas automaticamente e o ambiente completo não acompanha o arquivo.
 5. **Primeiro adaptador externo:** importação Wazuh offline limitada, sem conexão direta. Falta homologar arquivos de instalação real e avaliar a utilidade com operadores.
 6. **Avaliação por usuários:** [protocolo preparado](PROTOCOLO_AVALIACAO_USUARIOS_HUB.md); sessões reais ainda não executadas. Registrar achados e repetir testes após correções.
 7. **Expansão:** priorizar novos conectores e funcionalidades a partir das necessidades e dificuldades documentadas na avaliação. Não anunciar compatibilidade ou ganhos sem evidência correspondente.
