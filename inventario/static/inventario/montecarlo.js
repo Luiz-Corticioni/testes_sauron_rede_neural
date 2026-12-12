@@ -83,7 +83,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let resultadoAtual = null;
   const alternativas = {A:null, B:null};
   const guardarComparacao = porId("mc-ab-guardar"), guardarStatus = porId("mc-ab-guardar-status");
-  let gravando = false;
+  let gravando = false, gravacaoIncerta = false, historico = null, geracaoComparacao = 0;
   const descreverAlternativa = (nome, r) => {
     if (!r) return `${nome}: ainda não capturada`;
     const p = r.parametros;
@@ -102,17 +102,22 @@ document.addEventListener("DOMContentLoaded", () => {
     rotulosX.forEach((texto, i) => svg.append(svgNo("text", {x:x(i), y:320, "text-anchor":"middle"}, texto)));
     return {svg, x, y};
   };
+  const alternativasCompativeis = (a, b) => {
+    const limitesIguais = a.excedencia.length === b.excedencia.length &&
+      a.excedencia.every((item, i) => item.perda === b.excedencia[i].perda);
+    const parametrosComuns = ["n", "seed", "teto", "exposicao_internet", "exposicao_interna", "modo_demonstracao", "custos"];
+    return a.assinatura_base === b.assinatura_base && a.versao_dados === b.versao_dados && a.n === b.n && a.seed === b.seed &&
+        a.versao_modelo === b.versao_modelo && a.horizonte_dias === b.horizonte_dias &&
+        parametrosComuns.every(k => JSON.stringify(a.parametros[k]) === JSON.stringify(b.parametros[k])) &&
+        JSON.stringify(a.antes) === JSON.stringify(b.antes) && limitesIguais;
+  };
   const mostrarAlternativas = () => {
     const a = alternativas.A, b = alternativas.B, destino = porId("mc-ab-resultado");
     destino.hidden = true;
     if (guardarComparacao) guardarComparacao.disabled = true;
     porId("mc-ab-escolhas").textContent = `${descreverAlternativa("A", a)} · ${descreverAlternativa("B", b)}`;
     if (!a || !b) { porId("mc-ab-status").textContent = "Capture duas opções calculadas para comparar."; return; }
-    const limitesIguais = a.excedencia.length === b.excedencia.length &&
-      a.excedencia.every((item, i) => item.perda === b.excedencia[i].perda);
-    if (a.assinatura_base !== b.assinatura_base || a.versao_dados !== b.versao_dados ||
-        a.versao_modelo !== b.versao_modelo || a.horizonte_dias !== b.horizonte_dias ||
-        JSON.stringify(a.antes) !== JSON.stringify(b.antes) || !limitesIguais) {
+    if (!alternativasCompativeis(a, b)) {
       porId("mc-ab-status").textContent = "Opções incompatíveis: a base ou os parâmetros mudaram. Recalcule e capture novamente as duas opções.";
       return;
     }
@@ -127,12 +132,56 @@ document.addEventListener("DOMContentLoaded", () => {
       q.svg.append(svgNo("path", {d, class:classe}));
     }
     porId("mc-ab-grafico").replaceChildren(q.svg);
-    porId("mc-ab-status").textContent = `Opções comparáveis na base capturada · ${numero(a.n)} amostras · semente ${a.seed} · horizonte ${a.horizonte_dias} dias.`;
+    const origem = historico === null ? "Opções comparáveis na base capturada" :
+      `Comparação histórica #${historico}: não reflete necessariamente o inventário atual`;
+    const demonstracao = a.parametros.modo_demonstracao ? "DEMONSTRAÇÃO · EPSS não utilizado · " : "";
+    porId("mc-ab-status").textContent = `${demonstracao}${origem} · ${numero(a.n)} amostras · semente ${a.seed} · horizonte ${a.horizonte_dias} dias.`;
     destino.hidden = false;
-    if (guardarComparacao && !gravando) guardarComparacao.disabled = false;
+    if (guardarComparacao && !gravando && !gravacaoIncerta && historico === null) guardarComparacao.disabled = false;
   };
+  const alternativaHistoricaValida = r => {
+    if (!r || !/^[0-9a-f]{64}$/.test(r.assinatura_base || "") || !/^[0-9a-f]{64}$/.test(r.versao_dados || "") ||
+        typeof r.versao_modelo !== "string" || r.horizonte_dias !== 30 || !Number.isInteger(r.n) ||
+        r.n < 100 || r.n > 100000 || !Number.isInteger(r.seed) || r.seed < 0 || r.seed > 4294967295 || !r.parametros ||
+        r.parametros.n !== r.n || r.parametros.seed !== r.seed || typeof r.parametros.modo_demonstracao !== "boolean") return false;
+    const p = r.parametros, custoValido = v => Number.isFinite(v) && v >= 0 && v <= 1e15;
+    if (![p.exposicao_interna, p.exposicao_internet].every(v => Number.isFinite(v) && v >= 0 && v <= 1) ||
+        !(p.teto === null || custoValido(p.teto)) || !p.custos || typeof p.custos !== "object" ||
+        !["C", "I", "A"].every(k => custoValido(p.custos[k]) ||
+          (Array.isArray(p.custos[k]) && p.custos[k].length === 3 && p.custos[k].every(custoValido) &&
+           p.custos[k][0] < p.custos[k][1] && p.custos[k][1] < p.custos[k][2]))) return false;
+    for (const campo of ["cves_corrigidas", "incidencias_corrigidas"]) {
+      if (!Array.isArray(r.parametros[campo]) || r.parametros[campo].length > 10000 ||
+          !r.parametros[campo].every(v => typeof v === "string" && v.length > 0 && v.length <= 60)) return false;
+    }
+    for (const resumo of [r.antes, r.depois]) {
+      if (!resumo || !["media", "P50", "P90", "P95", "P99"].every(k => Number.isFinite(resumo[k]) && resumo[k] >= 0)) return false;
+    }
+    return Array.isArray(r.excedencia) && r.excedencia.length > 0 && r.excedencia.length <= 1000 &&
+      r.excedencia.every((p, i) => p && Number.isFinite(p.perda) && p.perda >= 0 &&
+        Number.isFinite(p.probabilidade_depois) && p.probabilidade_depois >= 0 && p.probabilidade_depois <= 1 &&
+        (i === 0 || p.perda >= r.excedencia[i - 1].perda));
+  };
+  document.querySelectorAll(".mc-ab-carregar").forEach(botao => botao.addEventListener("click", async () => {
+    if (gravando) return;
+    const atual = ++geracaoComparacao;
+    guardarStatus.textContent = "Carregando comparação histórica…";
+    try {
+      const resposta = await SauronHTTP.json(botao.dataset.url);
+      if (atual !== geracaoComparacao) return;
+      const documento = resposta.documento, a = documento?.alternativas?.A, b = documento?.alternativas?.B;
+      if (documento?.formato !== "sauron.comparacao-montecarlo/1" || !alternativaHistoricaValida(a) ||
+          !alternativaHistoricaValida(b) || !alternativasCompativeis(a, b)) throw new Error("Registro incompatível ou incompleto.");
+      alternativas.A = a; alternativas.B = b; historico = botao.dataset.id;
+      guardarStatus.textContent = "Gráfico histórico carregado. Para guardar outra comparação, recalcule e capture A e B novamente.";
+      mostrarAlternativas();
+    } catch (erro) {
+      if (atual === geracaoComparacao) guardarStatus.textContent = `Não foi possível abrir a comparação: ${erro.message}`;
+    }
+  }));
   guardarComparacao?.addEventListener("click", async () => {
-    if (gravando || !alternativas.A || !alternativas.B || porId("mc-ab-resultado").hidden) return;
+    if (gravando || gravacaoIncerta || historico !== null || !alternativas.A || !alternativas.B || porId("mc-ab-resultado").hidden) return;
+    geracaoComparacao++;
     gravando = true;
     guardarComparacao.disabled = true;
     guardarStatus.textContent = "Recalculando e guardando as alternativas no servidor…";
@@ -143,7 +192,8 @@ document.addEventListener("DOMContentLoaded", () => {
         body:JSON.stringify({A:a.parametros, B:b.parametros, assinatura_base:a.assinatura_base, versao_dados:a.versao_dados})});
       guardarStatus.textContent = `Comparação #${resposta.id} guardada. Recarregue a página para baixá-la no histórico.`;
     } catch (erro) {
-      guardarStatus.textContent = `Não foi possível guardar: ${erro.message}`;
+      gravacaoIncerta = true;
+      guardarStatus.textContent = `Não foi possível confirmar a gravação: ${erro.message} Ela pode ter sido concluída; verifique o histórico antes de refazer.`;
     } finally {
       gravando = false;
       mostrarAlternativas();
@@ -151,13 +201,21 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   for (const nome of ["A", "B"]) {
     porId(`mc-ab-capturar-${nome.toLowerCase()}`).addEventListener("click", () => {
-      if (!resultadoAtual) return;
+      if (!resultadoAtual || gravando) return;
+      geracaoComparacao++;
+      if (historico !== null || gravacaoIncerta) { alternativas.A = alternativas.B = null; historico = null; gravacaoIncerta = false; }
       alternativas[nome] = JSON.parse(JSON.stringify(resultadoAtual));
+      guardarStatus.textContent = "";
       mostrarAlternativas();
     });
   }
   porId("mc-ab-limpar").addEventListener("click", () => {
+    if (gravando) return;
+    geracaoComparacao++;
+    historico = null;
+    gravacaoIncerta = false;
     alternativas.A = alternativas.B = null;
+    guardarStatus.textContent = "";
     mostrarAlternativas();
   });
   const limpar = () => {

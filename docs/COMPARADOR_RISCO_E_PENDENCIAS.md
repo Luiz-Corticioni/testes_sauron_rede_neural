@@ -37,6 +37,12 @@ dez registros recentes a quem tem as permissões de leitura de risco. O JSON
 inclui parâmetros e valores financeiros sensíveis. A gravação integra o backup
 lógico, mas não garante imutabilidade nem autenticação externa; alterações
 diretas no banco podem escapar aos mecanismos usuais de controle de versão.
+O botão **Abrir gráfico** recupera uma comparação histórica sem alterar o
+formulário nem recalcular. Ela é identificada como histórica e pode estar
+desatualizada; ao capturar uma nova opção, ambas as opções históricas são
+substituídas para evitar misturar resultados. O modo demonstrativo é destacado.
+Se a resposta da gravação falhar, a interface trata o resultado como incerto e
+orienta conferir o histórico antes de refazer; não há repetição automática.
 Em 12/12/2026 um ensaio PostgreSQL→PostgreSQL descartável restaurou também um
 registro sintético de comparação e seu autor; não é uma restauração operacional.
 

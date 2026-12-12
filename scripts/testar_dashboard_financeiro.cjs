@@ -21,18 +21,26 @@ parametros.dados = {C_min:"1", C_moda:"2", C_max:"3", I_min:"1", I_moda:"2", I_m
   A_min:"1", A_moda:"2", A_max:"3", n:"100", seed:"42", teto:"", exposicao_internet:"1", exposicao_interna:"1"};
 laboratorio.elements = {incidencias:no("incidencias")};
 contexto.dados = {custo_hora:"1000", recuperacao:"2000", horas_min:"4", horas_moda:"8", horas_max:"24"};
-let temporizador, resposta, corpoEnviado, contador = 0;
+let temporizador, resposta, corpoEnviado, historicoResposta, contador = 0, falhaGravacao = false, tentativasGravacao = 0;
+const abrirHistorico = no("abrir-historico");
+abrirHistorico.dataset = {url:"/historico", id:"17"};
 const ambiente = {
   CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
   document: {dispatchEvent: evento => { ambiente.ultimoEvento = evento; }, addEventListener: (evento, fn) => { if (evento === "DOMContentLoaded") fn(); }, getElementById:no,
+    querySelectorAll: seletor => seletor === ".mc-ab-carregar" ? [abrirHistorico] : [],
     createElement: () => no(`criado-${contador++}`), createElementNS: () => no(`criado-${contador++}`),
     createDocumentFragment: () => no(`criado-${contador++}`)},
   FormData: class { constructor(form) { this.form = form; } get(chave) { return this.form.dados[chave]; } },
   Intl, Number, Object, Math, String, Array, TextEncoder, TextDecoder,
   setTimeout: fn => { temporizador = fn; return 1; }, clearTimeout: () => {}, AbortController: class {abort() {}},
   SauronHTTP: {json: async (url, opcoes) => {
+    if (url === "/historico") return await historicoResposta;
     corpoEnviado = JSON.parse(opcoes.body);
-    if (url === "/guardar-comparacao") return {id:17};
+    if (url === "/guardar-comparacao") {
+      tentativasGravacao++;
+      if (falhaGravacao) throw new Error("Conexão interrompida");
+      return {id:17};
+    }
     return {...resposta, parametros:corpoEnviado};
   }},
 };
@@ -111,6 +119,35 @@ assert.equal(no("mc-contexto-aplicar").disabled, true);
   assert.deepEqual(corpoEnviado.A.cves_corrigidas, ["CVE-2021-44228"]);
   assert.deepEqual(corpoEnviado.B.cves_corrigidas, []);
   assert.match(no("mc-ab-guardar-status").textContent, /#17 guardada/);
+  falhaGravacao = true;
+  await no("mc-ab-guardar").eventos.click();
+  assert.equal(no("mc-ab-guardar").disabled, true);
+  assert.match(no("mc-ab-guardar-status").textContent, /pode ter sido concluída.*verifique o histórico/);
+  await no("mc-ab-guardar").eventos.click();
+  assert.equal(tentativasGravacao, 2);
+  falhaGravacao = false;
+  no("mc-ab-capturar-a").eventos.click();
+  assert.match(no("mc-ab-status").textContent, /Capture duas/);
+  no("mc-ab-capturar-b").eventos.click();
+  const aHistorico = {...resposta, parametros:{...corpoEnviado.A, modo_demonstracao:true}};
+  const bHistorico = {...resposta, parametros:{...corpoEnviado.B, modo_demonstracao:true}};
+  historicoResposta = {documento:{formato:"sauron.comparacao-montecarlo/1", alternativas:{A:aHistorico, B:bHistorico}}};
+  await abrirHistorico.eventos.click();
+  assert.match(no("mc-ab-status").textContent, /DEMONSTRAÇÃO.*histórica #17.*não reflete/);
+  assert.equal(no("mc-ab-guardar").disabled, true);
+  historicoResposta = {documento:{formato:"desconhecido"}};
+  await abrirHistorico.eventos.click();
+  assert.match(no("mc-ab-guardar-status").textContent, /incompatível ou incompleto/);
+  no("mc-ab-capturar-a").eventos.click();
+  assert.match(no("mc-ab-status").textContent, /Capture duas/);
+  let resolverHistorico;
+  historicoResposta = new Promise(resolve => {resolverHistorico = resolve;});
+  const aberturaPendente = abrirHistorico.eventos.click();
+  no("mc-ab-limpar").eventos.click();
+  resolverHistorico({documento:{formato:"sauron.comparacao-montecarlo/1", alternativas:{A:aHistorico, B:bHistorico}}});
+  await aberturaPendente;
+  assert.match(no("mc-ab-status").textContent, /Capture duas/);
+  no("mc-ab-capturar-a").eventos.click();
   resposta = {...resposta, versao_dados:"d".repeat(64)};
   parametros.eventos.submit({preventDefault(){}});
   await temporizador();
