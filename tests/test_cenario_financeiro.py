@@ -431,6 +431,35 @@ class CenáriosFinanceiros(BancoTeste):
                 resultado = analisar_sensibilidade(c, self.usuario, {'probabilidade': (0, 1)}, n=100, seed=42)
             self.assertEqual(resultado['rastreabilidade_calculo']['estado_funcoes'], esperado)
 
+    def test_comando_compara_ambiente_sem_expor_premissas(self):
+        from io import StringIO
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from django.core.management.base import CommandError
+        from django.core.serializers.json import DjangoJSONEncoder
+        from inventario.aplicacao.cenario_financeiro import analisar_sensibilidade, exportacao_sensibilidade
+        c = self.salvar()
+        resultado = analisar_sensibilidade(c, self.usuario, {'probabilidade': (0, 1)}, n=100, seed=42)
+        documento = exportacao_sensibilidade(c, resultado, 'origem sensível')
+        with TemporaryDirectory() as pasta:
+            caminho = Path(pasta) / 'analise.json'
+            caminho.write_text(json.dumps(documento, cls=DjangoJSONEncoder), encoding='utf-8')
+            saida = StringIO()
+            call_command('verificar_ambiente_sensibilidade', str(caminho), stdout=saida)
+            self.assertIn('funcoes: compatível', saida.getvalue())
+            self.assertNotIn('origem sensível', saida.getvalue())
+            documento['resultado']['rastreabilidade_calculo']['funcoes_depois_sha256']['pert'] = '0' * 64
+            caminho.write_text(json.dumps(documento, cls=DjangoJSONEncoder), encoding='utf-8')
+            with self.assertRaises(CommandError):
+                call_command('verificar_ambiente_sensibilidade', str(caminho), stdout=StringIO())
+            caminho.write_text(json.dumps({'formato': documento['formato'], 'resultado': {}}), encoding='utf-8')
+            with self.assertRaises(CommandError):
+                call_command('verificar_ambiente_sensibilidade', str(caminho), stdout=StringIO())
+            caminho.write_text('{', encoding='utf-8')
+            with self.assertRaises(CommandError):
+                call_command('verificar_ambiente_sensibilidade', str(caminho), stdout=StringIO())
+
     def test_guardar_sensibilidade_preserva_retrato_e_restringe_escrita(self):
         import json
         from inventario.models import ExecucaoSensibilidade, RegistroAuditoria

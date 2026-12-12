@@ -39,6 +39,19 @@ Análises
 antigas não têm a nova rastreabilidade retroativamente. Uma mesma semente não
 garante resultados idênticos em todo ambiente.
 
+Para comparar os identificadores de uma análise nova com o processo local, no
+mesmo ambiente de instalação do Alethion execute:
+
+```sh
+python manage.py verificar_ambiente_sensibilidade /caminho/analise.json
+```
+
+O comando lê o arquivo sem exibir suas premissas e retorna erro se algum
+indicador divergir ou estiver indisponível. Análises anteriores ao identificador
+versionado de funções não podem ser verificadas por esse método. Compatibilidade dos campos
+verificados não autentica o JSON ou a imagem, nem prova que o recálculo terá o
+mesmo resultado; conserve também o artefato original e as dependências.
+
 Os valores são simulações condicionadas a hipóteses, não previsões. A análise
 varia uma premissa por vez e não é uma análise global de sensibilidade. A
 probabilidade informada é específica da hipótese, não o EPSS da vulnerabilidade.

@@ -239,12 +239,38 @@ def rastreabilidade_sensibilidade(antes, depois, funcoes_antes, funcoes_depois):
         'estado_arquivos': estado,
         'funcoes_antes_sha256': funcoes_antes,
         'funcoes_depois_sha256': funcoes_depois,
+        'versao_identificacao_funcoes': 'bytecode-canonico/1',
         'estado_funcoes': ('indisponivel' if not all(funcoes_antes.values()) or not all(funcoes_depois.values())
                            else 'sem_alteracao_detectada' if funcoes_antes == funcoes_depois else 'alteracao_detectada'),
         'limite': ('Arquivos em disco não identificam o código carregado. Os hashes de funções cobrem apenas '
                    'objetos de código selecionados, dependem do Python e de metadados de compilação e não '
                    'autenticam o ambiente nem identificam toda a imagem, estado ou dependências.'),
     }
+
+
+def comparar_rastreabilidade_sensibilidade(documento):
+    """Compara um registro com observações atuais, sem autenticar o documento."""
+    if not isinstance(documento, dict) or documento.get('formato') != 'sauron.sensibilidade-exportacao/1':
+        raise ValueError('Formato de exportação não reconhecido.')
+    resultado = documento.get('resultado')
+    r = resultado.get('rastreabilidade_calculo') if isinstance(resultado, dict) else None
+    if not isinstance(r, dict) or r.get('versao_identificacao_funcoes') != 'bytecode-canonico/1':
+        raise ValueError('Registro sem identificação de funções compatível; não invente dados para análises antigas.')
+    fontes = identificar_fontes_sensibilidade()
+    funcoes = identificar_funcoes_sensibilidade()
+    atual = rastreabilidade_sensibilidade(fontes, fontes, funcoes, funcoes)
+    verificacoes = {}
+    for campo in ('python', 'implementacao_python', 'arquitetura', 'django', 'numpy'):
+        verificacoes[campo] = bool(r.get(campo)) and r.get(campo) == atual[campo]
+    for nome, chave in (('arquivos', 'arquivos'), ('funcoes', 'funcoes')):
+        sufixo = '_sha256' if nome == 'funcoes' else ''
+        antes, depois = r.get(f'{chave}_antes{sufixo}'), r.get(f'{chave}_depois{sufixo}')
+        chave_atual = 'arquivos_antes' if nome == 'arquivos' else 'funcoes_antes_sha256'
+        esperado = atual[chave_atual]
+        verificacoes[nome] = (r.get(f'estado_{nome}') == 'sem_alteracao_detectada'
+                              and atual[f'estado_{nome}'] == 'sem_alteracao_detectada'
+                              and isinstance(antes, dict) and antes == depois == esperado)
+    return verificacoes
 
 
 def exportacao_sensibilidade(cenario, resultado, origem):
