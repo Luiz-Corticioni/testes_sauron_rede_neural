@@ -55,7 +55,7 @@ def calcular_montecarlo(dados=None):
         versao = versao_dados("puro")
         assinatura = hashlib.sha256(json.dumps(parametros, sort_keys=True, allow_nan=False).encode()).hexdigest()
         hoje = timezone.now().date()
-        chave = f"montecarlo:30d-v1:histograma3-visual:{namespace_risco()}:{versao}:{hoje}:{assinatura}"
+        chave = f"montecarlo:30d-v1:histograma4-base:{namespace_risco()}:{versao}:{hoje}:{assinatura}"
         def construir():
             incidencias = list(incidencias_elegiveis())
             if parametros["modo_demonstracao"]:
@@ -98,6 +98,12 @@ def calcular_montecarlo(dados=None):
                     "epss_data": None if demonstracao else (v.epss_data.isoformat() if v.epss_data else None),
                     "vetor": v.cvss_vetor, "kev": v.kev,
                     "exposicao": parametros["exposicao_internet" if i.ativo.exposto_internet else "exposicao_interna"]})
+            base_comum = {chave: valor for chave, valor in parametros.items()
+                          if chave not in ("cves_corrigidas", "incidencias_corrigidas")}
+            assinatura_base = hashlib.sha256(json.dumps(
+                {"entradas": entradas, "parametros": base_comum, "data_utc": hoje.isoformat(),
+                 "modelo": "sauron.montecarlo/30d-v1"},
+                sort_keys=True, allow_nan=False, ensure_ascii=False, separators=(',', ':')).encode('utf-8')).hexdigest()
             with vaga_simulacao():
                 probabilidades = ({i["id"]: .1 * i["exposicao"] for i in entradas}
                                    if parametros["modo_demonstracao"] else None)
@@ -107,7 +113,7 @@ def calcular_montecarlo(dados=None):
             if parametros["modo_demonstracao"]:
                 for entrada in resultado["entradas"]:
                     entrada["origem_epss"] = "hipótese fictícia; EPSS não usado"
-            resultado.update(parametros=parametros, versao_dados=versao,
+            resultado.update(parametros=parametros, versao_dados=versao, assinatura_base=assinatura_base,
                 qualidade_dados=qualidade,
                 quantidade_incidencias=len(incidencias), quantidade_ativos=len({i.ativo_id for i in incidencias}),
                 hipotese_epss="EPSS observado em até 2 dias é usado somente no horizonte de 30 dias. KEV é evidência de exploração e não cria piso numérico. Fatores de cenário, custos e independência entre vínculos são hipóteses, não calibração local.",

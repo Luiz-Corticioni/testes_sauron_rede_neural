@@ -80,6 +80,13 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     porId(id).replaceChildren(fragmento);
   };
+  let resultadoAtual = null;
+  const alternativas = {A:null, B:null};
+  const descreverAlternativa = (nome, r) => {
+    if (!r) return `${nome}: ainda não capturada`;
+    const p = r.parametros;
+    return `${nome}: CVEs ${p.cves_corrigidas.join(", ") || "nenhuma"}; incidências ${p.incidencias_corrigidas.join(", ") || "nenhuma"}`;
+  };
   const quadro = (rotulo, maxY, textoY, rotulosX) => {
     const svg = svgNo("svg", {viewBox:"0 0 960 360", role:"img", "aria-label":rotulo});
     svg.append(svgNo("title", {}, rotulo));
@@ -93,6 +100,44 @@ document.addEventListener("DOMContentLoaded", () => {
     rotulosX.forEach((texto, i) => svg.append(svgNo("text", {x:x(i), y:320, "text-anchor":"middle"}, texto)));
     return {svg, x, y};
   };
+  const mostrarAlternativas = () => {
+    const a = alternativas.A, b = alternativas.B, destino = porId("mc-ab-resultado");
+    destino.hidden = true;
+    porId("mc-ab-escolhas").textContent = `${descreverAlternativa("A", a)} · ${descreverAlternativa("B", b)}`;
+    if (!a || !b) { porId("mc-ab-status").textContent = "Capture duas opções calculadas para comparar."; return; }
+    const limitesIguais = a.excedencia.length === b.excedencia.length &&
+      a.excedencia.every((item, i) => item.perda === b.excedencia[i].perda);
+    if (a.assinatura_base !== b.assinatura_base || a.versao_dados !== b.versao_dados ||
+        a.versao_modelo !== b.versao_modelo || a.horizonte_dias !== b.horizonte_dias ||
+        JSON.stringify(a.antes) !== JSON.stringify(b.antes) || !limitesIguais) {
+      porId("mc-ab-status").textContent = "Opções incompatíveis: a base ou os parâmetros mudaram. Recalcule e capture novamente as duas opções.";
+      return;
+    }
+    const medidas = [["Perda média", "media"], ["P50", "P50"], ["P90", "P90"], ["P95", "P95"], ["P99", "P99"]];
+    tabela("mc-ab-tabela", medidas.map(([nome, campo]) => [nome, moeda(a.antes[campo]), moeda(a.depois[campo]), moeda(b.depois[campo])]));
+    tabela("mc-ab-excedencia-tabela", a.excedencia.map((p, i) => [moeda(p.perda), percentual(p.probabilidade_depois), percentual(b.excedencia[i].probabilidade_depois)]));
+    const maximo = Math.max(1, ...a.excedencia.map(p => p.perda));
+    const q = quadro("Frequência de perdas acima do valor: opções A e B. Valores exatos na tabela.", 1, percentual,
+      Array.from({length:5}, (_, i) => moedaEixo(maximo*i/4)));
+    for (const [opcao, classe] of [[a, "mc-linha"], [b, "mc-linha-depois"]]) {
+      const d = opcao.excedencia.map((p, i) => `${i ? "L" : "M"}${140+p.perda/maximo*780},${q.y(p.probabilidade_depois)}`).join(" ");
+      q.svg.append(svgNo("path", {d, class:classe}));
+    }
+    porId("mc-ab-grafico").replaceChildren(q.svg);
+    porId("mc-ab-status").textContent = `Opções comparáveis na base capturada · ${numero(a.n)} amostras · semente ${a.seed} · horizonte ${a.horizonte_dias} dias.`;
+    destino.hidden = false;
+  };
+  for (const nome of ["A", "B"]) {
+    porId(`mc-ab-capturar-${nome.toLowerCase()}`).addEventListener("click", () => {
+      if (!resultadoAtual) return;
+      alternativas[nome] = JSON.parse(JSON.stringify(resultadoAtual));
+      mostrarAlternativas();
+    });
+  }
+  porId("mc-ab-limpar").addEventListener("click", () => {
+    alternativas.A = alternativas.B = null;
+    mostrarAlternativas();
+  });
   const limpar = () => {
     porId("mc-3d-conteudo").hidden = true;
     porId("mc-3d-status").textContent = "Aguardando resultado atualizado; a visualização anterior não representa os parâmetros atuais.";
@@ -233,7 +278,15 @@ document.addEventListener("DOMContentLoaded", () => {
       status.textContent = "Recalculando os cenários…";
       const r = await SauronHTTP.json(laboratorio.action, {method:"POST", signal:controlador.signal,
         headers:{"Content-Type":"application/json", "X-CSRFToken":laboratorio.querySelector("[name=csrfmiddlewaretoken]").value}, body:JSON.stringify(dados)});
-      if (atual === geracao) desenhar(r);
+      if (atual === geracao) {
+        desenhar(r);
+        if (r.disponivel && r.quantidade_incidencias > 0 && /^[0-9a-f]{64}$/.test(r.assinatura_base || "") &&
+            /^[0-9a-f]{64}$/.test(r.versao_dados || "") && typeof r.versao_modelo === "string" &&
+            r.parametros && Array.isArray(r.parametros.cves_corrigidas) && Array.isArray(r.parametros.incidencias_corrigidas)) {
+          resultadoAtual = r;
+          porId("mc-ab-capturar-a").disabled = porId("mc-ab-capturar-b").disabled = false;
+        }
+      }
     } catch (erro) {
       if (atual !== geracao || erro.name === "AbortError") return;
       status.textContent = `Não foi possível atualizar: ${erro.message} Confira os parâmetros e tente novamente; não há resultado atualizado.`;
@@ -251,6 +304,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const agendar = (imediato=false) => {
     clearTimeout(temporizador);
     controlador?.abort();
+    resultadoAtual = null;
+    porId("mc-ab-capturar-a").disabled = porId("mc-ab-capturar-b").disabled = true;
     const atual = ++geracao;
     limpar();
     porId("mc-frase").textContent = "Aguardando cálculo dos cenários de 30 dias.";

@@ -70,6 +70,19 @@
   {% for inc in incidencias_selecao %}<label class="mc-opcao"><input type="checkbox" name="incidencia" value="{{ inc.pk }}"> <span>{{ inc.pk }} · {{ inc.ativo.nome }} · {{ inc.vulnerabilidade.cve_id|default:inc.vulnerabilidade_id }}</span></label>{% empty %}<p>Nenhuma incidência elegível.</p>{% endfor %}
   </fieldset></details>
   {% include 'inventario/componentes/simulacao.html' with montecarlo_financeiro=True %}
+  <section class="mc-comparador" aria-labelledby="mc-ab-titulo">
+    <h3 id="mc-ab-titulo">Compare alternativas A e B</h3>
+    <p>Selecione correções, aguarde o cálculo e capture a opção A. Depois escolha outra combinação e capture B. A comparação exige mesma base, data UTC, horizonte, custos, exposição, quantidade de amostras e semente.</p>
+    <div class="actions"><button class="button secondary" type="button" id="mc-ab-capturar-a" disabled>Capturar opção A</button><button class="button secondary" type="button" id="mc-ab-capturar-b" disabled>Capturar opção B</button><button class="button secondary" type="button" id="mc-ab-limpar">Limpar comparação</button></div>
+    <p id="mc-ab-status" role="status" aria-live="polite">Capture duas opções calculadas para comparar.</p>
+    <p id="mc-ab-escolhas"></p>
+    <div id="mc-ab-resultado" hidden>
+      <div class="mc-tabela"><table><caption>Perdas simuladas em 30 dias; referência comum e alternativas</caption><thead><tr><th scope="col">Medida</th><th scope="col">Referência</th><th scope="col">Opção A</th><th scope="col">Opção B</th></tr></thead><tbody id="mc-ab-tabela"></tbody></table></div>
+      <h4>Frequência de perdas acima do valor</h4><div class="mc-legenda"><span class="mc-atual">● Opção A</span><span class="mc-depois">┄ Opção B</span></div><div id="mc-ab-grafico" class="mc-grafico"></div>
+      <details><summary>Ver os valores do gráfico</summary><div class="mc-tabela"><table><caption>Frequências simuladas nos pontos do gráfico</caption><thead><tr><th scope="col">Perder mais que</th><th scope="col">Opção A</th><th scope="col">Opção B</th></tr></thead><tbody id="mc-ab-excedencia-tabela"></tbody></table></div></details>
+      <p>São fotografias temporárias nesta página, não monitoramento do inventário atual. As opções usam a mesma base e amostras do modelo; as frequências não são probabilidades medidas da empresa. P95 não é perda máxima; custos dos controles não estão incluídos. Não some ganhos marginais.</p>
+    </div>
+  </section>
   <div class="mc-tabela"><table><caption>Contribuição em 30 dias atribuída e ganho marginal ao corrigir cada CVE</caption><thead><tr><th scope="col">CVE / ID</th><th scope="col">Parcela da perda média</th><th scope="col">Redução da média ao corrigir</th></tr></thead><tbody id="mc-contribuicoes"></tbody></table></div>
   <p class="muted">No mesmo ativo vale a maior perda, e as perdas entre ativos são somadas. As contribuições atribuem o máximo ao vencedor; empates seguem a ordem dos IDs. Ganhos individuais não devem ser somados.</p>
 </section>

@@ -9,7 +9,7 @@ from django.urls import reverse
 from inventario.aplicacao.montecarlo import calcular_montecarlo, sincronizar_epss
 from inventario.infraestrutura.cve_client import IntegracaoCVEError
 from inventario.infraestrutura.exportacao import colecoes_json
-from inventario.models import Vulnerabilidade, ObservacaoEPSS
+from inventario.models import Incidencia, Vulnerabilidade, ObservacaoEPSS
 from .base import BancoTeste
 
 
@@ -43,11 +43,25 @@ class IntegracaoMonteCarlo(BancoTeste):
         self.assertEqual(r.json()["antes"], corrigido["antes"])
         cve = self.post({**self.parametros, "cves_corrigidas": [self.v.cve_id]}).json()
         self.assertEqual(corrigido["depois"], cve["depois"])
+        self.assertRegex(r.json()['assinatura_base'], r'^[0-9a-f]{64}$')
+        self.assertEqual(r.json()['assinatura_base'], corrigido['assinatura_base'])
+        self.assertEqual(r.json()['assinatura_base'], cve['assinatura_base'])
+        outro_id = Incidencia.objects.exclude(pk=self.i.pk).get().pk
+        alternativa_b = self.post({**self.parametros, 'incidencias_corrigidas': [outro_id]}).json()
+        self.assertEqual(corrigido['assinatura_base'], alternativa_b['assinatura_base'])
+        self.assertEqual(corrigido['antes'], alternativa_b['antes'])
+        self.assertNotEqual(corrigido['depois'], alternativa_b['depois'])
+        outra_semente = self.post({**self.parametros, 'seed': 777}).json()
+        self.assertNotEqual(r.json()['assinatura_base'], outra_semente['assinatura_base'])
         self.assertAlmostEqual(corrigido["superficie_visual"]["media_referencia"] * 1_000_000,
                                corrigido["depois"]["media"])
         self.assertAlmostEqual(corrigido["superficie_visual"]["p95_referencia"] * 1_000_000,
                                corrigido["depois"]["P95"])
         self.assertEqual(corrigido["superficie_visual"]["moeda"], "R$")
+        self.v.cvss = 7.0
+        self.v.save()
+        alterado = self.post(self.parametros).json()
+        self.assertNotEqual(r.json()['assinatura_base'], alterado['assinatura_base'])
 
     def test_painel_executivo_e_calculadora_exigem_acesso_e_respondem(self):
         resposta = self.client.get(reverse("montecarlo"))
@@ -55,6 +69,7 @@ class IntegracaoMonteCarlo(BancoTeste):
             self.assertContains(resposta, texto)
         self.assertContains(resposta, 'mc-busca-correcoes')
         self.assertContains(resposta, 'mc-selecao-incidencias')
+        self.assertContains(resposta, 'mc-ab-capturar-a')
         self.assertContains(resposta, self.i.pk)
         self.assertContains(resposta, self.a.nome)
         self.client.logout()

@@ -53,3 +53,4 @@
 
 #mc-painel>section.caso-espaco{grid-column:1/-1}
 .mc-opcao[hidden]{display:none}
+.mc-comparador{margin:1.5rem 0;padding:1.2rem;border:1px solid #66524e;border-radius:.5rem;background:#1b242a}

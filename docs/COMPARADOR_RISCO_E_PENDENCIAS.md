@@ -25,9 +25,20 @@ No simulador de inventário, a busca filtra CVEs e incidências exibidas por ID 
 nome do ativo. Ela não desmarca opções ocultas; o contador informa quantas
 permanecem selecionadas. A seleção de uma CVE representa todos os vínculos
 elegíveis daquela CVE; a seleção individual aplica-se a uma incidência. Ambas
-compõem a mesma intervenção hipotética e os gráficos existentes comparam o
-cenário atual ao resultado após as correções, com as mesmas amostras. Isso não
-calcula múltiplas alternativas independentes lado a lado.
+compõem uma intervenção hipotética e os gráficos existentes comparam o
+cenário atual ao resultado após as correções. O painel A/B permite capturar duas
+combinações independentes, exibir estatísticas e comparar curvas de excedência.
+As fotografias ficam apenas na memória da página e desaparecem ao recarregar.
+Dados ou parâmetros alterados não atualizam automaticamente as fotografias.
+
+O servidor fornece uma assinatura das entradas efetivas, parâmetros comuns,
+data UTC e versão declarada do modelo; a página também exige mesma versão de
+dados, distribuição de referência e pontos da curva. Opções incompatíveis são
+ocultadas até serem capturadas novamente. A assinatura não autentica o servidor
+nem comprova que o código e o ambiente carregados permaneceram idênticos entre
+requisições. Com a mesma implementação, entradas e semente, o modelo existente
+usa sorteios comuns; não se trata de histórico real nem de intervalo de confiança.
+O código de cálculo, os dados cadastrados e os custos dos controles não mudam.
 
 A lista de incidências mostra até 500 vínculos elegíveis, em ordem do inventário;
 IDs adicionais podem ser informados no laboratório. A busca cobre somente as
@@ -38,10 +49,10 @@ correção ou perda real. Custos e fatores continuam sendo hipóteses.
 
 ## Pendências identificadas e ordem proposta
 
-1. **Comparação de alternativas:** cenários A/B independentes com mesma base,
-   semente, horizonte, custos e seleção explícita de referências; bloquear ou
-   sinalizar parâmetros incompatíveis. Preservar incerteza e não somar ganhos
-   marginais. Precisam de desenho, implementação e testes.
+1. **Comparação de alternativas:** a primeira versão A/B usa referência comum e
+   recusa incompatibilidade de dados ou parâmetros. Permanecem comparação
+   persistente, dados reais autorizados, autenticação do ambiente executado e
+   avaliação humana da interpretação; não some ganhos marginais.
 2. **Busca escalável:** busca paginada no servidor com autorização, limites e
    preservação de seleção para inventários maiores que a lista local. Falta
    testar carga e comportamento sob alteração concorrente do inventário.

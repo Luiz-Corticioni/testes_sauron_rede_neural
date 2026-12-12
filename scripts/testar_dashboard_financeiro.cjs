@@ -30,7 +30,7 @@ const ambiente = {
   FormData: class { constructor(form) { this.form = form; } get(chave) { return this.form.dados[chave]; } },
   Intl, Number, Object, Math, String, Array, TextEncoder, TextDecoder,
   setTimeout: fn => { temporizador = fn; return 1; }, clearTimeout: () => {}, AbortController: class {abort() {}},
-  SauronHTTP: {json: async (_url, opcoes) => { corpoEnviado = JSON.parse(opcoes.body); return resposta; }},
+  SauronHTTP: {json: async (_url, opcoes) => { corpoEnviado = JSON.parse(opcoes.body); return {...resposta, parametros:corpoEnviado}; }},
 };
 vm.runInNewContext(fs.readFileSync("inventario/static/inventario/montecarlo.js", "utf8"), ambiente);
 const opcaoCve = {textContent:"CVE-2021-44228 · INC-0001", hidden:false, input:{value:"CVE-2021-44228", checked:true}};
@@ -69,6 +69,7 @@ assert.equal(no("mc-contexto-aplicar").disabled, true);
 (async () => {
   const resumo = {media:12000, P5:0, P50:0, P90:10000, P95:20000, P99:40000, probabilidade_perda:.2};
   resposta = {horizonte_dias:30, disponivel:true, antes:resumo, depois:resumo, ganho_media:1000,
+    assinatura_base:"a".repeat(64), versao_dados:"c".repeat(64), versao_modelo:"sauron.montecarlo/30d-v1",
     excedencia:[{perda:0, probabilidade:.2, probabilidade_depois:.1}],
     histograma:[{minimo:0,maximo:10000,atual:80,depois:90},{minimo:10000,maximo:20000,atual:20,depois:10}],
     modo_demonstracao:true, contribuicoes:[], entradas:[], superficie_visual:{teste:true},
@@ -85,6 +86,39 @@ assert.equal(no("mc-contexto-aplicar").disabled, true);
   assert.match(no("mc-kpi-perda").textContent, /20%/);
   assert.match(no("mc-status").textContent, /DEMONSTRAÇÃO.*EPSS não utilizado/);
   assert.match(no("mc-qualidade").textContent, /índice indisponível.*EPSS: 100%/);
+  assert.equal(no("mc-ab-capturar-a").disabled, false);
+  no("mc-ab-capturar-a").eventos.click();
+  assert.match(no("mc-ab-escolhas").textContent, /CVE-2021-44228/);
+  opcaoCve.input.checked = false;
+  no("mc-selecao").eventos.change();
+  assert.equal(no("mc-ab-capturar-b").disabled, true);
+  no("mc-ab-capturar-b").eventos.click();
+  assert.match(no("mc-ab-status").textContent, /Capture duas/);
+  resposta = {...resposta, depois:{...resumo, media:8000}};
+  await temporizador();
+  no("mc-ab-capturar-b").eventos.click();
+  assert.equal(no("mc-ab-resultado").hidden, false);
+  assert.match(no("mc-ab-status").textContent, /Opções comparáveis/);
+  resposta = {...resposta, versao_dados:"d".repeat(64)};
+  parametros.eventos.submit({preventDefault(){}});
+  await temporizador();
+  no("mc-ab-capturar-b").eventos.click();
+  assert.equal(no("mc-ab-resultado").hidden, true);
+  assert.match(no("mc-ab-status").textContent, /Opções incompatíveis/);
+  resposta = {...resposta, versao_dados:"c".repeat(64), antes:{...resumo, media:13000}};
+  parametros.eventos.submit({preventDefault(){}});
+  await temporizador();
+  no("mc-ab-capturar-b").eventos.click();
+  assert.equal(no("mc-ab-resultado").hidden, true);
+  resposta = {...resposta, antes:resumo};
+  resposta = {...resposta, assinatura_base:"b".repeat(64)};
+  parametros.eventos.submit({preventDefault(){}});
+  await temporizador();
+  no("mc-ab-capturar-b").eventos.click();
+  assert.equal(no("mc-ab-resultado").hidden, true);
+  assert.match(no("mc-ab-status").textContent, /Opções incompatíveis/);
+  no("mc-ab-limpar").eventos.click();
+  assert.match(no("mc-ab-status").textContent, /Capture duas/);
   resposta = {...resposta, quantidade_incidencias:0};
   parametros.eventos.submit({preventDefault(){}});
   await temporizador();
