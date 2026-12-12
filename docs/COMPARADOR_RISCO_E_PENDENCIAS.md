@@ -37,6 +37,8 @@ dez registros recentes a quem tem as permissões de leitura de risco. O JSON
 inclui parâmetros e valores financeiros sensíveis. A gravação integra o backup
 lógico, mas não garante imutabilidade nem autenticação externa; alterações
 diretas no banco podem escapar aos mecanismos usuais de controle de versão.
+Em 12/12/2026 um ensaio PostgreSQL→PostgreSQL descartável restaurou também um
+registro sintético de comparação e seu autor; não é uma restauração operacional.
 
 O servidor fornece uma assinatura das entradas efetivas, parâmetros comuns,
 data UTC e versão declarada do modelo; a página também exige mesma versão de

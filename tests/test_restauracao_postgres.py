@@ -59,15 +59,17 @@ class RestauracaoPostgres(BancoTransacionalTeste):
     def test_backup_postgres_restaura_diretamente_e_reverte_cadeia_adulterada(self):
         from inventario.infraestrutura.backup import backup_sqlite
         from inventario.infraestrutura.auditoria import verificar_cadeia
-        from inventario.models import Sala
+        from inventario.models import ComparacaoMonteCarlo, Sala
 
         with TemporaryDirectory(prefix='sauron-backup-postgres-') as pasta:
             chave = Fernet.generate_key()
             with override_settings(DATA_DIR=Path(pasta), SAURON_BACKUP_KEY=chave.decode(),
                                    SAURON_BACKUP_DESTINO_ADICIONAL=''):
-                get_user_model().objects.create_user('postgres-origem', password='senha-de-ensaio')
+                usuario = get_user_model().objects.create_user('postgres-origem', password='senha-de-ensaio')
                 sala = Sala.objects.create(id='SALA-PG', nome='Sala de ensaio')
                 ativo = Ativo.objects.create(tipo='1', nome='Origem PostgreSQL', fabricante='Teste', sala=sala)
+                ComparacaoMonteCarlo.objects.create(criado_por=usuario,
+                    documento={'formato': 'sauron.comparacao-montecarlo/1', 'alternativas': {'A': {'seed': 42}}})
                 identificador = ativo.pk
                 backup = backup_sqlite()
                 backup_versionado = backup_sqlite(versionado=True)
@@ -96,6 +98,9 @@ class RestauracaoPostgres(BancoTransacionalTeste):
                     with patch('sqlite3.connect', side_effect=AssertionError('SQLite não deve ser utilizado')):
                         call_command('ensaiar_restauracao_postgres', arquivo=backup_versionado, destino_descartavel=True)
                     self.assertEqual(Ativo.objects.get(pk=identificador).nome, 'Origem PostgreSQL')
+                    comparacao = ComparacaoMonteCarlo.objects.get()
+                    self.assertEqual(comparacao.documento['alternativas']['A']['seed'], 42)
+                    self.assertEqual(comparacao.criado_por.username, 'postgres-origem')
                     self.assertTrue(get_user_model().objects.filter(username='postgres-origem').exists())
                     get_user_model().objects.create_user('criado-apos-restauracao', password='senha-de-ensaio')
                     self.assertTrue(get_user_model().objects.filter(username='criado-apos-restauracao').exists())
