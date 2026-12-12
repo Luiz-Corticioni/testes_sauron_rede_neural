@@ -23,6 +23,7 @@ laboratório ou demonstração e seus resultados não comprovam eventos reais.
 | Repetir as medições sintéticas da busca | [Benchmark da busca Monte Carlo](BENCHMARK_BUSCA_MONTECARLO.md) |
 | Conferir a validação desta sequência de melhorias | [Validação do comparador em 12/12/2026](VALIDACAO_COMPARADOR_2026-12-12.md) |
 | Consultar atualização de segurança do Django | [Django 5.2.20](ATUALIZACAO_DJANGO_2026-12-12.md) |
+| Entender a proteção de redirecionamentos das fontes | [Segurança das consultas externas](SEGURANCA_REDIRECIONAMENTO_FONTES.md) |
 | Escolher o banco e planejar backup ou recuperação | [Banco, backup e recuperação](BANCO_BACKUP_RECUPERACAO.md) |
 | Planejar a troca de SQLite para PostgreSQL com retorno | [Plano de troca e retorno](PLANO_TROCA_ROLLBACK_POSTGRESQL.md) |
 | Conferir o último ensaio local registrado | [Validação Alethion de 08/12/2026](VALIDACAO_ALETHION_2026-12-08.md) |

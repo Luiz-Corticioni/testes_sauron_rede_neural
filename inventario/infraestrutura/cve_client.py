@@ -9,7 +9,7 @@ import re
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from inventario.infraestrutura.arquivos import salvar_json_atomico, trava_arquivo
 
@@ -35,11 +35,26 @@ class CVENaoEncontrada(IntegracaoCVEError):
     pass
 
 
+def _destino_permitido(url):
+    try:
+        destino = urlsplit(url)
+        return (destino.scheme == "https" and destino.hostname in
+                {"www.cisa.gov", "services.nvd.nist.gov", "api.first.org"}
+                and destino.username is None and destino.password is None and destino.port in (None, 443))
+    except ValueError:
+        return False
+
+
+class RedirecionamentoRestrito(HTTPRedirectHandler):
+    """Não encaminha requisições ou credenciais para uma origem diferente."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not _destino_permitido(newurl) or urlsplit(newurl).hostname != urlsplit(req.full_url).hostname:
+            raise HTTPError(req.full_url, code, "Redirecionamento recusado", headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def _baixar_json(url, api_key=None):
-    destino = urlsplit(url)
-    if (destino.scheme != "https" or destino.hostname not in
-            {"www.cisa.gov", "services.nvd.nist.gov", "api.first.org"}
-            or destino.username or destino.password or destino.port not in (None, 443)):
+    if not _destino_permitido(url):
         raise IntegracaoCVEError("Destino externo não permitido.")
     headers = {"User-Agent": "Sauron-Inventario/3.0 (uso academico)"}
     if api_key:
@@ -47,7 +62,7 @@ def _baixar_json(url, api_key=None):
     try:
         prazo = time.monotonic() + TIMEOUT_FONTE
         # Destino HTTPS e host validados acima.
-        with urlopen(Request(url, headers=headers), timeout=TIMEOUT_FONTE) as resposta:  # nosec B310
+        with build_opener(RedirecionamentoRestrito()).open(Request(url, headers=headers), timeout=TIMEOUT_FONTE) as resposta:  # nosec B310
             tamanho = int(resposta.headers.get("Content-Length", "0"))
             if tamanho > MAXIMO_DOWNLOAD:
                 raise IntegracaoCVEError("Resposta externa excede 10 MB.")
