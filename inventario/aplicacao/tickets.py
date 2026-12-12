@@ -1,9 +1,11 @@
 """Envio manual com registro antecipado e sem repetição automática de tentativas."""
 import base64
 import re
+from datetime import timedelta
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import connection, transaction
+from django.utils import timezone
 
 from inventario.aplicacao.autorizacao import exigir
 from inventario.infraestrutura.auditoria import registrar_evento, travar_escrita, usar_usuario
@@ -12,6 +14,10 @@ from inventario.models import Incidencia, TicketRemediacao, VerificacaoTicket
 
 PERMISSOES_TICKET = ("inventario.view_incidencia", "inventario.view_ativo", "inventario.view_vulnerabilidade",
                      "inventario.view_ticketremediacao", "inventario.add_ticketremediacao")
+
+
+def envio_prolongado(ticket):
+    return ticket.estado == 'ENVIANDO' and ticket.atualizado_em <= timezone.now() - timedelta(minutes=5)
 
 
 def adaptador(provedor):
@@ -77,8 +83,8 @@ def registrar_verificacao(ticket_id, resultado, referencia, justificativa, usuar
     travar_escrita()
     usuario = exigir(usuario, *PERMISSOES_TICKET)
     ticket = TicketRemediacao.objects.select_for_update().get(pk=ticket_id)
-    if ticket.estado != 'INCERTO':
-        raise ValidationError('Somente tentativas com resultado incerto aceitam esta verificação.')
+    if ticket.estado != 'INCERTO' and not envio_prolongado(ticket):
+        raise ValidationError('Verificações exigem resultado incerto ou envio sem atualização há pelo menos cinco minutos.')
     if resultado not in dict(VerificacaoTicket.RESULTADOS):
         raise ValidationError('Escolha um resultado válido.')
     if ticket.provedor not in ('jira', 'glpi'):

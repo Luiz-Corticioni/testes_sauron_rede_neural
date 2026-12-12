@@ -33,8 +33,11 @@ com configurações específicas de Jira e GLPI é desconhecida.
 Para tentativas `INCERTO`, uma pessoa autorizada pode registrar o resultado de
 uma consulta manual, com justificativa e identificador quando encontrado. É uma
 declaração humana auditada: não consulta o provedor, não modifica o estado nem
-libera nova tentativa. A busca sem resultado não comprova inexistência. Tentativas
-em `ENVIANDO` não aceitam essa declaração porque o envio pode estar em andamento.
+libera nova tentativa. A busca sem resultado não comprova inexistência. Desde
+12/12/2026, o registro também é permitido para `ENVIANDO` sem atualização por
+pelo menos cinco minutos, sem alterar o estado: o processo pode ainda estar em
+andamento e uma resposta posterior pode modificar o estado do chamado. A
+declaração registra apenas o que foi observado naquele momento.
 As verificações permanecem no banco e em backups; evite segredos e dados pessoais.
 Na tela da incidência, a última verificação declarada é resumida. Um envio sem
 atualização por pelo menos cinco minutos recebe um aviso consultivo; o limite é

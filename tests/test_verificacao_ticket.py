@@ -75,3 +75,20 @@ class VerificacaoTicketTeste(BancoTeste):
         TicketRemediacao.objects.filter(pk=self.ticket.pk).update(atualizado_em=timezone.now())
         self.assertNotContains(self.client.get(url), 'Envio sem atualização há pelo menos cinco minutos')
         adaptador.assert_not_called()
+
+    @patch('inventario.aplicacao.tickets.adaptador')
+    def test_verificacao_prolongada_nao_altera_estado_nem_reenvia(self, adaptador):
+        TicketRemediacao.objects.filter(pk=self.ticket.pk).update(estado='ENVIANDO',
+            atualizado_em=timezone.now()-timedelta(minutes=6))
+        url = reverse('verificar_ticket', args=[self.ticket.pk])
+        pagina = self.client.get(url)
+        self.assertContains(pagina, 'O processo pode ainda estar ativo')
+        dados = {'resultado': 'ENCONTRADO', 'referencia': 'ABC-123',
+                 'justificativa': 'Consulta manual no destino', 'confirmar': 'on'}
+        self.assertEqual(self.client.post(url, dados).status_code, 302)
+        self.ticket.refresh_from_db()
+        self.assertEqual(self.ticket.estado, 'ENVIANDO')
+        self.assertEqual(self.ticket.referencia_externa, '')
+        self.assertEqual(self.ticket.verificacoes.get().referencia, 'ABC-123')
+        self.assertTrue(RegistroAuditoria.objects.filter(acao='VERIFICAR_TICKET').exists())
+        adaptador.assert_not_called()

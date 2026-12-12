@@ -37,7 +37,7 @@ class TicketRemediacao(models.Model):
 
 
 class VerificacaoTicket(models.Model):
-    """Declaração humana sobre uma tentativa incerta, sem consulta ao provedor."""
+    """Declaração humana sobre tentativa incerta ou prolongada, sem consulta ao provedor."""
     RESULTADOS = [('ENCONTRADO', 'Chamado encontrado'), ('NAO_ENCONTRADO', 'Não encontrado na consulta'),
                   ('INCONCLUSIVO', 'Consulta inconclusiva')]
     ticket = models.ForeignKey(TicketRemediacao, on_delete=models.PROTECT, related_name='verificacoes')

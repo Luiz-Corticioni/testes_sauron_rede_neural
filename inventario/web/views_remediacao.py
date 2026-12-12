@@ -5,12 +5,10 @@ from django.db.models import OuterRef, Subquery
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
-from django.utils import timezone
-from datetime import timedelta
 
 from inventario.aplicacao.remediacao import sugerir_correcao
 from inventario.aplicacao.vex_emissao import emitir_vex
-from inventario.aplicacao.tickets import criar_ticket, registrar_verificacao
+from inventario.aplicacao.tickets import criar_ticket, registrar_verificacao, envio_prolongado
 from inventario.dominio.observacoes import LIMITE_BYTES
 from inventario.models import Incidencia, ObservacaoImportada, SugestaoCorrecao, TicketRemediacao, VerificacaoTicket
 
@@ -64,9 +62,8 @@ def ticket_web(request, pk):
     tickets = list(TicketRemediacao.objects.filter(incidencia=incidencia).select_related("solicitado_por")
         .annotate(ultima_verificacao=Subquery(ultima.values('resultado')[:1]),
                   data_verificacao=Subquery(ultima.values('criada_em')[:1])).order_by('pk'))
-    limite = timezone.now() - timedelta(minutes=5)
     for ticket in tickets:
-        ticket.envio_prolongado = ticket.estado == 'ENVIANDO' and ticket.atualizado_em <= limite
+        ticket.envio_prolongado = envio_prolongado(ticket)
         ticket.ultima_verificacao_rotulo = dict(VerificacaoTicket.RESULTADOS).get(ticket.ultima_verificacao)
     resposta = render(request, "inventario/remediacao_ticket.html", {"inc": incidencia, "form": form, "tickets": tickets})
     resposta["Cache-Control"] = "no-store"
@@ -88,7 +85,7 @@ def verificar_ticket_web(request, pk):
             return redirect('verificar_ticket', pk=ticket.pk)
     verificacoes = list(ticket.verificacoes.select_related('autor')[:21])
     resposta = render(request, 'inventario/remediacao_ticket_verificar.html', {'ticket': ticket, 'form': form,
-        'verificacoes': verificacoes[:20], 'limitadas': len(verificacoes) > 20})
+        'envio_prolongado': envio_prolongado(ticket), 'verificacoes': verificacoes[:20], 'limitadas': len(verificacoes) > 20})
     resposta['Cache-Control'] = 'no-store'
     return resposta
 
