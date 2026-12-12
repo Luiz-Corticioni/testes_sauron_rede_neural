@@ -76,6 +76,48 @@ class IntegracaoMonteCarlo(BancoTeste):
         self.client.logout()
         self.assertEqual(self.client.get(reverse("montecarlo")).status_code, 302)
 
+    def test_guardar_comparacao_recalcula_audita_e_protege_download(self):
+        from inventario.models import ComparacaoMonteCarlo, RegistroAuditoria
+        a = {**self.parametros, 'incidencias_corrigidas': [self.i.pk]}
+        b = {**self.parametros, 'incidencias_corrigidas': ['INC-0002']}
+        calculo = self.post(a).json()
+        dados = {'A': a, 'B': b, 'assinatura_base': calculo['assinatura_base'], 'versao_dados': calculo['versao_dados']}
+        url = reverse('guardar_comparacao_montecarlo')
+        resposta = self.client.post(url, json.dumps(dados), content_type='application/json')
+        self.assertEqual(resposta.status_code, 201)
+        self.assertEqual(resposta['Cache-Control'], 'no-store')
+        registro = ComparacaoMonteCarlo.objects.get(pk=resposta.json()['id'])
+        self.assertEqual(registro.criado_por, self.usuario)
+        self.assertEqual(registro.documento['alternativas']['A']['depois'], calculo['depois'])
+        self.assertNotIn('superficie_visual', registro.documento['alternativas']['A'])
+        self.assertTrue(RegistroAuditoria.objects.filter(acao='GUARDAR_COMPARACAO', entidade_id=str(registro.pk)).exists())
+        download_url = reverse('baixar_comparacao_montecarlo', args=[registro.pk])
+        download = self.client.get(download_url)
+        self.assertEqual(download.status_code, 200)
+        self.assertEqual(download['Cache-Control'], 'no-store')
+        self.assertEqual(download.json()['documento'], registro.documento)
+        self.assertContains(self.client.get(reverse('montecarlo')), f'Baixar comparação #{registro.pk}')
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.assertEqual(self.client.post(url, '{', content_type='application/json').status_code, 400)
+        self.assertEqual(self.client.post(url, json.dumps({**dados, 'resultado': {}}), content_type='application/json').status_code, 400)
+        incompat = {**dados, 'B': {**b, 'seed': 33}}
+        self.assertEqual(self.client.post(url, json.dumps(incompat), content_type='application/json').status_code, 400)
+        self.v.cvss = 6
+        self.v.save()
+        self.assertEqual(self.client.post(url, json.dumps(dados), content_type='application/json').status_code, 400)
+        self.assertEqual(ComparacaoMonteCarlo.objects.count(), 1)
+        from django.contrib.auth.models import Permission
+        leitor = get_user_model().objects.create_user('leitor-comparacao')
+        leitor.user_permissions.add(*Permission.objects.filter(content_type__app_label='inventario',
+            codename__in=['view_ativo', 'view_vulnerabilidade', 'view_incidencia', 'view_dependencia']))
+        self.autenticar(leitor)
+        self.assertEqual(self.client.get(download_url).status_code, 200)
+        self.assertEqual(self.client.post(url, json.dumps(dados), content_type='application/json').status_code, 403)
+        sem = get_user_model().objects.create_user('sem-comparacao')
+        self.autenticar(sem)
+        self.assertEqual(self.client.post(url, json.dumps(dados), content_type='application/json').status_code, 403)
+        self.assertEqual(self.client.get(download_url).status_code, 403)
+
     def test_erros_json(self):
         for dados in (None, [], {"n": 1}, {"seed": True}, {"custos": {}}, {"teto": -1},
                       {"exposicao_interna": float("nan")}, {"incidencias_corrigidas": [1]},

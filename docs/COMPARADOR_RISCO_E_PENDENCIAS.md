@@ -28,8 +28,15 @@ elegíveis daquela CVE; a seleção individual aplica-se a uma incidência. Amba
 compõem uma intervenção hipotética e os gráficos existentes comparam o
 cenário atual ao resultado após as correções. O painel A/B permite capturar duas
 combinações independentes, exibir estatísticas e comparar curvas de excedência.
-As fotografias ficam apenas na memória da página e desaparecem ao recarregar.
-Dados ou parâmetros alterados não atualizam automaticamente as fotografias.
+As fotografias capturadas ficam na memória da página até serem guardadas ou a
+página ser recarregada. Dados ou parâmetros alterados não as atualizam automaticamente.
+Usuários com permissão de alterar incidências podem guardar a comparação: o
+servidor recalcula as duas alternativas e verifica a assinatura e a versão do
+inventário antes de gravar um resumo auditado. A página oferece download dos
+dez registros recentes a quem tem as permissões de leitura de risco. O JSON
+inclui parâmetros e valores financeiros sensíveis. A gravação integra o backup
+lógico, mas não garante imutabilidade nem autenticação externa; alterações
+diretas no banco podem escapar aos mecanismos usuais de controle de versão.
 
 O servidor fornece uma assinatura das entradas efetivas, parâmetros comuns,
 data UTC e versão declarada do modelo; a página também exige mesma versão de
@@ -56,10 +63,10 @@ correção ou perda real. Custos e fatores continuam sendo hipóteses.
 
 ## Pendências identificadas e ordem proposta
 
-1. **Comparação de alternativas:** a primeira versão A/B usa referência comum e
-   recusa incompatibilidade de dados ou parâmetros. Permanecem comparação
-   persistente, dados reais autorizados, autenticação do ambiente executado e
-   avaliação humana da interpretação; não some ganhos marginais.
+1. **Comparação de alternativas:** A/B usa referência comum, recusa bases
+   incompatíveis e permite guardar um resumo recalculado. Permanecem dados reais
+   autorizados, autenticação do ambiente executado e avaliação humana da
+   interpretação; não some ganhos marginais.
 2. **Busca paginada:** a busca no servidor e a preservação dos IDs estão
    disponíveis. Faltam medir carga real, avaliar índices e testar alterações
    concorrentes com usuários; a paginação não é um snapshot transacional.

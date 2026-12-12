@@ -82,6 +82,8 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   let resultadoAtual = null;
   const alternativas = {A:null, B:null};
+  const guardarComparacao = porId("mc-ab-guardar"), guardarStatus = porId("mc-ab-guardar-status");
+  let gravando = false;
   const descreverAlternativa = (nome, r) => {
     if (!r) return `${nome}: ainda não capturada`;
     const p = r.parametros;
@@ -103,6 +105,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const mostrarAlternativas = () => {
     const a = alternativas.A, b = alternativas.B, destino = porId("mc-ab-resultado");
     destino.hidden = true;
+    if (guardarComparacao) guardarComparacao.disabled = true;
     porId("mc-ab-escolhas").textContent = `${descreverAlternativa("A", a)} · ${descreverAlternativa("B", b)}`;
     if (!a || !b) { porId("mc-ab-status").textContent = "Capture duas opções calculadas para comparar."; return; }
     const limitesIguais = a.excedencia.length === b.excedencia.length &&
@@ -126,7 +129,26 @@ document.addEventListener("DOMContentLoaded", () => {
     porId("mc-ab-grafico").replaceChildren(q.svg);
     porId("mc-ab-status").textContent = `Opções comparáveis na base capturada · ${numero(a.n)} amostras · semente ${a.seed} · horizonte ${a.horizonte_dias} dias.`;
     destino.hidden = false;
+    if (guardarComparacao && !gravando) guardarComparacao.disabled = false;
   };
+  guardarComparacao?.addEventListener("click", async () => {
+    if (gravando || !alternativas.A || !alternativas.B || porId("mc-ab-resultado").hidden) return;
+    gravando = true;
+    guardarComparacao.disabled = true;
+    guardarStatus.textContent = "Recalculando e guardando as alternativas no servidor…";
+    try {
+      const a = alternativas.A, b = alternativas.B;
+      const resposta = await SauronHTTP.json(guardarComparacao.dataset.url, {method:"POST",
+        headers:{"Content-Type":"application/json", "X-CSRFToken":laboratorio.querySelector("[name=csrfmiddlewaretoken]").value},
+        body:JSON.stringify({A:a.parametros, B:b.parametros, assinatura_base:a.assinatura_base, versao_dados:a.versao_dados})});
+      guardarStatus.textContent = `Comparação #${resposta.id} guardada. Recarregue a página para baixá-la no histórico.`;
+    } catch (erro) {
+      guardarStatus.textContent = `Não foi possível guardar: ${erro.message}`;
+    } finally {
+      gravando = false;
+      mostrarAlternativas();
+    }
+  });
   for (const nome of ["A", "B"]) {
     porId(`mc-ab-capturar-${nome.toLowerCase()}`).addEventListener("click", () => {
       if (!resultadoAtual) return;
@@ -288,7 +310,7 @@ document.addEventListener("DOMContentLoaded", () => {
           resultadoAtual = {
             assinatura_base:r.assinatura_base, versao_dados:r.versao_dados, versao_modelo:r.versao_modelo,
             horizonte_dias:r.horizonte_dias, n:r.n, seed:r.seed, antes:r.antes, depois:r.depois,
-            parametros:{cves_corrigidas:r.parametros.cves_corrigidas, incidencias_corrigidas:r.parametros.incidencias_corrigidas},
+            parametros:r.parametros,
             excedencia:r.excedencia.map(p => ({perda:p.perda, probabilidade_depois:p.probabilidade_depois}))
           };
           porId("mc-ab-capturar-a").disabled = porId("mc-ab-capturar-b").disabled = false;

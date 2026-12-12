@@ -60,6 +60,39 @@ def buscar_incidencias_montecarlo(request):
 
 
 @require_POST
+def guardar_comparacao_montecarlo(request):
+    import json
+    from inventario.aplicacao.comparacao_montecarlo import guardar_comparacao
+    from inventario.infraestrutura.limite_simulacoes import LimiteSimulacoes
+    try:
+        if request.content_type != 'application/json' or len(request.body) > 256_000:
+            raise ValueError('Envie JSON de até 256 KB.')
+        dados = json.loads(request.body)
+        registro = guardar_comparacao(dados, request.user)
+        resposta = JsonResponse({'id': registro.pk}, status=201)
+    except LimiteSimulacoes as erro:
+        resposta = JsonResponse({'erro': str(erro)}, status=429)
+        resposta['Retry-After'] = '3'
+    except (ValueError, TypeError, UnicodeDecodeError) as erro:
+        resposta = JsonResponse({'erro': str(erro)}, status=400)
+    resposta['Cache-Control'] = 'no-store'
+    return resposta
+
+
+@require_GET
+def baixar_comparacao_montecarlo(request, pk):
+    from django.shortcuts import get_object_or_404
+    from inventario.models import ComparacaoMonteCarlo
+    registro = get_object_or_404(ComparacaoMonteCarlo, pk=pk)
+    resposta = JsonResponse({'id': registro.pk, 'criado_em': registro.criado_em,
+                             'criado_por': registro.criado_por.get_username(),
+                             'documento': registro.documento}, json_dumps_params={'allow_nan': False})
+    resposta['Content-Disposition'] = 'attachment; filename="comparacao-montecarlo.json"'
+    resposta['Cache-Control'] = 'no-store'
+    return resposta
+
+
+@require_POST
 def atualizar_epss(request):
     from django.contrib import messages
     from django.shortcuts import redirect
@@ -157,6 +190,7 @@ def montecarlo_v2(request):
 
 @require_GET
 def montecarlo(request):
+    from inventario.models import ComparacaoMonteCarlo
     grupos = {}
     incidencias = list(incidencias_elegiveis())
     fontes_demo = {"Aurora fictícia - avisos reais", "Empresa Aurora fictícia", "Cenário demonstrativo"}
@@ -169,4 +203,5 @@ def montecarlo(request):
     aurora_evidencias = Ativo.objects.filter(atributos__cenario_aurora__in=['conturbado', 'controlado']).exists()
     return render(request, "inventario/montecarlo.html", {"cves": sorted(grupos.values(), key=lambda g: g["cve"]),
         "incidencias_selecao": incidencias[:500], "incidencias_limitadas": len(incidencias) > 500,
-        "demonstracao_disponivel": demonstracao_disponivel, "aurora_evidencias": aurora_evidencias})
+        "demonstracao_disponivel": demonstracao_disponivel, "aurora_evidencias": aurora_evidencias,
+        "comparacoes_guardadas": ComparacaoMonteCarlo.objects.select_related('criado_por')[:10]})

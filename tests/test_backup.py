@@ -17,6 +17,8 @@ class R17(BancoTesteComBackup):
         from django.conf import settings
         from django.contrib.auth.models import Group, Permission
         from django.contrib.sessions.models import Session
+        from inventario.models import ComparacaoMonteCarlo
+        ComparacaoMonteCarlo.objects.create(documento={'formato': 'ensaio', 'valor': 123}, criado_por=self.usuario)
         grupo = Group.objects.create(name="Equipe de recuperação")
         grupo.permissions.add(Permission.objects.get(content_type__app_label="inventario", codename="view_ativo"))
         self.usuario.groups.add(grupo)
@@ -30,6 +32,7 @@ class R17(BancoTesteComBackup):
                 restaurar_backup(backup,destino)
             with closing(sqlite3.connect(destino)) as banco:
                 self.assertEqual(banco.execute("SELECT count(*) FROM inventario_ativo").fetchone()[0],2)
+                self.assertEqual(banco.execute("SELECT count(*) FROM inventario_comparacaomontecarlo").fetchone()[0], 1)
                 self.assertEqual(banco.execute("SELECT count(*) FROM django_session WHERE session_key='expirada'").fetchone()[0],0)
                 self.assertEqual(banco.execute("SELECT count(*) FROM auth_user_groups").fetchone()[0],1)
                 self.assertEqual(banco.execute("SELECT count(*) FROM auth_group_permissions").fetchone()[0],1)

@@ -30,9 +30,14 @@ const ambiente = {
   FormData: class { constructor(form) { this.form = form; } get(chave) { return this.form.dados[chave]; } },
   Intl, Number, Object, Math, String, Array, TextEncoder, TextDecoder,
   setTimeout: fn => { temporizador = fn; return 1; }, clearTimeout: () => {}, AbortController: class {abort() {}},
-  SauronHTTP: {json: async (_url, opcoes) => { corpoEnviado = JSON.parse(opcoes.body); return {...resposta, parametros:corpoEnviado}; }},
+  SauronHTTP: {json: async (url, opcoes) => {
+    corpoEnviado = JSON.parse(opcoes.body);
+    if (url === "/guardar-comparacao") return {id:17};
+    return {...resposta, parametros:corpoEnviado};
+  }},
 };
 vm.runInNewContext(fs.readFileSync("inventario/static/inventario/montecarlo.js", "utf8"), ambiente);
+no("mc-ab-guardar").dataset.url = "/guardar-comparacao";
 const opcaoCve = {textContent:"CVE-2021-44228 · INC-0001", hidden:false, input:{value:"CVE-2021-44228", checked:true}};
 const opcaoInc = {textContent:"INC-0001 · servidor azul", hidden:false, input:{value:"INC-0001", checked:true}};
 for (const opcao of [opcaoCve, opcaoInc]) opcao.querySelector = () => opcao.input;
@@ -101,6 +106,11 @@ assert.equal(no("mc-contexto-aplicar").disabled, true);
   no("mc-ab-capturar-b").eventos.click();
   assert.equal(no("mc-ab-resultado").hidden, false);
   assert.match(no("mc-ab-status").textContent, /Opções comparáveis/);
+  await no("mc-ab-guardar").eventos.click();
+  assert.equal(corpoEnviado.assinatura_base, "a".repeat(64));
+  assert.deepEqual(corpoEnviado.A.cves_corrigidas, ["CVE-2021-44228"]);
+  assert.deepEqual(corpoEnviado.B.cves_corrigidas, []);
+  assert.match(no("mc-ab-guardar-status").textContent, /#17 guardada/);
   resposta = {...resposta, versao_dados:"d".repeat(64)};
   parametros.eventos.submit({preventDefault(){}});
   await temporizador();

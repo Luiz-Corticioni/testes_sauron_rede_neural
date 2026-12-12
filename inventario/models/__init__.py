@@ -34,3 +34,4 @@ from inventario.models.observacao import ObservacaoImportada, RevisaoObservacao,
 from inventario.models.remediacao import SugestaoCorrecao, TicketRemediacao, VerificacaoTicket
 from inventario.models.politica_fila import PoliticaFila
 from inventario.models.investigacao import Investigacao, RegistroInvestigacao
+from inventario.models.comparacao_montecarlo import ComparacaoMonteCarlo
