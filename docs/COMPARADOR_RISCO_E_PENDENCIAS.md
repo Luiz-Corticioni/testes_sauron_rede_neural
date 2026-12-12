@@ -72,10 +72,10 @@ correção ou perda real. Custos e fatores continuam sendo hipóteses.
    incidências. Faltam carga real, planos/índices e alterações concorrentes com
    usuários; a paginação não é um snapshot transacional.
 3. **Reprodutibilidade financeira:** a sensibilidade registra versões do processo
-   e hashes de alguns arquivos antes e depois do cálculo, indicando alteração
-   detectada ou indisponibilidade. Ainda faltam identidade verificável da imagem
-   e do código carregado e preservação do ambiente; os hashes locais não provam
-   esses pontos, nem uma semente garante igualdade entre plataformas.
+   e hashes de alguns arquivos e funções carregadas antes e depois do cálculo,
+   indicando alteração detectada ou indisponibilidade. Ainda faltam identidade
+   verificável de toda a imagem e preservação do ambiente; os hashes locais não
+   autenticam esses pontos, nem uma semente garante igualdade entre plataformas.
 4. **Dados e modelos:** backtest com históricos verificáveis, revisão independente
    das premissas, calibração financeira e análise global de sensibilidade. Não
    há base suficiente para declarar esses modelos validados.

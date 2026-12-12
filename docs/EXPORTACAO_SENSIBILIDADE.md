@@ -10,6 +10,8 @@ atuais do formulário e envia um arquivo com:
 - Número de amostras, semente, versões dos modelos, Python e NumPy.
 - Observações do processo e hashes dos três arquivos imediatamente antes e
   depois do cálculo, com estado de alteração detectada ou indisponibilidade.
+- Hashes de objetos de código de funções selecionadas carregadas no processo,
+  antes e depois da análise; o estado informa mudanças ou indisponibilidade.
 - SHA-256 de três arquivos do modelo presentes em disco na exportação; se não
   puderem ser lidos, o resultado informa indisponibilidade.
 - Avisos e componentes de qualidade retornados pela análise.
@@ -29,7 +31,11 @@ o código, não comprovam que ele estava carregado durante o cálculo, não cobr
 todas as dependências e não autenticam a origem. O código pode mudar durante a
 execução, inclusive entre as duas leituras. A ausência de alteração detectada
 não prova que o ambiente permaneceu íntegro. As versões e arquitetura são
-observações do processo, não a identidade verificada da imagem Docker. Análises
+observações do processo, não a identidade verificada da imagem Docker. Os hashes
+de funções incluem apenas objetos de código selecionados e dependem da versão
+do Python e de metadados de compilação; não abrangem valores globais, argumentos
+padrão, código nativo ou todas as dependências e não autenticam o processo.
+Análises
 antigas não têm a nova rastreabilidade retroativamente. Uma mesma semente não
 garante resultados idênticos em todo ambiente.
 

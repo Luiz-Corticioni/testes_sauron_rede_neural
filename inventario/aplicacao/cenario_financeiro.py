@@ -121,6 +121,7 @@ def analisar_sensibilidade(cenario, usuario, faixas, n=10000, seed=42):
         verificadas[campo] = valores
     with vaga_simulacao():
         fontes_antes = identificar_fontes_sensibilidade()
+        funcoes_antes = identificar_funcoes_sensibilidade()
         simulacao_base = simular_interrupcao(cenario, n=n, seed=seed)
         base = simulacao_base["atual"]["media"]
         resultados = []
@@ -133,6 +134,7 @@ def analisar_sensibilidade(cenario, usuario, faixas, n=10000, seed=42):
             resultados.append({"campo": campo, "minimo": baixo, "maximo": alto,
                                "media_min": medias[0], "media_max": medias[1]})
         fontes_depois = identificar_fontes_sensibilidade()
+        funcoes_depois = identificar_funcoes_sensibilidade()
     from inventario.aplicacao.qualidade_dados import qualidade_premissas
     from inventario.dominio.qualidade_dados import avaliar, componente
     qualidade = qualidade_premissas(cenario)
@@ -141,7 +143,8 @@ def analisar_sensibilidade(cenario, usuario, faixas, n=10000, seed=42):
     return {"versao_modelo": "sauron.sensibilidade/30d-v1", "n": n, "seed": seed,
             "modelo_base": simulacao_base["versao_modelo"], "media_base": base, "faixas": resultados,
             "qualidade_dados": avaliar(qualidade["componentes"] + [origem_faixas]),
-            "rastreabilidade_calculo": rastreabilidade_sensibilidade(fontes_antes, fontes_depois)}
+            "rastreabilidade_calculo": rastreabilidade_sensibilidade(
+                fontes_antes, fontes_depois, funcoes_antes, funcoes_depois)}
 
 
 def identificar_fontes_sensibilidade():
@@ -163,7 +166,56 @@ def identificar_fontes_sensibilidade():
             'limite': 'Arquivos em disco no momento da leitura; não provam o código carregado nem identificam todas as dependências.'}
 
 
-def rastreabilidade_sensibilidade(antes, depois):
+def identificar_funcoes_sensibilidade():
+    """Imprime digitalmente objetos de código selecionados do processo atual."""
+    import hashlib
+    import json
+    import types
+
+    def normalizar(valor):
+        if isinstance(valor, types.CodeType):
+            return {'bytecode': valor.co_code.hex(), 'constantes': [normalizar(c) for c in valor.co_consts],
+                    'nomes': valor.co_names, 'variaveis': valor.co_varnames,
+                    'livres': valor.co_freevars, 'celulas': valor.co_cellvars,
+                    'argumentos': [valor.co_argcount, valor.co_posonlyargcount, valor.co_kwonlyargcount],
+                    'flags': valor.co_flags, 'excecoes': valor.co_exceptiontable.hex()}
+        if valor is None or type(valor) in (str, int, bool):
+            return [type(valor).__name__, valor]
+        if type(valor) is float:
+            return ['float', valor.hex()]
+        if type(valor) is complex:
+            return ['complex', valor.real.hex(), valor.imag.hex()]
+        if type(valor) is bytes:
+            return ['bytes', valor.hex()]
+        if type(valor) in (tuple, frozenset):
+            itens = [normalizar(v) for v in valor]
+            if type(valor) is frozenset:
+                itens.sort(key=lambda v: json.dumps(v, sort_keys=True, ensure_ascii=True))
+            return [type(valor).__name__, itens]
+        if valor is Ellipsis:
+            return ['ellipsis']
+        raise ValueError('Constante de código não suportada.')
+
+    simulador = simular_interrupcao
+    globais = getattr(simulador, '__globals__', {})
+    pert = globais.get('pert')
+    auxiliares = getattr(pert, '__globals__', {})
+    funcoes = {'analisar_sensibilidade': analisar_sensibilidade, 'simular_interrupcao': simulador,
+               'numero': globais.get('numero'), 'pert': pert, 'resumo': globais.get('resumo'),
+               'curva_excedencia': globais.get('curva_excedencia'),
+               'validar_custos': auxiliares.get('validar_custos')}
+    hashes = {}
+    for nome, funcao in funcoes.items():
+        codigo = getattr(funcao, '__code__', None)
+        try:
+            canonico = json.dumps(normalizar(codigo), sort_keys=True, ensure_ascii=True, separators=(',', ':'))
+            hashes[nome] = hashlib.sha256(canonico.encode('ascii')).hexdigest() if codigo is not None else None
+        except (TypeError, ValueError):
+            hashes[nome] = None
+    return hashes
+
+
+def rastreabilidade_sensibilidade(antes, depois, funcoes_antes, funcoes_depois):
     """Registra observações locais sem presumir identidade do código carregado."""
     import platform
     import sys
@@ -185,8 +237,13 @@ def rastreabilidade_sensibilidade(antes, depois):
         'arquivos_antes': antes['arquivos_sha256'],
         'arquivos_depois': depois['arquivos_sha256'],
         'estado_arquivos': estado,
-        'limite': ('Observações locais em disco antes e depois do cálculo; não identificam '
-                   'o código carregado, toda a imagem ou dependências, nem autenticam o ambiente.'),
+        'funcoes_antes_sha256': funcoes_antes,
+        'funcoes_depois_sha256': funcoes_depois,
+        'estado_funcoes': ('indisponivel' if not all(funcoes_antes.values()) or not all(funcoes_depois.values())
+                           else 'sem_alteracao_detectada' if funcoes_antes == funcoes_depois else 'alteracao_detectada'),
+        'limite': ('Arquivos em disco não identificam o código carregado. Os hashes de funções cobrem apenas '
+                   'objetos de código selecionados, dependem do Python e de metadados de compilação e não '
+                   'autenticam o ambiente nem identificam toda a imagem, estado ou dependências.'),
     }
 
 

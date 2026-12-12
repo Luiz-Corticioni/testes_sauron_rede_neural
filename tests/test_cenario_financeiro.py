@@ -343,6 +343,9 @@ class CenáriosFinanceiros(BancoTeste):
         rastreio = documento['resultado']['rastreabilidade_calculo']
         self.assertEqual(rastreio['estado_arquivos'], 'sem_alteracao_detectada')
         self.assertEqual(rastreio['arquivos_antes'], rastreio['arquivos_depois'])
+        self.assertEqual(rastreio['estado_funcoes'], 'sem_alteracao_detectada')
+        self.assertEqual(rastreio['funcoes_antes_sha256'], rastreio['funcoes_depois_sha256'])
+        self.assertTrue(all(len(h) == 64 for h in rastreio['funcoes_antes_sha256'].values()))
         codigo = documento['ambiente']['codigo_em_disco']
         self.assertTrue(codigo['completo'])
         self.assertEqual(len(codigo['arquivos_sha256']), 3)
@@ -407,6 +410,26 @@ class CenáriosFinanceiros(BancoTeste):
             resposta = self.client.post(f'/cenarios-financeiros/{c.pk}/sensibilidade/', dados)
         self.assertContains(resposta, 'Alteração detectada nos arquivos observados')
         self.assertContains(resposta, 'repita a análise em ambiente estável')
+
+    def test_rastreabilidade_funcoes_detecta_mudanca_e_ausencia(self):
+        from inventario.aplicacao.cenario_financeiro import analisar_sensibilidade, identificar_funcoes_sensibilidade
+        c = self.salvar()
+        atual = identificar_funcoes_sensibilidade()
+        self.assertTrue(all(atual.values()))
+        self.assertEqual(atual, identificar_funcoes_sensibilidade())
+        def simulador_alternativo():
+            return 42
+        with patch('inventario.aplicacao.cenario_financeiro.simular_interrupcao', simulador_alternativo):
+            substituido = identificar_funcoes_sensibilidade()
+        self.assertNotEqual(atual['simular_interrupcao'], substituido['simular_interrupcao'])
+        self.assertIsNone(substituido['pert'])
+        alterado = {**atual, 'pert': 'a' * 64}
+        ausente = {**atual, 'pert': None}
+        caminho = 'inventario.aplicacao.cenario_financeiro.identificar_funcoes_sensibilidade'
+        for depois, esperado in ((alterado, 'alteracao_detectada'), (ausente, 'indisponivel')):
+            with self.subTest(estado=esperado), patch(caminho, side_effect=[atual, depois]):
+                resultado = analisar_sensibilidade(c, self.usuario, {'probabilidade': (0, 1)}, n=100, seed=42)
+            self.assertEqual(resultado['rastreabilidade_calculo']['estado_funcoes'], esperado)
 
     def test_guardar_sensibilidade_preserva_retrato_e_restringe_escrita(self):
         import json
