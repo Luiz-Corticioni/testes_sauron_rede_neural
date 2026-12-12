@@ -75,6 +75,8 @@ assert.equal(no("mc-contexto-aplicar").disabled, true);
     modo_demonstracao:true, contribuicoes:[], entradas:[], superficie_visual:{teste:true},
     hipotese_epss:"hipótese", escopo:"escopo", n:100, seed:42, quantidade_ativos:1, quantidade_incidencias:1,
     qualidade_dados:{score:null, aviso:"Não mede risco.", componentes:[{nome:"EPSS",percentual:100,origem:"teste"}]}};
+  // A captura não deve duplicar ou serializar o payload volumoso da superfície.
+  resposta.superficie_visual.marcador = 1n;
   await temporizador();
   assert.deepEqual(corpoEnviado.cves_corrigidas, ["CVE-2021-44228"]);
   assert.deepEqual(corpoEnviado.incidencias_corrigidas, ["INC-0001", "INC-0002"]);

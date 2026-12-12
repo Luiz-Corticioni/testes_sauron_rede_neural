@@ -283,7 +283,14 @@ document.addEventListener("DOMContentLoaded", () => {
         if (r.disponivel && r.quantidade_incidencias > 0 && /^[0-9a-f]{64}$/.test(r.assinatura_base || "") &&
             /^[0-9a-f]{64}$/.test(r.versao_dados || "") && typeof r.versao_modelo === "string" &&
             r.parametros && Array.isArray(r.parametros.cves_corrigidas) && Array.isArray(r.parametros.incidencias_corrigidas)) {
-          resultadoAtual = r;
+          // A superfície 3D pode conter milhares de amostras; a comparação só
+          // precisa dos resumos e dos pontos comuns da curva de excedência.
+          resultadoAtual = {
+            assinatura_base:r.assinatura_base, versao_dados:r.versao_dados, versao_modelo:r.versao_modelo,
+            horizonte_dias:r.horizonte_dias, n:r.n, seed:r.seed, antes:r.antes, depois:r.depois,
+            parametros:{cves_corrigidas:r.parametros.cves_corrigidas, incidencias_corrigidas:r.parametros.incidencias_corrigidas},
+            excedencia:r.excedencia.map(p => ({perda:p.perda, probabilidade_depois:p.probabilidade_depois}))
+          };
           porId("mc-ab-capturar-a").disabled = porId("mc-ab-capturar-b").disabled = false;
         }
       }
