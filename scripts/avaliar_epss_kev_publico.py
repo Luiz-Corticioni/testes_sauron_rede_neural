@@ -68,11 +68,14 @@ def avaliar(epss_gzip, kev_json, corte, orcamento, seed):
         raise ValueError('Contagem do catálogo KEV inconsistente.')
     fim = corte + timedelta(days=30)
     try:
-        publicado = date.fromisoformat(catalogo['dateReleased'][:10])
+        instante_catalogo = datetime.fromisoformat(catalogo['dateReleased'])
+        if instante_catalogo.utcoffset() is None:
+            raise ValueError('Fuso ausente.')
+        publicado = instante_catalogo.astimezone(timezone.utc).date()
     except (KeyError, TypeError, ValueError) as erro:
         raise ValueError('Data do catálogo KEV inválida.') from erro
-    if publicado < fim:
-        raise ValueError('Catálogo anterior ao fim da janela de 30 dias.')
+    if publicado <= fim:
+        raise ValueError('Catálogo deve ser publicado após o último dia UTC da janela de 30 dias.')
     datas = {}
     for entrada in entradas:
         if not isinstance(entrada, dict):

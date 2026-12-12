@@ -33,7 +33,11 @@ class AvaliacaoPublica(SimpleTestCase):
 
     def test_recusa_vazamento_temporal_duplicata_e_scores_invalidos(self):
         invalido = {**self.catalogo, 'dateReleased': '2025-01-15T00:00:00Z'}
-        for kwargs in ({'catalogo': invalido}, {'corte': date(2025, 1, 2)},
+        sem_fuso = {**self.catalogo, 'dateReleased': '2025-02-02T00:00:00'}
+        ultimo_dia = {**self.catalogo, 'dateReleased': '2025-01-31T23:59:00Z'}
+        anterior_utc = {**self.catalogo, 'dateReleased': '2025-01-31T00:30:00+02:00'}
+        for kwargs in ({'catalogo': invalido}, {'catalogo': sem_fuso}, {'catalogo': ultimo_dia}, {'catalogo': anterior_utc},
+                       {'corte': date(2025, 1, 2)},
                        {'texto': self.csv + 'CVE-2024-0003,0.1,0.2\n'},
                        {'texto': self.csv.replace('0.80', 'nan')},
                        {'texto': self.csv.replace('T00:00:00+0000', 'T12:55:00')},
