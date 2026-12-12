@@ -7,6 +7,10 @@ foi baseada na [documentação de integração do Wazuh](https://documentation.w
 e em [um exemplo de alerta](https://documentation.wazuh.com/current/user-manual/capabilities/command-monitoring/command-output-analysis.html).
 Os testes usam exemplos sintéticos; ainda não há homologação com exportações
 de uma instalação Wazuh real.
+Em 12/12/2026 foi acrescentado um teste sintético com a estrutura e o formato
+de fuso do exemplo de [alerta journald publicado pela documentação Wazuh](https://github.com/wazuh/wazuh-documentation/blob/fb44bef6c8f3cbf3e13cd58accc4ca558fdea127/source/user-manual/capabilities/log-data-collection/journald.rst).
+Os valores e identificadores do teste são fictícios. Ele verifica NDJSON e
+minimização, sem demonstrar compatibilidade com uma instalação em operação.
 
 ## Campos e limites
 

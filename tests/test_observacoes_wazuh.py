@@ -63,6 +63,27 @@ class ObservacoesWazuh(BancoTeste):
             importar("wazuh", self.conteudo(conflito), **self.meta)
         self.assertEqual(ObservacaoImportada.objects.count(), 1)
 
+    def test_formato_documentado_journald_ndjson_preserva_apenas_campos_previstos(self):
+        # Estrutura baseada na documentação pública Wazuh; valores são fictícios.
+        alerta = {'timestamp': self.instante.strftime('%Y-%m-%dT%H:%M:%S.%f%z'), 'id': '1800000000.1234',
+            'rule': {'id': '40101', 'level': 12, 'description': 'descrição sintética',
+                     'mitre': {'id': ['T1078'], 'tactic': ['acesso']}},
+            'agent': {'id': '001', 'name': 'nome-descartavel', 'ip': '192.0.2.100'},
+            'manager': {'name': 'gerente-descartavel'}, 'full_log': 'conteúdo-descartavel',
+            'data': {'srcip': '192.0.2.101', 'dstuser': 'pessoa-descartavel'}, 'location': 'journald'}
+        outro = {**alerta, 'id': '1800000001.1235',
+                 'timestamp': self.instante.isoformat().replace('+00:00', 'Z')}
+        conteudo = (json.dumps(alerta) + '\n' + json.dumps(outro) + '\n').encode()
+        previa = preparar('wazuh', conteudo, **self.meta)
+        self.assertEqual(len(previa['itens']), 2)
+        self.assertNotIn('descartavel', json.dumps(previa, ensure_ascii=False))
+        self.assertNotIn('192.0.2.', json.dumps(previa))
+        self.assertEqual(importar('wazuh', conteudo, **self.meta)['novos'], 2)
+        for obs in ObservacaoImportada.objects.all():
+            self.assertEqual(set(obs.dados), {'alerta_id', 'agente_id', 'regra_id', 'nivel_regra', 'alerta_em'})
+            self.assertEqual(obs.dados['agente_id'], '001')
+            self.assertEqual(obs.dados['regra_id'], '40101')
+
     def test_interface_exige_previa_e_confirma_mesmo_arquivo(self):
         dados = {k: v for k, v in self.meta.items() if k != "usuario"} | {"formato": "wazuh"}
         def enviar(confirmacao=""):
