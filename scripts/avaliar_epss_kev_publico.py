@@ -4,7 +4,7 @@ Não avalia a fila do Alethion nem mede exploração em uma organização.
 """
 import argparse
 import csv
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 import gzip
 import hashlib
 import io
@@ -36,9 +36,13 @@ def avaliar(epss_gzip, kev_json, corte, orcamento, seed):
         raise ValueError('EPSS descompactado excede 64 MiB.')
     linhas = io.StringIO(texto.decode('utf-8-sig'))
     cabecalho = linhas.readline().strip()
-    padrao = r'#model_version:([^,]+),score_date:(\d{4}-\d{2}-\d{2})T00:00:00\+0000'
+    padrao = r'#model_version:([^,]+),score_date:(.+)'
     metadados = re.fullmatch(padrao, cabecalho)
-    if not metadados or metadados.group(2) != corte.isoformat():
+    try:
+        publicacao = datetime.fromisoformat(metadados.group(2)) if metadados else None
+    except ValueError as erro:
+        raise ValueError('Data de publicação EPSS inválida.') from erro
+    if not publicacao or publicacao.utcoffset() is None or publicacao.astimezone(timezone.utc).date() != corte:
         raise ValueError('Cabeçalho EPSS ausente ou data diferente do corte.')
     leitor = csv.DictReader(linhas)
     if leitor.fieldnames != ['cve', 'epss', 'percentile']:
@@ -93,6 +97,7 @@ def avaliar(epss_gzip, kev_json, corte, orcamento, seed):
         return {'selecionadas': len(selecao), 'inclusoes_kev': acertos,
                 'cobertura': acertos / len(eventos) if eventos else None}
     return {'corte': corte.isoformat(), 'fim': fim.isoformat(), 'modelo_epss': metadados.group(1),
+            'epss_publicado_em': publicacao.isoformat(),
             'catalogo_publicado': publicado.isoformat(), 'universo': len(elegiveis),
             'eventos_kev_no_universo': len(eventos), 'orcamento': orcamento, 'seed': seed,
             'epss': medir(ordenadas), 'aleatorio': medir(aleatorias),

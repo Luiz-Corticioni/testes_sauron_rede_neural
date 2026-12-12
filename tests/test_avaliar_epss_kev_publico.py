@@ -36,9 +36,15 @@ class AvaliacaoPublica(SimpleTestCase):
         for kwargs in ({'catalogo': invalido}, {'corte': date(2025, 1, 2)},
                        {'texto': self.csv + 'CVE-2024-0003,0.1,0.2\n'},
                        {'texto': self.csv.replace('0.80', 'nan')},
+                       {'texto': self.csv.replace('T00:00:00+0000', 'T12:55:00')},
+                       {'texto': self.csv.replace('T00:00:00+0000', 'T00:30:00+02:00')},
                        {'texto': self.csv + 'CVE-2024-0004,0.1,0.2,extra\n'}):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 self.avaliar(**kwargs)
+
+    def test_aceita_horario_utc_publicado_no_mesmo_dia(self):
+        resultado = self.avaliar(texto=self.csv.replace('T00:00:00+0000', 'T12:55:00Z'))
+        self.assertEqual(resultado['epss_publicado_em'], '2025-01-01T12:55:00+00:00')
 
     def test_janela_sem_eventos_nao_inventa_cobertura(self):
         catalogo = {'dateReleased': '2025-02-02T00:00:00Z', 'count': 0, 'vulnerabilities': []}
