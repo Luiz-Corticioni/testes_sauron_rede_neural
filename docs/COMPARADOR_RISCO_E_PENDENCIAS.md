@@ -67,9 +67,10 @@ correção ou perda real. Custos e fatores continuam sendo hipóteses.
    incompatíveis e permite guardar um resumo recalculado. Permanecem dados reais
    autorizados, autenticação do ambiente executado e avaliação humana da
    interpretação; não some ganhos marginais.
-2. **Busca paginada:** a busca no servidor e a preservação dos IDs estão
-   disponíveis. Faltam medir carga real, avaliar índices e testar alterações
-   concorrentes com usuários; a paginação não é um snapshot transacional.
+2. **Busca paginada:** busca no servidor e preservação dos IDs estão disponíveis.
+   Uma [medição local sintética](BENCHMARK_BUSCA_MONTECARLO.md) cobre até 50 mil
+   incidências. Faltam carga real, planos/índices e alterações concorrentes com
+   usuários; a paginação não é um snapshot transacional.
 3. **Reprodutibilidade financeira:** a sensibilidade registra versões do processo
    e hashes de alguns arquivos antes e depois do cálculo, indicando alteração
    detectada ou indisponibilidade. Ainda faltam identidade verificável da imagem
