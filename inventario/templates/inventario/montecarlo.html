@@ -69,6 +69,14 @@
   <fieldset id="mc-selecao-incidencias"><legend>Incidências a corrigir</legend>
   {% for inc in incidencias_selecao %}<label class="mc-opcao"><input type="checkbox" name="incidencia" value="{{ inc.pk }}"> <span>{{ inc.pk }} · {{ inc.ativo.nome }} · {{ inc.vulnerabilidade.cve_id|default:inc.vulnerabilidade_id }}</span></label>{% empty %}<p>Nenhuma incidência elegível.</p>{% endfor %}
   </fieldset></details>
+  <form id="mc-busca-remota" action="{% url 'buscar_incidencias_montecarlo' %}" method="get">
+    <label for="mc-busca-remota-termo">Buscar entre todas as incidências elegíveis</label>
+    <input id="mc-busca-remota-termo" name="q" type="search" minlength="2" maxlength="100" required>
+    <button class="button secondary" type="submit">Buscar incidências</button>
+  </form>
+  <p>Os botões alteram o campo de IDs do laboratório; seleções feitas nas caixas por CVE ou incidência permanecem independentes. Resultados paginados por ID: alterações no inventário durante a navegação podem mudar os resultados. Refaça a busca para atualizar. A simulação confere novamente os IDs.</p>
+  <p id="mc-busca-remota-status" role="status" aria-live="polite">Pesquise por ID, CVE ou ativo para adicionar vínculos ao laboratório.</p>
+  <ul id="mc-busca-remota-resultados"></ul><button class="button secondary" id="mc-busca-remota-mais" type="button" hidden>Carregar próximos resultados</button>
   {% include 'inventario/componentes/simulacao.html' with montecarlo_financeiro=True %}
   <section class="mc-comparador" aria-labelledby="mc-ab-titulo">
     <h3 id="mc-ab-titulo">Compare alternativas A e B</h3>
@@ -146,4 +154,4 @@
 <noscript><p class="panel">Ative o JavaScript para calcular os cenários financeiros. O menu do terminal oferece o mesmo cálculo.</p></noscript>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{% static 'inventario/caso_mgm_math.js' %}" defer></script><script src="{% static 'inventario/caso_mgm_gl.js' %}" defer></script><script src="{% static 'inventario/caso_mgm_3d.js' %}" defer></script><script src="{% static 'inventario/montecarlo.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'inventario/caso_mgm_math.js' %}" defer></script><script src="{% static 'inventario/caso_mgm_gl.js' %}" defer></script><script src="{% static 'inventario/caso_mgm_3d.js' %}" defer></script><script src="{% static 'inventario/montecarlo.js' %}" defer></script><script src="{% static 'inventario/montecarlo_busca.js' %}" defer></script>{% endblock %}

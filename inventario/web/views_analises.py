@@ -37,6 +37,28 @@ from django.views.decorators.http import require_POST, require_http_methods
 from inventario.aplicacao.montecarlo import calcular_montecarlo, incidencias_elegiveis
 
 
+@require_GET
+def buscar_incidencias_montecarlo(request):
+    from django.db.models import Q
+    termo = request.GET.get('q', '').strip()
+    cursor = request.GET.get('depois', '').strip()
+    if not 2 <= len(termo) <= 100 or len(cursor) > 60:
+        resposta = JsonResponse({'erro': 'Informe de 2 a 100 caracteres e um cursor válido.'}, status=400)
+    else:
+        qs = incidencias_elegiveis().filter(
+            Q(pk__icontains=termo) | Q(ativo__nome__icontains=termo) | Q(ativo__hostname__icontains=termo)
+            | Q(vulnerabilidade__cve_id__icontains=termo) | Q(vulnerabilidade__id__icontains=termo))
+        if cursor:
+            qs = qs.filter(pk__gt=cursor)
+        itens = list(qs.order_by('pk')[:26])
+        pagina = itens[:25]
+        resposta = JsonResponse({'resultados': [{'id': i.pk, 'ativo': i.ativo.nome,
+            'cve': i.vulnerabilidade.cve_id or i.vulnerabilidade_id} for i in pagina],
+            'proximo': pagina[-1].pk if len(itens) > 25 else None})
+    resposta['Cache-Control'] = 'no-store'
+    return resposta
+
+
 @require_POST
 def atualizar_epss(request):
     from django.contrib import messages

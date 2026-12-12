@@ -42,8 +42,15 @@ O código de cálculo, os dados cadastrados e os custos dos controles não mudam
 
 A lista de incidências mostra até 500 vínculos elegíveis, em ordem do inventário;
 IDs adicionais podem ser informados no laboratório. A busca cobre somente as
-opções exibidas. Os dados vêm do inventário autorizado e não são enviados para
-serviços externos pela busca. O cálculo mantém suas permissões, requisitos de
+opções exibidas. A busca adicional no servidor consulta todos os vínculos
+elegíveis por ID, CVE, nome ou hostname do ativo, em páginas de até 25 itens.
+Ela mantém os IDs escolhidos no campo do laboratório entre páginas, não grava
+cadastros e exige as mesmas permissões do simulador. A página seguinte usa o ID
+como cursor: alterações concorrentes podem mudar o conjunto e exigem nova busca.
+O cálculo revalida os IDs, que podem deixar de ser elegíveis. A consulta usa
+busca textual no banco; desempenho para grandes bases ainda precisa de medição.
+Os dados vêm do inventário autorizado e não são enviados para serviços externos
+pela busca. O cálculo mantém suas permissões, requisitos de
 EPSS, limites e premissas. Seleção não altera incidências, nem prova exploração,
 correção ou perda real. Custos e fatores continuam sendo hipóteses.
 
@@ -53,9 +60,9 @@ correção ou perda real. Custos e fatores continuam sendo hipóteses.
    recusa incompatibilidade de dados ou parâmetros. Permanecem comparação
    persistente, dados reais autorizados, autenticação do ambiente executado e
    avaliação humana da interpretação; não some ganhos marginais.
-2. **Busca escalável:** busca paginada no servidor com autorização, limites e
-   preservação de seleção para inventários maiores que a lista local. Falta
-   testar carga e comportamento sob alteração concorrente do inventário.
+2. **Busca paginada:** a busca no servidor e a preservação dos IDs estão
+   disponíveis. Faltam medir carga real, avaliar índices e testar alterações
+   concorrentes com usuários; a paginação não é um snapshot transacional.
 3. **Reprodutibilidade financeira:** identificar versão efetiva do código e
    ambiente junto com premissas, sem afirmar que uma semente garante igualdade
    entre plataformas. A exportação registra hashes de alguns arquivos em disco,

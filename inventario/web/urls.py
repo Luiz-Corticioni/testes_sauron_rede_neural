@@ -155,6 +155,7 @@ urlpatterns = [
     path("mfa/", verificar_mfa, name="mfa"),
     path("montecarlo/", proteger(views_analises.montecarlo, *PERMISSOES_RISCO), name="montecarlo"),
     path("api/montecarlo/", proteger(views_analises.api_montecarlo, *PERMISSOES_RISCO), name="api_montecarlo"),
+    path("api/montecarlo/incidencias/", proteger(views_analises.buscar_incidencias_montecarlo, *PERMISSOES_RISCO), name="buscar_incidencias_montecarlo"),
     path("api/montecarlo/v2/", proteger(views_analises.api_montecarlo_v2, *PERMISSOES_RISCO, "inventario.view_relacaoativos"), name="api_montecarlo_v2"),
     path("montecarlo/v2/", proteger(views_analises.montecarlo_v2, *PERMISSOES_RISCO, "inventario.view_relacaoativos"), name="montecarlo_v2"),
     path("perdas-financeiras/", proteger(views_perdas_financeiras.perdas, "inventario.view_ativo", "inventario.view_incidente", "inventario.view_perdafinanceira"), name="perdas_financeiras"),

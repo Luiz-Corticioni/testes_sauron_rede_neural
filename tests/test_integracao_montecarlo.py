@@ -3,13 +3,14 @@ import os
 from datetime import date
 from django.utils import timezone
 from unittest.mock import patch
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import Client
 from django.urls import reverse
 from inventario.aplicacao.montecarlo import calcular_montecarlo, sincronizar_epss
 from inventario.infraestrutura.cve_client import IntegracaoCVEError
 from inventario.infraestrutura.exportacao import colecoes_json
-from inventario.models import Incidencia, Vulnerabilidade, ObservacaoEPSS
+from inventario.models import Ativo, Incidencia, Vulnerabilidade, ObservacaoEPSS
 from .base import BancoTeste
 
 
@@ -86,6 +87,33 @@ class IntegracaoMonteCarlo(BancoTeste):
         self.assertEqual(self.client.post(reverse("api_montecarlo"), "{", content_type="application/json").status_code, 400)
         self.assertEqual(self.client.get(reverse("api_montecarlo")).status_code, 405)
         self.assertEqual(self.client.post(reverse("api_montecarlo"), {}).status_code, 400)
+
+    def test_busca_paginada_respeita_escopo_e_permissoes(self):
+        url = reverse('buscar_incidencias_montecarlo')
+        for numero in range(27):
+            ativo = Ativo.objects.create(tipo='1', nome=f'Servidor consulta {numero}', fabricante='Teste', sala=self.sala)
+            Incidencia.objects.create(id=f'INC-CONSULTA-{numero:03}', ativo=ativo, vulnerabilidade=self.v)
+        Incidencia.objects.filter(pk='INC-CONSULTA-026').update(status='SUGERIDA')
+        primeira = self.client.get(url, {'q': 'CONSULTA'})
+        self.assertEqual(primeira.status_code, 200)
+        self.assertEqual(primeira['Cache-Control'], 'no-store')
+        dados = primeira.json()
+        self.assertEqual(len(dados['resultados']), 25)
+        self.assertEqual(dados['proximo'], 'INC-CONSULTA-024')
+        segunda = self.client.get(url, {'q': 'CONSULTA', 'depois': dados['proximo']}).json()
+        self.assertEqual([item['id'] for item in segunda['resultados']], ['INC-CONSULTA-025'])
+        self.assertIsNone(segunda['proximo'])
+        self.assertTrue(any(item['id'] == self.i.pk for item in self.client.get(url, {'q': self.a.hostname}).json()['resultados']))
+        self.assertTrue(self.client.get(url, {'q': self.v.cve_id}).json()['resultados'])
+        Incidencia.objects.filter(pk='INC-CONSULTA-025').update(status='CORRIGIDA')
+        depois_mudanca = self.client.get(url, {'q': 'CONSULTA', 'depois': dados['proximo']}).json()
+        self.assertEqual(depois_mudanca['resultados'], [])
+        self.assertEqual(self.client.get(url, {'q': 'x'}).status_code, 400)
+        self.assertEqual(self.client.get(url, {'q': 'consulta', 'depois': 'x' * 61}).status_code, 400)
+        self.assertEqual(self.client.post(url, {'q': 'consulta'}).status_code, 405)
+        usuario = get_user_model().objects.create_user('busca-sem-permissao')
+        self.autenticar(usuario)
+        self.assertEqual(self.client.get(url, {'q': 'consulta'}).status_code, 403)
 
     def test_selecao_limita_a_500_e_avisa_sem_inferir_cobertura_total(self):
         with patch('inventario.web.views_analises.incidencias_elegiveis', return_value=[self.i] * 501):
