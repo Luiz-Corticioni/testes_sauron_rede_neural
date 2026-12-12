@@ -103,6 +103,10 @@ class IntegracaoMonteCarlo(BancoTeste):
         self.assertContains(pagina, f'Abrir gráfico #{registro.pk}')
         self.assertEqual(self.client.get(url).status_code, 405)
         self.assertEqual(self.client.post(url, '{', content_type='application/json').status_code, 400)
+        aninhado = '[' * 1200 + '0' + ']' * 1200
+        invalido = self.client.post(url, aninhado, content_type='application/json')
+        self.assertEqual(invalido.status_code, 400)
+        self.assertEqual(invalido['Cache-Control'], 'no-store')
         self.assertEqual(self.client.post(url, json.dumps({**dados, 'resultado': {}}), content_type='application/json').status_code, 400)
         incompat = {**dados, 'B': {**b, 'seed': 33}}
         self.assertEqual(self.client.post(url, json.dumps(incompat), content_type='application/json').status_code, 400)

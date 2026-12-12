@@ -78,7 +78,7 @@ def guardar_comparacao_montecarlo(request):
     except LimiteSimulacoes as erro:
         resposta = JsonResponse({'erro': str(erro)}, status=429)
         resposta['Retry-After'] = '3'
-    except (ValueError, TypeError, UnicodeDecodeError) as erro:
+    except (ValueError, TypeError, UnicodeDecodeError, RecursionError) as erro:
         resposta = JsonResponse({'erro': str(erro)}, status=400)
     resposta['Cache-Control'] = 'no-store'
     return resposta
