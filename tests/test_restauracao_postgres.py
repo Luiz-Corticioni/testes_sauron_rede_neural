@@ -137,10 +137,12 @@ class RestauracaoPostgres(BancoTransacionalTeste):
                 "criar(u, ['ativos'], 1)",
                 "Session.objects.create(session_key='sessao-teste', session_data='teste', expire_date=timezone.now()+timedelta(days=1))",
                 "from inventario.models import Ativo, CenarioFinanceiro",
-                "from inventario.aplicacao.cenario_financeiro import analisar_sensibilidade, guardar_sensibilidade",
+                "from inventario.aplicacao.cenario_financeiro import analisar_sensibilidade, analisar_sensibilidade_global, guardar_sensibilidade",
                 "c = CenarioFinanceiro.objects.create(nome='Backup sensibilidade', ativo=Ativo.objects.first(), descricao='Ensaio', probabilidade=0.5, horas_min=1, horas_moda=2, horas_max=3, custo_hora=10, custo_adicional=0, origem='Teste', qualidade='SIMULADO', data_referencia=timezone.localdate(), criado_por=u)",
                 "r = analisar_sensibilidade(c, u, {'probabilidade': (0, 1)}, n=100, seed=42)",
                 "guardar_sensibilidade(c, r, 'Origem de ensaio', u)",
+                "r_global = analisar_sensibilidade_global(c, u, {'probabilidade': (0, 1)})",
+                "guardar_sensibilidade(c, r_global, 'Origem conjunta de ensaio', u)",
                 "from inventario.models import ObservacaoImportada",
                 "from inventario.aplicacao.reconciliacao_ativo import registrar",
                 "o = ObservacaoImportada.objects.create(formato='wazuh', tipo='ALERTA', identidade_fonte='fonte-teste', versao_fonte='1', identificador='a'*64, conteudo_sha256='b'*64, observado_em=timezone.now(), dados={'agente_id': '001'}, recebido_por=u)",
@@ -190,7 +192,11 @@ class RestauracaoPostgres(BancoTransacionalTeste):
                     self.assertEqual(TOTPDevice.objects.filter(name="totp-teste").count(), 1)
                     self.assertEqual(CredencialAPI.objects.count(), 0)
                     from inventario.models import ExecucaoSensibilidade
-                    self.assertEqual(ExecucaoSensibilidade.objects.get().documento['origem_faixas_declarada'], 'Origem de ensaio')
+                    individual = ExecucaoSensibilidade.objects.get(documento__tipo_analise='individual')
+                    conjunto = ExecucaoSensibilidade.objects.get(documento__tipo_analise='global')
+                    self.assertEqual(individual.documento['origem_faixas_declarada'], 'Origem de ensaio')
+                    self.assertEqual(conjunto.documento['origem_faixas_declarada'], 'Origem conjunta de ensaio')
+                    self.assertEqual(conjunto.documento['resultado']['versao_modelo'], 'sauron.sobol-media-interrupcao/1')
                     from inventario.models import ReconciliacaoObservacao
                     self.assertEqual(ReconciliacaoObservacao.objects.get().justificativa, 'Associação de ensaio')
                     from inventario.models import PoliticaFila

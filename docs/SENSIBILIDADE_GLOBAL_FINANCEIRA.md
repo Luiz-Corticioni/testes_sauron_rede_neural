@@ -52,3 +52,6 @@ Os testes incluem casos de interação e variância zero, rejeição de faixas
 inválidas, acesso e interface, além de comparação da média analítica com a
 simulação Monte Carlo existente. Isso verifica a implementação sob as
 hipóteses, sem validar as premissas ou a aplicabilidade a dados reais.
+Em 12/12/2026, um backup cifrado de origem SQLite foi restaurado em PostgreSQL
+descartável incluindo registros individuais e conjuntos. O ensaio não restaura
+arquivos externos ou chaves do servidor operacional.
