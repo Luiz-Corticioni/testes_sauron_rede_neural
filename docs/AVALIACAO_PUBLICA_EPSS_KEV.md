@@ -38,7 +38,11 @@ arquivos são verificados quanto a data, contagem, duplicatas e valores inválid
 | Inclusões KEV na janela e no universo | 6 |
 | EPSS: inclusões nas 1.000 selecionadas | 1 de 6 (16,7%) |
 | Aleatório, semente 42: inclusões nas 1.000 selecionadas | 1 de 6 (16,7%) |
+| Aleatório uniforme: inclusões esperadas analiticamente | 0,022 de 6 (0,37%) |
 
+O valor esperado é `eventos × orçamento / universo`; é uma média teórica para
+seleção uniforme sem reposição, não o resultado de uma seleção concreta. A
+amostra com semente 42 é uma realização e, neste caso, ficou acima dessa média.
 São apenas seis eventos, um único corte e uma única amostra aleatória; não há
 base para comparar eficácia geral ou concluir equivalência. `dateAdded` é data
 de inclusão no catálogo, não início da exploração. A ausência de inclusão não

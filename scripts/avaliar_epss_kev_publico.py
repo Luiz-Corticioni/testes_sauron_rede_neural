@@ -96,6 +96,8 @@ def avaliar(epss_gzip, kev_json, corte, orcamento, seed):
             'catalogo_publicado': publicado.isoformat(), 'universo': len(elegiveis),
             'eventos_kev_no_universo': len(eventos), 'orcamento': orcamento, 'seed': seed,
             'epss': medir(ordenadas), 'aleatorio': medir(aleatorias),
+            'aleatorio_esperado': {'inclusoes_kev': len(eventos) * orcamento / len(elegiveis),
+                                   'cobertura': orcamento / len(elegiveis) if eventos else None},
             'sha256_epss_arquivo': hashlib.sha256(epss_gzip).hexdigest(),
             'sha256_kev_arquivo': hashlib.sha256(kev_json).hexdigest(),
             'aviso': ('Inclusão em KEV não é data de início da exploração; ausência no catálogo não prova '

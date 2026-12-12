@@ -26,6 +26,8 @@ class AvaliacaoPublica(SimpleTestCase):
         self.assertEqual(r['eventos_kev_no_universo'], 1)
         self.assertEqual(r['epss']['inclusoes_kev'], 1)
         self.assertEqual(r['epss']['cobertura'], 1)
+        self.assertEqual(r['aleatorio_esperado']['inclusoes_kev'], 0.5)
+        self.assertEqual(r['aleatorio_esperado']['cobertura'], 0.5)
         self.assertEqual(r['aleatorio'], self.avaliar()['aleatorio'])
         self.assertIn('não avalia a fila', r['aviso'])
 
@@ -40,4 +42,6 @@ class AvaliacaoPublica(SimpleTestCase):
 
     def test_janela_sem_eventos_nao_inventa_cobertura(self):
         catalogo = {'dateReleased': '2025-02-02T00:00:00Z', 'count': 0, 'vulnerabilities': []}
-        self.assertIsNone(self.avaliar(catalogo=catalogo)['epss']['cobertura'])
+        resultado = self.avaliar(catalogo=catalogo)
+        self.assertIsNone(resultado['epss']['cobertura'])
+        self.assertIsNone(resultado['aleatorio_esperado']['cobertura'])
