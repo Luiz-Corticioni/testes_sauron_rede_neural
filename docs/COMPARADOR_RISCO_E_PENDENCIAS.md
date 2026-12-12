@@ -63,10 +63,11 @@ correção ou perda real. Custos e fatores continuam sendo hipóteses.
 2. **Busca paginada:** a busca no servidor e a preservação dos IDs estão
    disponíveis. Faltam medir carga real, avaliar índices e testar alterações
    concorrentes com usuários; a paginação não é um snapshot transacional.
-3. **Reprodutibilidade financeira:** identificar versão efetiva do código e
-   ambiente junto com premissas, sem afirmar que uma semente garante igualdade
-   entre plataformas. A exportação registra hashes de alguns arquivos em disco,
-   mas não comprova o código carregado nem identifica todo o ambiente.
+3. **Reprodutibilidade financeira:** a sensibilidade registra versões do processo
+   e hashes de alguns arquivos antes e depois do cálculo, indicando alteração
+   detectada ou indisponibilidade. Ainda faltam identidade verificável da imagem
+   e do código carregado e preservação do ambiente; os hashes locais não provam
+   esses pontos, nem uma semente garante igualdade entre plataformas.
 4. **Dados e modelos:** backtest com históricos verificáveis, revisão independente
    das premissas, calibração financeira e análise global de sensibilidade. Não
    há base suficiente para declarar esses modelos validados.

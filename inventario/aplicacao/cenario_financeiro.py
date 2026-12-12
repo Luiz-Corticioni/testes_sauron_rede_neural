@@ -120,6 +120,7 @@ def analisar_sensibilidade(cenario, usuario, faixas, n=10000, seed=42):
             raise ValueError("Cada faixa deve incluir o valor original do cenário.")
         verificadas[campo] = valores
     with vaga_simulacao():
+        fontes_antes = identificar_fontes_sensibilidade()
         simulacao_base = simular_interrupcao(cenario, n=n, seed=seed)
         base = simulacao_base["atual"]["media"]
         resultados = []
@@ -131,6 +132,7 @@ def analisar_sensibilidade(cenario, usuario, faixas, n=10000, seed=42):
                 medias.append(simular_interrupcao(variante, n=n, seed=seed)["atual"]["media"])
             resultados.append({"campo": campo, "minimo": baixo, "maximo": alto,
                                "media_min": medias[0], "media_max": medias[1]})
+        fontes_depois = identificar_fontes_sensibilidade()
     from inventario.aplicacao.qualidade_dados import qualidade_premissas
     from inventario.dominio.qualidade_dados import avaliar, componente
     qualidade = qualidade_premissas(cenario)
@@ -138,7 +140,8 @@ def analisar_sensibilidade(cenario, usuario, faixas, n=10000, seed=42):
         "Faixas da análise", motivo="O serviço não recebe nem verifica a origem informada na interface.")
     return {"versao_modelo": "sauron.sensibilidade/30d-v1", "n": n, "seed": seed,
             "modelo_base": simulacao_base["versao_modelo"], "media_base": base, "faixas": resultados,
-            "qualidade_dados": avaliar(qualidade["componentes"] + [origem_faixas])}
+            "qualidade_dados": avaliar(qualidade["componentes"] + [origem_faixas]),
+            "rastreabilidade_calculo": rastreabilidade_sensibilidade(fontes_antes, fontes_depois)}
 
 
 def identificar_fontes_sensibilidade():
@@ -157,7 +160,34 @@ def identificar_fontes_sensibilidade():
         except OSError:
             hashes[caminho] = None
     return {'arquivos_sha256': hashes, 'completo': all(hashes.values()),
-            'limite': 'Arquivos em disco no momento da exportação; não provam o código carregado nem identificam todas as dependências.'}
+            'limite': 'Arquivos em disco no momento da leitura; não provam o código carregado nem identificam todas as dependências.'}
+
+
+def rastreabilidade_sensibilidade(antes, depois):
+    """Registra observações locais sem presumir identidade do código carregado."""
+    import platform
+    import sys
+    import django
+    import numpy
+
+    if not antes['completo'] or not depois['completo']:
+        estado = 'indisponivel'
+    elif antes['arquivos_sha256'] == depois['arquivos_sha256']:
+        estado = 'sem_alteracao_detectada'
+    else:
+        estado = 'alteracao_detectada'
+    return {
+        'python': '.'.join(str(v) for v in sys.version_info[:3]),
+        'implementacao_python': platform.python_implementation(),
+        'arquitetura': platform.machine() or None,
+        'django': django.get_version(),
+        'numpy': numpy.__version__,
+        'arquivos_antes': antes['arquivos_sha256'],
+        'arquivos_depois': depois['arquivos_sha256'],
+        'estado_arquivos': estado,
+        'limite': ('Observações locais em disco antes e depois do cálculo; não identificam '
+                   'o código carregado, toda a imagem ou dependências, nem autenticam o ambiente.'),
+    }
 
 
 def exportacao_sensibilidade(cenario, resultado, origem):

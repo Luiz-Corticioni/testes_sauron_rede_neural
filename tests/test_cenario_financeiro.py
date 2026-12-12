@@ -305,6 +305,7 @@ class CenáriosFinanceiros(BancoTeste):
         dados = {"origem": "Estimativa sintética", "probabilidade_min": "0.1", "probabilidade_max": "0.8", "n": 100, "seed": 42}
         r = self.client.post(url, dados)
         self.assertContains(r, "Resultado por premissa")
+        self.assertContains(r, "Rastreabilidade do cálculo")
         self.assertContains(r, "Qualidade das evidências")
         self.assertIsNone(r.context["resultado"]["qualidade_dados"]["score"])
         self.assertEqual(r.context["resultado"]["faixas"][0]["campo"], "probabilidade")
@@ -339,6 +340,9 @@ class CenáriosFinanceiros(BancoTeste):
         self.assertEqual(Decimal(documento["premissas"]["probabilidade"]), c.probabilidade)
         self.assertEqual(documento["origem_faixas_declarada"], "Hipótese do laboratório")
         self.assertEqual(documento["resultado"]["modelo_base"], "sauron.interrupcao/30d-v2")
+        rastreio = documento['resultado']['rastreabilidade_calculo']
+        self.assertEqual(rastreio['estado_arquivos'], 'sem_alteracao_detectada')
+        self.assertEqual(rastreio['arquivos_antes'], rastreio['arquivos_depois'])
         codigo = documento['ambiente']['codigo_em_disco']
         self.assertTrue(codigo['completo'])
         self.assertEqual(len(codigo['arquivos_sha256']), 3)
@@ -371,6 +375,39 @@ class CenáriosFinanceiros(BancoTeste):
         self.assertFalse(resultado['completo'])
         self.assertTrue(all(valor is None for valor in resultado['arquivos_sha256'].values()))
 
+    def test_rastreabilidade_registra_alteracao_ou_indisponibilidade_durante_calculo(self):
+        from unittest.mock import patch
+        from inventario.aplicacao.cenario_financeiro import analisar_sensibilidade
+        c = self.salvar()
+        normal = {'completo': True, 'arquivos_sha256': {'modelo.py': 'a' * 64}}
+        alterado = {'completo': True, 'arquivos_sha256': {'modelo.py': 'b' * 64}}
+        ausente = {'completo': False, 'arquivos_sha256': {'modelo.py': None}}
+        caminho = 'inventario.aplicacao.cenario_financeiro.identificar_fontes_sensibilidade'
+        for antes, depois, esperado in ((normal, normal, 'sem_alteracao_detectada'),
+                                       (normal, alterado, 'alteracao_detectada'),
+                                       (normal, ausente, 'indisponivel')):
+            with self.subTest(estado=esperado), patch(caminho, side_effect=[antes, depois]):
+                resultado = analisar_sensibilidade(c, self.usuario, {'probabilidade': (0, 1)}, n=100, seed=42)
+                registro = resultado['rastreabilidade_calculo']
+                self.assertEqual(registro['estado_arquivos'], esperado)
+                self.assertEqual(registro['arquivos_antes'], antes['arquivos_sha256'])
+                self.assertEqual(registro['arquivos_depois'], depois['arquivos_sha256'])
+                self.assertTrue(registro['python'])
+                self.assertTrue(registro['numpy'])
+                self.assertIn('não identificam o código carregado', registro['limite'])
+
+    def test_interface_avisa_quando_fontes_mudam_durante_analise(self):
+        c = self.salvar()
+        antes = {'completo': True, 'arquivos_sha256': {'modelo.py': 'a' * 64}}
+        depois = {'completo': True, 'arquivos_sha256': {'modelo.py': 'b' * 64}}
+        dados = {'origem': 'Hipótese', 'probabilidade_min': '0.1', 'probabilidade_max': '0.8',
+                 'n': 100, 'seed': 42}
+        with patch('inventario.aplicacao.cenario_financeiro.identificar_fontes_sensibilidade',
+                   side_effect=[antes, depois]):
+            resposta = self.client.post(f'/cenarios-financeiros/{c.pk}/sensibilidade/', dados)
+        self.assertContains(resposta, 'Alteração detectada nos arquivos observados')
+        self.assertContains(resposta, 'repita a análise em ambiente estável')
+
     def test_guardar_sensibilidade_preserva_retrato_e_restringe_escrita(self):
         import json
         from inventario.models import ExecucaoSensibilidade, RegistroAuditoria
@@ -381,6 +418,8 @@ class CenáriosFinanceiros(BancoTeste):
         self.assertEqual(self.client.post(url, dados).status_code, 302)
         registro = ExecucaoSensibilidade.objects.get(cenario=c)
         self.assertEqual(registro.documento['origem_faixas_declarada'], 'Hipótese versionada')
+        self.assertEqual(registro.documento['resultado']['rastreabilidade_calculo']['estado_arquivos'],
+                         'sem_alteracao_detectada')
         self.assertTrue(RegistroAuditoria.objects.filter(acao='SIMULAR_SENSIBILIDADE',
             entidade='CenarioFinanceiro', entidade_id=str(c.pk), usuario=self.usuario).exists())
         CenarioFinanceiro.objects.filter(pk=c.pk).update(custo_hora=9999)

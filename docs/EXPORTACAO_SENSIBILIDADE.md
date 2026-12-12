@@ -8,6 +8,8 @@ atuais do formulário e envia um arquivo com:
 - Premissas do cenário, incluindo origem e data de referência declaradas.
 - Faixas, origem declarada para elas e resultados de cada variação individual.
 - Número de amostras, semente, versões dos modelos, Python e NumPy.
+- Observações do processo e hashes dos três arquivos imediatamente antes e
+  depois do cálculo, com estado de alteração detectada ou indisponibilidade.
 - SHA-256 de três arquivos do modelo presentes em disco na exportação; se não
   puderem ser lidos, o resultado informa indisponibilidade.
 - Avisos e componentes de qualidade retornados pela análise.
@@ -22,10 +24,14 @@ gravação é recusada se o cenário mudar durante o cálculo. Esses registros e
 no backup lógico; não são assinados nem provam a validade das premissas.
 
 Conserve a versão exata do código e o ambiente de execução. Os hashes são de
-uma seleção limitada de arquivos em disco no momento da exportação: não incluem
+uma seleção limitada de arquivos em disco nos momentos da leitura: não incluem
 o código, não comprovam que ele estava carregado durante o cálculo, não cobrem
 todas as dependências e não autenticam a origem. O código pode mudar durante a
-execução. Uma mesma semente não garante resultados idênticos em todo ambiente.
+execução, inclusive entre as duas leituras. A ausência de alteração detectada
+não prova que o ambiente permaneceu íntegro. As versões e arquitetura são
+observações do processo, não a identidade verificada da imagem Docker. Análises
+antigas não têm a nova rastreabilidade retroativamente. Uma mesma semente não
+garante resultados idênticos em todo ambiente.
 
 Os valores são simulações condicionadas a hipóteses, não previsões. A análise
 varia uma premissa por vez e não é uma análise global de sensibilidade. A
