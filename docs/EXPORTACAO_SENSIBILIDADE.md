@@ -51,8 +51,9 @@ indicador divergir ou estiver indisponível. Análises anteriores ao identificad
 versionado de funções não podem ser verificadas por esse método. Compatibilidade dos campos
 verificados não autentica o JSON ou a imagem, nem prova que o recálculo terá o
 mesmo resultado; conserve também o artefato original e as dependências.
-Para a análise conjunta, o comando compara Python, NumPy e arquivos em disco;
-ele não compara funções carregadas dessa análise.
+Para análises conjuntas novas, o comando compara Python, NumPy, arquivos em
+disco e três funções selecionadas. Análises conjuntas anteriores ao registro de
+funções são sinalizadas como indisponíveis nesse item.
 
 Os valores são simulações condicionadas a hipóteses, não previsões. A análise
 varia uma premissa por vez e não é uma análise global de sensibilidade. A

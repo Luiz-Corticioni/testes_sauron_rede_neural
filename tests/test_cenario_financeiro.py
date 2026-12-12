@@ -372,8 +372,15 @@ class CenáriosFinanceiros(BancoTeste):
         self.assertEqual(documento['tipo_analise'], 'global')
         self.assertEqual(documento['resultado']['estado_fontes'], 'sem_alteracao_detectada')
         self.assertEqual(len(documento['resultado']['fontes_antes_sha256']), 4)
+        self.assertEqual(documento['resultado']['estado_funcoes'], 'sem_alteracao_detectada')
+        self.assertEqual(len(documento['resultado']['funcoes_antes_sha256']), 3)
         self.assertEqual(documento['origem_faixas_declarada'], 'Faixas sintéticas')
         self.assertTrue(all(comparar_rastreabilidade_sensibilidade(documento).values()))
+        with patch('inventario.matematica.sensibilidade_global.decompor_media', lambda *_: {}):
+            self.assertFalse(comparar_rastreabilidade_sensibilidade(documento)['funcoes'])
+        anterior = json.loads(json.dumps(documento))
+        anterior['resultado'].pop('funcoes_antes_sha256')
+        self.assertFalse(comparar_rastreabilidade_sensibilidade(anterior)['funcoes'])
         copia = json.loads(json.dumps(documento))
         copia['resultado']['fontes_depois_sha256']['inventario/matematica/sensibilidade_global.py'] = '0' * 64
         self.assertFalse(comparar_rastreabilidade_sensibilidade(copia)['arquivos'])

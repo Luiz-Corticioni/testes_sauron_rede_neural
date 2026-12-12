@@ -124,14 +124,20 @@ def analisar_sensibilidade_global(cenario, usuario, faixas):
     cenario.full_clean()
     verificadas = validar_faixas_sensibilidade(cenario, faixas)
     fontes_antes = identificar_fontes_global()
+    funcoes_antes = identificar_funcoes_global()
     resultado = decompor_media(cenario, verificadas)
+    funcoes_depois = identificar_funcoes_global()
     fontes_depois = identificar_fontes_global()
     estado = ('indisponivel' if not fontes_antes['completo'] or not fontes_depois['completo']
               else 'sem_alteracao_detectada' if fontes_antes['arquivos_sha256'] == fontes_depois['arquivos_sha256']
               else 'alteracao_detectada')
+    estado_funcoes = ('indisponivel' if not all(funcoes_antes.values()) or not all(funcoes_depois.values())
+                      else 'sem_alteracao_detectada' if funcoes_antes == funcoes_depois else 'alteracao_detectada')
     resultado.update(faixas=verificadas, versao_modelo='sauron.sobol-media-interrupcao/1',
                      fontes_antes_sha256=fontes_antes['arquivos_sha256'],
-                     fontes_depois_sha256=fontes_depois['arquivos_sha256'], estado_fontes=estado)
+                     fontes_depois_sha256=fontes_depois['arquivos_sha256'], estado_fontes=estado,
+                     funcoes_antes_sha256=funcoes_antes, funcoes_depois_sha256=funcoes_depois,
+                     estado_funcoes=estado_funcoes, versao_identificacao_funcoes='bytecode-canonico/1')
     return resultado
 
 
@@ -206,36 +212,52 @@ def identificar_fontes_global():
     return {'arquivos_sha256': hashes, 'completo': all(hashes.values())}
 
 
-def identificar_funcoes_sensibilidade():
-    """Imprime digitalmente objetos de código selecionados do processo atual."""
-    import hashlib
+def _normalizar_codigo(valor):
+    """Representação estável de partes de um objeto de código Python."""
     import json
     import types
 
-    def normalizar(valor):
-        if isinstance(valor, types.CodeType):
-            return {'bytecode': valor.co_code.hex(), 'constantes': [normalizar(c) for c in valor.co_consts],
-                    'nomes': valor.co_names, 'variaveis': valor.co_varnames,
-                    'livres': valor.co_freevars, 'celulas': valor.co_cellvars,
-                    'argumentos': [valor.co_argcount, valor.co_posonlyargcount, valor.co_kwonlyargcount],
-                    'flags': valor.co_flags, 'excecoes': valor.co_exceptiontable.hex()}
-        if valor is None or type(valor) in (str, int, bool):
-            return [type(valor).__name__, valor]
-        if type(valor) is float:
-            return ['float', valor.hex()]
-        if type(valor) is complex:
-            return ['complex', valor.real.hex(), valor.imag.hex()]
-        if type(valor) is bytes:
-            return ['bytes', valor.hex()]
-        if type(valor) in (tuple, frozenset):
-            itens = [normalizar(v) for v in valor]
-            if type(valor) is frozenset:
-                itens.sort(key=lambda v: json.dumps(v, sort_keys=True, ensure_ascii=True))
-            return [type(valor).__name__, itens]
-        if valor is Ellipsis:
-            return ['ellipsis']
-        raise ValueError('Constante de código não suportada.')
+    if isinstance(valor, types.CodeType):
+        return {'bytecode': valor.co_code.hex(), 'constantes': [_normalizar_codigo(c) for c in valor.co_consts],
+                'nomes': valor.co_names, 'variaveis': valor.co_varnames,
+                'livres': valor.co_freevars, 'celulas': valor.co_cellvars,
+                'argumentos': [valor.co_argcount, valor.co_posonlyargcount, valor.co_kwonlyargcount],
+                'flags': valor.co_flags, 'excecoes': valor.co_exceptiontable.hex()}
+    if valor is None or type(valor) in (str, int, bool):
+        return [type(valor).__name__, valor]
+    if type(valor) is float:
+        return ['float', valor.hex()]
+    if type(valor) is complex:
+        return ['complex', valor.real.hex(), valor.imag.hex()]
+    if type(valor) is bytes:
+        return ['bytes', valor.hex()]
+    if type(valor) in (tuple, frozenset):
+        itens = [_normalizar_codigo(v) for v in valor]
+        if type(valor) is frozenset:
+            itens.sort(key=lambda v: json.dumps(v, sort_keys=True, ensure_ascii=True))
+        return [type(valor).__name__, itens]
+    if valor is Ellipsis:
+        return ['ellipsis']
+    raise ValueError('Constante de código não suportada.')
 
+
+def _identificar_funcoes(funcoes):
+    """Calcula hashes de código selecionado; não autentica funções ou ambiente."""
+    import hashlib
+    import json
+    hashes = {}
+    for nome, funcao in funcoes.items():
+        codigo = getattr(funcao, '__code__', None)
+        try:
+            canonico = json.dumps(_normalizar_codigo(codigo), sort_keys=True, ensure_ascii=True, separators=(',', ':'))
+            hashes[nome] = hashlib.sha256(canonico.encode('ascii')).hexdigest() if codigo is not None else None
+        except (TypeError, ValueError):
+            hashes[nome] = None
+    return hashes
+
+
+def identificar_funcoes_sensibilidade():
+    """Identifica objetos de código selecionados da análise individual."""
     simulador = simular_interrupcao
     globais = getattr(simulador, '__globals__', {})
     pert = globais.get('pert')
@@ -245,15 +267,15 @@ def identificar_funcoes_sensibilidade():
                'numero': globais.get('numero'), 'pert': pert, 'resumo': globais.get('resumo'),
                'curva_excedencia': globais.get('curva_excedencia'),
                'validar_custos': auxiliares.get('validar_custos')}
-    hashes = {}
-    for nome, funcao in funcoes.items():
-        codigo = getattr(funcao, '__code__', None)
-        try:
-            canonico = json.dumps(normalizar(codigo), sort_keys=True, ensure_ascii=True, separators=(',', ':'))
-            hashes[nome] = hashlib.sha256(canonico.encode('ascii')).hexdigest() if codigo is not None else None
-        except (TypeError, ValueError):
-            hashes[nome] = None
-    return hashes
+    return _identificar_funcoes(funcoes)
+
+
+def identificar_funcoes_global():
+    """Identifica apenas as funções Python principais da análise conjunta."""
+    from inventario.matematica.sensibilidade_global import decompor_media
+    return _identificar_funcoes({'analisar_sensibilidade_global': analisar_sensibilidade_global,
+                                'validar_faixas_sensibilidade': validar_faixas_sensibilidade,
+                                'decompor_media': decompor_media})
 
 
 def rastreabilidade_sensibilidade(antes, depois, funcoes_antes, funcoes_depois):
@@ -305,11 +327,18 @@ def comparar_rastreabilidade_sensibilidade(documento):
         if not isinstance(ambiente, dict):
             raise ValueError('Identificação do ambiente ausente.')
         fontes = identificar_fontes_global()
+        funcoes = identificar_funcoes_global()
         antes, depois = resultado.get('fontes_antes_sha256'), resultado.get('fontes_depois_sha256')
+        funcoes_antes = resultado.get('funcoes_antes_sha256')
+        funcoes_depois = resultado.get('funcoes_depois_sha256')
         return {'python': ambiente.get('python') == '.'.join(str(v) for v in sys.version_info[:3]),
                 'numpy': ambiente.get('numpy') == numpy.__version__,
                 'arquivos': (resultado.get('estado_fontes') == 'sem_alteracao_detectada' and fontes['completo']
-                             and isinstance(antes, dict) and antes == depois == fontes['arquivos_sha256'])}
+                             and isinstance(antes, dict) and antes == depois == fontes['arquivos_sha256']),
+                'funcoes': (resultado.get('versao_identificacao_funcoes') == 'bytecode-canonico/1'
+                            and resultado.get('estado_funcoes') == 'sem_alteracao_detectada'
+                            and all(funcoes.values()) and isinstance(funcoes_antes, dict)
+                            and funcoes_antes == funcoes_depois == funcoes)}
     r = resultado.get('rastreabilidade_calculo') if isinstance(resultado, dict) else None
     if not isinstance(r, dict) or r.get('versao_identificacao_funcoes') != 'bytecode-canonico/1':
         raise ValueError('Registro sem identificação de funções compatível; não invente dados para análises antigas.')

@@ -42,11 +42,13 @@ exigem revisão e versionamento desta derivação.
 O resultado registra hashes de quatro arquivos em disco antes e depois do
 cálculo, com indicação de alteração detectada ou indisponibilidade. Essas
 leituras não comprovam o código carregado, integridade do ambiente ou origem
-dos dados. O comando `python manage.py verificar_ambiente_sensibilidade` aceita
-o JSON conjunto e compara Python, NumPy e os arquivos observados; ao contrário
-da análise individual, ele não compara hashes de funções carregadas para a
-análise conjunta. O registro continua sendo uma hipótese, mesmo quando os
-arquivos não apresentam mudança detectada.
+dos dados. Para análises conjuntas novas, o resultado também identifica três
+objetos de código Python selecionados antes e depois do cálculo. Isso não cobre
+globais, argumentos padrão, código nativo ou todas as dependências. O comando
+`python manage.py verificar_ambiente_sensibilidade` compara os identificadores
+registrados com o processo local. Análises anteriores a esse registro não
+permitem confirmar as funções por esse método. O resultado continua sendo uma
+hipótese, mesmo sem mudança detectada.
 
 Os testes incluem casos de interação e variância zero, rejeição de faixas
 inválidas, acesso e interface, além de comparação da média analítica com a
