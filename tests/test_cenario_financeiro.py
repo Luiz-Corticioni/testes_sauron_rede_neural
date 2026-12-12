@@ -360,6 +360,7 @@ class CenáriosFinanceiros(BancoTeste):
 
     def test_sensibilidade_global_exporta_e_guarda_sem_sorteios(self):
         import json
+        from inventario.aplicacao.cenario_financeiro import comparar_rastreabilidade_sensibilidade
         from inventario.models import ExecucaoSensibilidade
         c = self.salvar()
         url = f'/cenarios-financeiros/{c.pk}/sensibilidade/'
@@ -372,6 +373,13 @@ class CenáriosFinanceiros(BancoTeste):
         self.assertEqual(documento['resultado']['estado_fontes'], 'sem_alteracao_detectada')
         self.assertEqual(len(documento['resultado']['fontes_antes_sha256']), 4)
         self.assertEqual(documento['origem_faixas_declarada'], 'Faixas sintéticas')
+        self.assertTrue(all(comparar_rastreabilidade_sensibilidade(documento).values()))
+        copia = json.loads(json.dumps(documento))
+        copia['resultado']['fontes_depois_sha256']['inventario/matematica/sensibilidade_global.py'] = '0' * 64
+        self.assertFalse(comparar_rastreabilidade_sensibilidade(copia)['arquivos'])
+        copia['resultado']['versao_modelo'] = 'modelo-desconhecido'
+        with self.assertRaises(ValueError):
+            comparar_rastreabilidade_sensibilidade(copia)
         self.assertEqual(self.client.post(url, {**dados, 'acao': 'global_guardar'}).status_code, 302)
         registro = ExecucaoSensibilidade.objects.get(cenario=c)
         self.assertEqual(registro.documento['tipo_analise'], 'global')

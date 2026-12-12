@@ -294,6 +294,22 @@ def comparar_rastreabilidade_sensibilidade(documento):
     if not isinstance(documento, dict) or documento.get('formato') != 'sauron.sensibilidade-exportacao/1':
         raise ValueError('Formato de exportação não reconhecido.')
     resultado = documento.get('resultado')
+    if documento.get('tipo_analise') not in (None, 'individual', 'global'):
+        raise ValueError('Tipo de análise não reconhecido.')
+    if documento.get('tipo_analise') == 'global':
+        import sys
+        import numpy
+        if not isinstance(resultado, dict) or resultado.get('versao_modelo') != 'sauron.sobol-media-interrupcao/1':
+            raise ValueError('Modelo de análise conjunta não reconhecido.')
+        ambiente = documento.get('ambiente')
+        if not isinstance(ambiente, dict):
+            raise ValueError('Identificação do ambiente ausente.')
+        fontes = identificar_fontes_global()
+        antes, depois = resultado.get('fontes_antes_sha256'), resultado.get('fontes_depois_sha256')
+        return {'python': ambiente.get('python') == '.'.join(str(v) for v in sys.version_info[:3]),
+                'numpy': ambiente.get('numpy') == numpy.__version__,
+                'arquivos': (resultado.get('estado_fontes') == 'sem_alteracao_detectada' and fontes['completo']
+                             and isinstance(antes, dict) and antes == depois == fontes['arquivos_sha256'])}
     r = resultado.get('rastreabilidade_calculo') if isinstance(resultado, dict) else None
     if not isinstance(r, dict) or r.get('versao_identificacao_funcoes') != 'bytecode-canonico/1':
         raise ValueError('Registro sem identificação de funções compatível; não invente dados para análises antigas.')
