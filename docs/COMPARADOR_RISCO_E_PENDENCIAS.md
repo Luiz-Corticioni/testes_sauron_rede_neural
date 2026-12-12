@@ -76,9 +76,11 @@ correção ou perda real. Custos e fatores continuam sendo hipóteses.
    indicando alteração detectada ou indisponibilidade. Ainda faltam identidade
    verificável de toda a imagem e preservação do ambiente; os hashes locais não
    autenticam esses pontos, nem uma semente garante igualdade entre plataformas.
-4. **Dados e modelos:** backtest com históricos verificáveis, revisão independente
-   das premissas, calibração financeira e análise global de sensibilidade. Não
-   há base suficiente para declarar esses modelos validados.
+4. **Dados e modelos:** um [experimento público EPSS/KEV](AVALIACAO_PUBLICA_EPSS_KEV.md)
+   usa dados históricos fixados, mas não avalia a fila do Alethion. Permanecem
+   backtest da fila com histórico adequado, revisão independente das premissas,
+   calibração financeira e sensibilidade global; não há base para declarar os
+   modelos validados.
 5. **Integrações:** homologar arquivos e conectores externos, rastrear falhas e
    não repetir automaticamente envios de resultado incerto.
 6. **Operação:** ensaiar restauração completa, cópias externas, TLS, carga,
