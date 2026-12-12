@@ -86,6 +86,12 @@ class SensibilidadeForm(forms.Form):
     n = forms.IntegerField(label="Simulações por variação", min_value=100, max_value=20000, initial=10000)
     seed = forms.IntegerField(label="Semente", min_value=0, max_value=2**32-1, initial=42)
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.is_bound and self.data.get('acao') in ('global', 'global_exportar', 'global_guardar'):
+            self.fields['n'].required = False
+            self.fields['seed'].required = False
+
     def clean(self):
         dados = super().clean()
         faixas = {}
@@ -198,12 +204,12 @@ def sensibilidade(request, pk):
     cenario = get_object_or_404(CenarioFinanceiro.objects.select_related("ativo"), pk=pk)
     form = SensibilidadeForm(request.POST or None)
     resultado, resultado_global, status = None, None, 200
-    if request.method == "POST" and request.POST.get("acao") == "guardar" and not request.user.has_perm("inventario.add_cenariofinanceiro"):
+    if request.method == "POST" and request.POST.get("acao") in ("guardar", "global_guardar") and not request.user.has_perm("inventario.add_cenariofinanceiro"):
         raise PermissionDenied
     if request.method == "POST" and form.is_valid():
         valores = form.cleaned_data
         try:
-            if request.POST.get('acao') == 'global':
+            if request.POST.get('acao') in ('global', 'global_exportar', 'global_guardar'):
                 resultado_global = analisar_sensibilidade_global(cenario, request.user, valores['faixas'])
             else:
                 resultado = analisar_sensibilidade(cenario, request.user, valores["faixas"], n=valores["n"], seed=valores["seed"])
@@ -212,18 +218,20 @@ def sensibilidade(request, pk):
             status = 429
         except ValueError as erro:
             form.add_error(None, str(erro))
-        if resultado and request.POST.get("acao") == "exportar":
+        calculado = resultado_global if request.POST.get('acao') in ('global_exportar', 'global_guardar') else resultado
+        if calculado and request.POST.get("acao") in ("exportar", "global_exportar"):
             import json
-            dados = exportacao_sensibilidade(cenario, resultado, valores["origem"])
+            dados = exportacao_sensibilidade(cenario, calculado, valores["origem"])
             resposta = HttpResponse(json.dumps(dados, cls=DjangoJSONEncoder, ensure_ascii=False,
                                                allow_nan=False, indent=2), content_type="application/json; charset=utf-8")
-            resposta["Content-Disposition"] = 'attachment; filename="sauron-sensibilidade.json"'
+            nome = 'sauron-sensibilidade-global.json' if resultado_global else 'sauron-sensibilidade.json'
+            resposta["Content-Disposition"] = f'attachment; filename="{nome}"'
             resposta["Cache-Control"] = "no-store"
             resposta["X-Content-Type-Options"] = "nosniff"
             return resposta
-        if resultado and request.POST.get("acao") == "guardar":
+        if calculado and request.POST.get("acao") in ("guardar", "global_guardar"):
             try:
-                guardar_sensibilidade(cenario, resultado, valores["origem"], request.user)
+                guardar_sensibilidade(cenario, calculado, valores["origem"], request.user)
             except ValueError as erro:
                 form.add_error(None, str(erro))
             else:
@@ -242,7 +250,9 @@ def baixar_sensibilidade(request, pk, execucao_id):
     registro = get_object_or_404(ExecucaoSensibilidade, pk=execucao_id, cenario_id=pk)
     resposta = HttpResponse(json.dumps(registro.documento, ensure_ascii=False, allow_nan=False, indent=2),
                             content_type="application/json; charset=utf-8")
-    resposta["Content-Disposition"] = 'attachment; filename="sauron-sensibilidade.json"'
+    nome = ('sauron-sensibilidade-global.json' if registro.documento.get('tipo_analise') == 'global'
+            else 'sauron-sensibilidade.json')
+    resposta["Content-Disposition"] = f'attachment; filename="{nome}"'
     resposta["Cache-Control"] = "no-store"
     resposta["X-Content-Type-Options"] = "nosniff"
     return resposta

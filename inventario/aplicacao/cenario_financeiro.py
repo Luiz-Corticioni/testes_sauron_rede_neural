@@ -123,8 +123,15 @@ def analisar_sensibilidade_global(cenario, usuario, faixas):
     exigir(usuario, "inventario.view_ativo", "inventario.view_cenariofinanceiro")
     cenario.full_clean()
     verificadas = validar_faixas_sensibilidade(cenario, faixas)
+    fontes_antes = identificar_fontes_global()
     resultado = decompor_media(cenario, verificadas)
-    resultado.update(faixas=verificadas, versao_modelo='sauron.sobol-media-interrupcao/1')
+    fontes_depois = identificar_fontes_global()
+    estado = ('indisponivel' if not fontes_antes['completo'] or not fontes_depois['completo']
+              else 'sem_alteracao_detectada' if fontes_antes['arquivos_sha256'] == fontes_depois['arquivos_sha256']
+              else 'alteracao_detectada')
+    resultado.update(faixas=verificadas, versao_modelo='sauron.sobol-media-interrupcao/1',
+                     fontes_antes_sha256=fontes_antes['arquivos_sha256'],
+                     fontes_depois_sha256=fontes_depois['arquivos_sha256'], estado_fontes=estado)
     return resultado
 
 
@@ -180,6 +187,23 @@ def identificar_fontes_sensibilidade():
             hashes[caminho] = None
     return {'arquivos_sha256': hashes, 'completo': all(hashes.values()),
             'limite': 'Arquivos em disco no momento da leitura; não provam o código carregado nem identificam todas as dependências.'}
+
+
+def identificar_fontes_global():
+    """Lê apenas arquivos relevantes à análise global no momento da consulta."""
+    from hashlib import sha256
+    from pathlib import Path
+    from django.conf import settings
+
+    caminhos = ('inventario/aplicacao/cenario_financeiro.py', 'inventario/matematica/sensibilidade_global.py',
+                'inventario/matematica/cenario_financeiro.py', 'inventario/matematica/montecarlo.py')
+    hashes = {}
+    for caminho in caminhos:
+        try:
+            hashes[caminho] = sha256((Path(settings.BASE_DIR) / caminho).read_bytes()).hexdigest()
+        except OSError:
+            hashes[caminho] = None
+    return {'arquivos_sha256': hashes, 'completo': all(hashes.values())}
 
 
 def identificar_funcoes_sensibilidade():
@@ -301,6 +325,7 @@ def exportacao_sensibilidade(cenario, resultado, origem):
               "funcionarios_afetados", "contas_privilegiadas", "origem", "qualidade", "data_referencia")
     return {
         "formato": "sauron.sensibilidade-exportacao/1",
+        "tipo_analise": "global" if resultado.get('versao_modelo') == 'sauron.sobol-media-interrupcao/1' else "individual",
         "criado_em": timezone.now(),
         "cenario_id": cenario.pk,
         "premissas": {campo: getattr(cenario, campo) for campo in campos},
@@ -328,5 +353,6 @@ def guardar_sensibilidade(cenario, resultado, origem, usuario):
         dados = json.loads(json.dumps(documento, cls=DjangoJSONEncoder, allow_nan=False))
         with usar_usuario(usuario):
             execucao = ExecucaoSensibilidade.objects.create(cenario=atual, documento=dados, criado_por=usuario)
-            registrar_evento("SIMULAR_SENSIBILIDADE", "CenarioFinanceiro", atual.pk, {"execucao": execucao.pk})
+            registrar_evento("SIMULAR_SENSIBILIDADE", "CenarioFinanceiro", atual.pk,
+                             {"execucao": execucao.pk, "tipo": dados['tipo_analise']})
     return execucao

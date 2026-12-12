@@ -3,8 +3,10 @@
 Na página de sensibilidade de um cenário financeiro, informe a origem das
 faixas e ao menos uma faixa para probabilidade, custo por hora ou custo
 adicional. Cada faixa deve conter o valor original. Selecione **Analisar
-sensibilidade conjunta**. A saída é temporária; os botões de guardar e baixar
-referem-se à análise individual existente.
+sensibilidade conjunta**. Os botões específicos permitem baixar o JSON ou
+guardar a análise com suas premissas, faixas, autor e evento de auditoria; o
+histórico é incluído no backup lógico existente. O arquivo contém informações
+financeiras sensíveis e não é assinado.
 
 As faixas fornecidas são tratadas como distribuições uniformes **independentes**;
 premissas sem faixa ficam fixas. Isso é uma hipótese de análise, não uma
@@ -36,6 +38,13 @@ analítica e inclui as interações de `P` com os dois custos; ela não requer
 sorteios nem usa os campos de quantidade e semente do formulário. Alterações
 futuras da distribuição de duração, do horizonte ou da fórmula principal
 exigem revisão e versionamento desta derivação.
+
+O resultado registra hashes de quatro arquivos em disco antes e depois do
+cálculo, com indicação de alteração detectada ou indisponibilidade. Essas
+leituras não comprovam o código carregado, integridade do ambiente ou origem
+dos dados. A comparação de ambiente descrita na exportação individual ainda
+não verifica análises conjuntas. O registro continua sendo uma hipótese, mesmo
+quando os arquivos não apresentam mudança detectada.
 
 Os testes incluem casos de interação e variância zero, rejeição de faixas
 inválidas, acesso e interface, além de comparação da média analítica com a

@@ -39,7 +39,7 @@ Análises
 antigas não têm a nova rastreabilidade retroativamente. Uma mesma semente não
 garante resultados idênticos em todo ambiente.
 
-Para comparar os identificadores de uma análise nova com o processo local, no
+Para comparar os identificadores de uma análise **individual** nova com o processo local, no
 mesmo ambiente de instalação do Alethion execute:
 
 ```sh

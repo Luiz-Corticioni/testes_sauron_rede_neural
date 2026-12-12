@@ -358,6 +358,35 @@ class CenáriosFinanceiros(BancoTeste):
         self.assertContains(resposta, 'não a dispersão das perdas individuais')
         self.assertIsNotNone(resposta.context['resultado_global'])
 
+    def test_sensibilidade_global_exporta_e_guarda_sem_sorteios(self):
+        import json
+        from inventario.models import ExecucaoSensibilidade
+        c = self.salvar()
+        url = f'/cenarios-financeiros/{c.pk}/sensibilidade/'
+        dados = {'origem': 'Faixas sintéticas', 'probabilidade_min': '0.1', 'probabilidade_max': '0.8'}
+        resposta = self.client.post(url, {**dados, 'acao': 'global_exportar'})
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(resposta['Cache-Control'], 'no-store')
+        documento = json.loads(resposta.content)
+        self.assertEqual(documento['tipo_analise'], 'global')
+        self.assertEqual(documento['resultado']['estado_fontes'], 'sem_alteracao_detectada')
+        self.assertEqual(len(documento['resultado']['fontes_antes_sha256']), 4)
+        self.assertEqual(documento['origem_faixas_declarada'], 'Faixas sintéticas')
+        self.assertEqual(self.client.post(url, {**dados, 'acao': 'global_guardar'}).status_code, 302)
+        registro = ExecucaoSensibilidade.objects.get(cenario=c)
+        self.assertEqual(registro.documento['tipo_analise'], 'global')
+        self.assertEqual(registro.documento['resultado']['fatores'], documento['resultado']['fatores'])
+        download = self.client.get(reverse('cenario_financeiro_sensibilidade_baixar', args=[c.pk, registro.pk]))
+        self.assertEqual(json.loads(download.content)['tipo_analise'], 'global')
+        self.assertIn('sauron-sensibilidade-global.json', download['Content-Disposition'])
+        self.assertTrue(RegistroAuditoria.objects.filter(acao='SIMULAR_SENSIBILIDADE',
+            detalhes__tipo='global', entidade_id=str(c.pk)).exists())
+        leitor = get_user_model().objects.create_user('leitor-sobol')
+        leitor.user_permissions.add(*Permission.objects.filter(content_type__app_label='inventario',
+            codename__in=['view_ativo', 'view_cenariofinanceiro']))
+        self.autenticar(leitor)
+        self.assertEqual(self.client.post(url, {**dados, 'acao': 'global_guardar'}).status_code, 403)
+
     def test_sensibilidade_formulario_e_acesso(self):
         c = self.salvar()
         url = f"/cenarios-financeiros/{c.pk}/sensibilidade/"
