@@ -33,6 +33,7 @@ class IntegracaoMonteCarlo(BancoTeste):
         antes = colecoes_json()
         r = self.post(self.parametros)
         self.assertEqual(r.status_code, 200)
+        self.assertEqual(r['Cache-Control'], 'no-store')
         self.assertEqual(r.json(), self.post(self.parametros).json())
         self.assertEqual(antes, colecoes_json())
         self.assertEqual(r.json()["n"], 500)
@@ -66,6 +67,7 @@ class IntegracaoMonteCarlo(BancoTeste):
 
     def test_painel_executivo_e_calculadora_exigem_acesso_e_respondem(self):
         resposta = self.client.get(reverse("montecarlo"))
+        self.assertEqual(resposta['Cache-Control'], 'no-store')
         for texto in ("VISÃO GERAL", "mc-kpi-media", "mc-kpi-p95", "mc-contexto", "enviada à API", "Loja Aurora", "mc-ranking", "mc-percentil95"):
             self.assertContains(resposta, texto)
         self.assertContains(resposta, 'mc-busca-correcoes')
@@ -129,6 +131,18 @@ class IntegracaoMonteCarlo(BancoTeste):
                 self.assertEqual(r.status_code, 400)
                 self.assertTrue(r.json()["erro"])
         self.assertEqual(self.client.post(reverse("api_montecarlo"), "{", content_type="application/json").status_code, 400)
+        profundamente_aninhado = '[' * 1200 + '0' + ']' * 1200
+        invalido = self.client.post(reverse('api_montecarlo'), profundamente_aninhado, content_type='application/json')
+        self.assertEqual(invalido.status_code, 400)
+        self.assertEqual(invalido['Cache-Control'], 'no-store')
+        invalido_v2 = self.client.post(reverse('api_montecarlo_v2'), '{', content_type='application/json')
+        self.assertEqual(invalido_v2.status_code, 400)
+        self.assertEqual(invalido_v2['Cache-Control'], 'no-store')
+        from inventario.infraestrutura.limite_simulacoes import LimiteSimulacoes
+        with patch('inventario.web.views_analises.calcular_montecarlo', side_effect=LimiteSimulacoes('ocupado')):
+            ocupado = self.post(self.parametros)
+        self.assertEqual(ocupado.status_code, 429)
+        self.assertEqual(ocupado['Cache-Control'], 'no-store')
         self.assertEqual(self.client.get(reverse("api_montecarlo")).status_code, 405)
         self.assertEqual(self.client.post(reverse("api_montecarlo"), {}).status_code, 400)
 

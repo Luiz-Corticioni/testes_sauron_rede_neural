@@ -43,6 +43,8 @@ desatualizada; ao capturar uma nova opção, ambas as opções históricas são
 substituídas para evitar misturar resultados. O modo demonstrativo é destacado.
 Se a resposta da gravação falhar, a interface trata o resultado como incerto e
 orienta conferir o histórico antes de refazer; não há repetição automática.
+A página e as respostas da API de cálculo orientam navegadores e proxies a
+não armazenar seu conteúdo em cache; isso não apaga cópias já existentes.
 Em 12/12/2026 um ensaio PostgreSQL→PostgreSQL descartável restaurou também um
 registro sintético de comparação e seu autor; não é uma restauração operacional.
 

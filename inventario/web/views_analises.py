@@ -37,6 +37,11 @@ from django.views.decorators.http import require_POST, require_http_methods
 from inventario.aplicacao.montecarlo import calcular_montecarlo, incidencias_elegiveis
 
 
+def _sem_cache(resposta):
+    resposta['Cache-Control'] = 'no-store'
+    return resposta
+
+
 @require_GET
 def buscar_incidencias_montecarlo(request):
     from django.db.models import Q
@@ -117,13 +122,13 @@ def api_montecarlo(request):
             raise ValueError("JSON inválido; envie um objeto com parâmetros da simulação.") from erro
         if not isinstance(dados, dict):
             raise ValueError("Envie um objeto JSON.")
-        return JsonResponse(calcular_montecarlo(dados), json_dumps_params={"allow_nan": False})
+        return _sem_cache(JsonResponse(calcular_montecarlo(dados), json_dumps_params={"allow_nan": False}))
     except LimiteSimulacoes as erro:
         resposta = JsonResponse({"erro": str(erro)}, status=429)
         resposta["Retry-After"] = "3"
-        return resposta
-    except (ValueError, TypeError, UnicodeDecodeError) as erro:
-        return JsonResponse({"erro": str(erro)}, status=400)
+        return _sem_cache(resposta)
+    except (ValueError, TypeError, UnicodeDecodeError, RecursionError) as erro:
+        return _sem_cache(JsonResponse({"erro": str(erro)}, status=400))
 
 
 @require_POST
@@ -142,11 +147,11 @@ def api_montecarlo_v2(request):
     except LimiteSimulacoes as erro:
         resposta = JsonResponse({"erro": str(erro)}, status=429)
         resposta["Retry-After"] = "3"
-        return resposta
+        return _sem_cache(resposta)
     except PermissionDenied:
-        return JsonResponse({"erro": "Acesso não autorizado."}, status=403)
+        return _sem_cache(JsonResponse({"erro": "Acesso não autorizado."}, status=403))
     except (ValueError, TypeError, UnicodeDecodeError, RecursionError):
-        return JsonResponse({"erro": "Cenário inválido. Confira os parâmetros, faixas e identificadores."}, status=400)
+        return _sem_cache(JsonResponse({"erro": "Cenário inválido. Confira os parâmetros, faixas e identificadores."}, status=400))
 
 
 @require_http_methods(["GET", "POST"])
@@ -201,7 +206,8 @@ def montecarlo(request):
         grupo["incidencias"].append(i.id)
         grupo["ativos"] += 1
     aurora_evidencias = Ativo.objects.filter(atributos__cenario_aurora__in=['conturbado', 'controlado']).exists()
-    return render(request, "inventario/montecarlo.html", {"cves": sorted(grupos.values(), key=lambda g: g["cve"]),
+    resposta = render(request, "inventario/montecarlo.html", {"cves": sorted(grupos.values(), key=lambda g: g["cve"]),
         "incidencias_selecao": incidencias[:500], "incidencias_limitadas": len(incidencias) > 500,
         "demonstracao_disponivel": demonstracao_disponivel, "aurora_evidencias": aurora_evidencias,
         "comparacoes_guardadas": ComparacaoMonteCarlo.objects.select_related('criado_por')[:10]})
+    return _sem_cache(resposta)
