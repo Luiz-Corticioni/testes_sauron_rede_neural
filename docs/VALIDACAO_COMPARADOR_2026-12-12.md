@@ -18,6 +18,11 @@ defeitos. Verifique o commit e o resultado do CI da versão que pretende usar.
 - Os scripts JavaScript do painel e da busca passaram com respostas simuladas;
   testes Django verificaram permissões, gravação, download e dados incompatíveis
   em SQLite e PostgreSQL. Não são avaliação de acessibilidade com usuários.
+- Na base `c9e8b06`, uma prévia local descartável com Aurora fictícia e TOTP
+  sintético permitiu capturar duas alternativas, guardá-las, recarregar, reabrir
+  o gráfico histórico e iniciar um novo par sem reutilizar o anterior. O teste
+  verificou os estados e valores expostos no navegador; não avaliou todos os
+  elementos visuais ou cenários operacionais.
 - O [benchmark de busca](BENCHMARK_BUSCA_MONTECARLO.md) usa até 50 mil
   incidências sintéticas, sem TLS, rede ou concorrência real.
 - A [avaliação pública EPSS/KEV](AVALIACAO_PUBLICA_EPSS_KEV.md) usa arquivos
