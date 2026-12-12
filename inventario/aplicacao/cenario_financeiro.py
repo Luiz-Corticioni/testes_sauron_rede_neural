@@ -98,12 +98,7 @@ def calcular_compartilhado(cenario, usuario, escopo, impactos, sem_sobreposicao,
     return resultado
 
 
-def analisar_sensibilidade(cenario, usuario, faixas, n=10000, seed=42):
-    """Varia uma premissa por vez com faixas informadas e sorteios comuns."""
-    exigir(usuario, "inventario.view_ativo", "inventario.view_cenariofinanceiro")
-    cenario.full_clean()
-    if type(n) is not int or not 100 <= n <= 20000:
-        raise ValueError("A sensibilidade aceita de 100 a 20000 simulações.")
+def validar_faixas_sensibilidade(cenario, faixas):
     limites = {"probabilidade": 1, "custo_hora": 1000000000, "custo_adicional": 1000000000000}
     if not isinstance(faixas, dict) or not faixas or set(faixas) - set(limites):
         raise ValueError("Informe ao menos uma faixa conhecida.")
@@ -119,6 +114,27 @@ def analisar_sensibilidade(cenario, usuario, faixas, n=10000, seed=42):
         if not valores[0] <= float(getattr(cenario, campo)) <= valores[1]:
             raise ValueError("Cada faixa deve incluir o valor original do cenário.")
         verificadas[campo] = valores
+    return verificadas
+
+
+def analisar_sensibilidade_global(cenario, usuario, faixas):
+    """Índices para incerteza conjunta, apenas sob as distribuições declaradas."""
+    from inventario.matematica.sensibilidade_global import decompor_media
+    exigir(usuario, "inventario.view_ativo", "inventario.view_cenariofinanceiro")
+    cenario.full_clean()
+    verificadas = validar_faixas_sensibilidade(cenario, faixas)
+    resultado = decompor_media(cenario, verificadas)
+    resultado.update(faixas=verificadas, versao_modelo='sauron.sobol-media-interrupcao/1')
+    return resultado
+
+
+def analisar_sensibilidade(cenario, usuario, faixas, n=10000, seed=42):
+    """Varia uma premissa por vez com faixas informadas e sorteios comuns."""
+    exigir(usuario, "inventario.view_ativo", "inventario.view_cenariofinanceiro")
+    cenario.full_clean()
+    if type(n) is not int or not 100 <= n <= 20000:
+        raise ValueError("A sensibilidade aceita de 100 a 20000 simulações.")
+    verificadas = validar_faixas_sensibilidade(cenario, faixas)
     with vaga_simulacao():
         fontes_antes = identificar_fontes_sensibilidade()
         funcoes_antes = identificar_funcoes_sensibilidade()
@@ -201,6 +217,7 @@ def identificar_funcoes_sensibilidade():
     pert = globais.get('pert')
     auxiliares = getattr(pert, '__globals__', {})
     funcoes = {'analisar_sensibilidade': analisar_sensibilidade, 'simular_interrupcao': simulador,
+               'validar_faixas_sensibilidade': validar_faixas_sensibilidade,
                'numero': globais.get('numero'), 'pert': pert, 'resumo': globais.get('resumo'),
                'curva_excedencia': globais.get('curva_excedencia'),
                'validar_custos': auxiliares.get('validar_custos')}

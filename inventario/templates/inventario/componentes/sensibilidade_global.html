@@ -1,0 +1,14 @@
+{% if resultado_global %}
+<article class="panel" aria-live="polite">
+  <h2>Sensibilidade conjunta da perda média</h2>
+  <p>Os índices analíticos consideram as faixas informadas como distribuições uniformes independentes. Premissas sem faixa permanecem fixas. A duração PERT e o início uniforme seguem o modelo de interrupção; os índices descrevem a variação da <strong>perda média para cada combinação de premissas</strong>, não a dispersão das perdas individuais.</p>
+  <p>Média das perdas médias nas faixas: R$ {{ resultado_global.media_perdas_medias|floatformat:2 }}. Origem declarada: {{ form.cleaned_data.origem }}.</p>
+  {% if resultado_global.variancia_perdas_medias %}
+  <div class="table-wrap"><table><caption>Índices de Sobol para as premissas informadas</caption><thead><tr><th scope="col">Premissa</th><th scope="col">Efeito individual (0 a 1)</th><th scope="col">Efeito total, inclusive interações (0 a 1)</th></tr></thead><tbody>
+    {% for fator in resultado_global.fatores %}<tr><th scope="row">{% if fator.campo == 'probabilidade' %}Probabilidade{% elif fator.campo == 'custo_hora' %}Custo por hora{% else %}Custo adicional{% endif %}</th><td>{{ fator.primeira_ordem|floatformat:4 }}</td><td>{{ fator.total|floatformat:4 }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <p>O efeito total inclui interações com outras premissas e seus valores não devem ser somados. Índices dependem das faixas e da hipótese de independência; não demonstram causalidade, importância operacional ou validade das premissas.</p>
+  {% else %}<p>As faixas informadas não produzem variação da perda média; índices de sensibilidade estão indisponíveis.</p>{% endif %}
+  <p>Esta análise é temporária e analítica: não usa a quantidade de sorteios nem a semente do formulário. Ela considera somente a perda atual, sem controle ou perda secundária. Os botões de guardar ou baixar continuam referentes à análise individual. Não é uma previsão nem uma validação com dados reais.</p>
+</article>
+{% endif %}

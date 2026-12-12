@@ -299,6 +299,65 @@ class CenáriosFinanceiros(BancoTeste):
         with self.assertRaises(ValueError):
             analisar_sensibilidade(c, self.usuario, faixas, n=20001)
 
+    def test_sensibilidade_global_analitica_inclui_interacao_e_extremos(self):
+        from inventario.aplicacao.cenario_financeiro import analisar_sensibilidade_global
+        c = self.salvar(probabilidade=Decimal('0.5'), custo_hora=Decimal('0'), custo_adicional=Decimal('50'))
+        r = analisar_sensibilidade_global(c, self.usuario, {'probabilidade': (0, 1), 'custo_adicional': (0, 100)})
+        self.assertAlmostEqual(r['media_perdas_medias'], 25)
+        self.assertAlmostEqual(r['variancia_perdas_medias'], 4375 / 9)
+        fatores = {f['campo']: f for f in r['fatores']}
+        self.assertAlmostEqual(fatores['probabilidade']['primeira_ordem'], 3 / 7)
+        self.assertAlmostEqual(fatores['custo_adicional']['primeira_ordem'], 3 / 7)
+        self.assertAlmostEqual(fatores['probabilidade']['total'], 4 / 7)
+        self.assertAlmostEqual(fatores['custo_adicional']['total'], 4 / 7)
+        self.assertEqual(fatores['custo_hora']['total'], 0)
+        zero = analisar_sensibilidade_global(c, self.usuario, {'probabilidade': (.5, .5)})
+        self.assertEqual(zero['variancia_perdas_medias'], 0)
+        self.assertTrue(all(f['total'] is None for f in zero['fatores']))
+        with self.assertRaises(ValueError):
+            analisar_sensibilidade_global(c, self.usuario, {'probabilidade': (.6, 1)})
+        with self.assertRaises(PermissionDenied):
+            analisar_sensibilidade_global(c, get_user_model().objects.create_user('sem-sobol'), {'probabilidade': (0, 1)})
+
+    def test_sensibilidade_global_media_analitica_confere_simulacao(self):
+        from inventario.aplicacao.cenario_financeiro import analisar_sensibilidade_global
+        c = self.salvar(probabilidade=Decimal('1'), custo_hora=Decimal('1'), custo_adicional=Decimal('0'))
+        r = analisar_sensibilidade_global(c, self.usuario, {'probabilidade': (1, 1)})
+        simulado = calcular_cenario(c, self.usuario, n=100000, seed=7)
+        self.assertAlmostEqual(r['media_perdas_medias'], simulado['atual']['media'], delta=.04)
+
+    def test_indices_globais_conferem_estimativa_independente(self):
+        import numpy as np
+        from inventario.aplicacao.cenario_financeiro import analisar_sensibilidade_global
+        c = self.salvar(probabilidade=Decimal('.5'), custo_hora=Decimal('5'), custo_adicional=Decimal('50'))
+        r = analisar_sensibilidade_global(c, self.usuario, {'probabilidade': (0, 1),
+            'custo_hora': (0, 10), 'custo_adicional': (0, 100)})
+        rng = np.random.default_rng(481)
+        a = rng.random((200000, 3)) * [1, 10, 100]
+        b = rng.random((200000, 3)) * [1, 10, 100]
+        def perda(x):
+            return x[:, 0] * (r['horas_esperadas'] * x[:, 1] + x[:, 2])
+        ya, yb = perda(a), perda(b)
+        variancia = np.var(np.concatenate((ya, yb)))
+        for i, fator in enumerate(r['fatores']):
+            misturado = a.copy()
+            misturado[:, i] = b[:, i]
+            y_ab = perda(misturado)
+            primeira = np.mean(yb * (y_ab - ya)) / variancia
+            total = np.mean((ya - y_ab)**2) / (2 * variancia)
+            self.assertAlmostEqual(primeira, fator['primeira_ordem'], delta=.02)
+            self.assertAlmostEqual(total, fator['total'], delta=.02)
+
+    def test_sensibilidade_global_interface_explica_hipoteses(self):
+        c = self.salvar()
+        dados = {'origem': 'Hipótese sintética', 'probabilidade_min': '0.1', 'probabilidade_max': '0.8',
+                 'n': 100, 'seed': 42, 'acao': 'global'}
+        resposta = self.client.post(f'/cenarios-financeiros/{c.pk}/sensibilidade/', dados)
+        self.assertContains(resposta, 'Sensibilidade conjunta da perda média')
+        self.assertContains(resposta, 'uniformes independentes')
+        self.assertContains(resposta, 'não a dispersão das perdas individuais')
+        self.assertIsNotNone(resposta.context['resultado_global'])
+
     def test_sensibilidade_formulario_e_acesso(self):
         c = self.salvar()
         url = f"/cenarios-financeiros/{c.pk}/sensibilidade/"

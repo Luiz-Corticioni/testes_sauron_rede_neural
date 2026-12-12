@@ -7,7 +7,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
 
-from inventario.aplicacao.cenario_financeiro import analisar_sensibilidade, calcular_cenario, calcular_compartilhado, criar_cenario, exportacao_sensibilidade, guardar_sensibilidade
+from inventario.aplicacao.cenario_financeiro import analisar_sensibilidade, analisar_sensibilidade_global, calcular_cenario, calcular_compartilhado, criar_cenario, exportacao_sensibilidade, guardar_sensibilidade
 from inventario.infraestrutura.limite_simulacoes import LimiteSimulacoes
 from inventario.models import Ativo, CenarioFinanceiro, ExecucaoSensibilidade
 from inventario.web.paginacao import paginar
@@ -197,13 +197,16 @@ def compartilhado(request, pk):
 def sensibilidade(request, pk):
     cenario = get_object_or_404(CenarioFinanceiro.objects.select_related("ativo"), pk=pk)
     form = SensibilidadeForm(request.POST or None)
-    resultado, status = None, 200
+    resultado, resultado_global, status = None, None, 200
     if request.method == "POST" and request.POST.get("acao") == "guardar" and not request.user.has_perm("inventario.add_cenariofinanceiro"):
         raise PermissionDenied
     if request.method == "POST" and form.is_valid():
         valores = form.cleaned_data
         try:
-            resultado = analisar_sensibilidade(cenario, request.user, valores["faixas"], n=valores["n"], seed=valores["seed"])
+            if request.POST.get('acao') == 'global':
+                resultado_global = analisar_sensibilidade_global(cenario, request.user, valores['faixas'])
+            else:
+                resultado = analisar_sensibilidade(cenario, request.user, valores["faixas"], n=valores["n"], seed=valores["seed"])
         except LimiteSimulacoes:
             form.add_error(None, "Há muitas simulações em andamento. Tente novamente em alguns segundos.")
             status = 429
@@ -227,7 +230,7 @@ def sensibilidade(request, pk):
                 messages.success(request, "Análise guardada com as premissas e faixas declaradas.")
                 return redirect("cenario_financeiro_sensibilidade", pk=pk)
     resposta = render(request, "inventario/cenario_financeiro_sensibilidade.html",
-                      {"cenario": cenario, "form": form, "resultado": resultado,
+                      {"cenario": cenario, "form": form, "resultado": resultado, "resultado_global": resultado_global,
                        "execucoes": cenario.execucoes_sensibilidade.select_related("criado_por")[:10]}, status=status)
     resposta["Cache-Control"] = "no-store"
     return resposta
