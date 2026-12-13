@@ -224,20 +224,27 @@ class FluxoObservacoes(BancoTeste):
         self.assertEqual(revisao.relacao.origem_id, self.a.pk)
         self.assertEqual(revisao.relacao.destino_id, self.b.pk)
         self.assertEqual(observacao.confianca, "MEDIA")
+        self.assertEqual(revisao.versao_relacao, revisao.relacao.atualizado_em)
+        RevisaoObservacao.objects.filter(pk=revisao.pk).update(criada_em=revisao.versao_relacao)
         from inventario.aplicacao.relacoes import analisar_relacoes
         grafo = analisar_relacoes(self.usuario, "REDE", "Rede", self.a.pk, self.b.pk)
         self.assertEqual(grafo["evidencias"][0]["confianca_declarada"], "MEDIA")
         self.assertGreaterEqual(grafo["evidencias"][0]["idade_segundos"], 0)
         self.assertFalse(grafo["evidencias"][0]["relacao_alterada_apos_revisao"])
+        self.assertFalse(grafo["evidencias"][0]["versao_revisada_indisponivel"])
         leitor = get_user_model().objects.create_user("leitor-sem-procedencia")
         leitor.user_permissions.set(Permission.objects.filter(content_type__app_label="inventario", codename__in=["view_ativo", "view_relacaoativos"]))
         visao = analisar_relacoes(leitor, "REDE", "Rede", self.a.pk, self.b.pk)
         self.assertNotIn("confianca_declarada", visao["evidencias"][0])
         from inventario.aplicacao.relacoes import salvar_relacao
-        salvar_relacao({"evidencia": "Contexto foi atualizado"}, self.usuario, revisao.relacao.pk,
-                       revisao.relacao.atualizado_em.isoformat())
+        with patch('django.db.models.fields.timezone.now', return_value=revisao.versao_relacao):
+            salvar_relacao({"evidencia": "Contexto foi atualizado"}, self.usuario, revisao.relacao.pk,
+                           revisao.relacao.atualizado_em.isoformat())
         modificado = analisar_relacoes(self.usuario, "REDE", "Rede", self.a.pk, self.b.pk)
         self.assertTrue(modificado["evidencias"][0]["relacao_alterada_apos_revisao"])
+        RevisaoObservacao.objects.filter(pk=revisao.pk).update(versao_relacao=None)
+        legado = analisar_relacoes(self.usuario, "REDE", "Rede", self.a.pk, self.b.pk)
+        self.assertTrue(legado["evidencias"][0]["versao_revisada_indisponivel"])
         with self.assertRaises(ValidationError):
             revisar(observacao.pk, "RELACAO_CRIADA", "Repetição", self.usuario, timezone.localdate()+timedelta(days=30))
         with self.assertRaises(ValidationError):

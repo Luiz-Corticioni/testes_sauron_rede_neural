@@ -20,6 +20,12 @@ e no registro `inventario/hub/modulos.py`; a autorização continua nas rotas.
 | Vulnerabilidades e fila | `models/vulnerabilidades.py`, `models/incidencias.py`, `aplicacao/fila_decisoes.py`, `politica_fila.py` | CVEs e incidências; fila consultiva usa regras fixas e limiares versionados. Não equivale ao cálculo matemático de risco. |
 | Investigação | `aplicacao/investigacoes.py`, `models/investigacao.py` | Trilha textual por incidência, com autoria. Referência textual não verifica ou armazena arquivo externo. |
 | Grafos e cobertura | `dominio/grafo_relacoes.py`, `aplicacao/relacoes.py`, `cobertura.py`, `contexto_grafo_servicos.py` | Alcance estrutural em camada e escopo declarados, com evidências limitadas e interseção dos destinos exibidos com serviços. Não prova exploração nem interrupção. |
+
+Novas revisões que criam relações registram a versão da relação revisada;
+o grafo alerta se a versão atual for diferente. Revisões anteriores à migração
+não possuem essa fotografia: o aviso indica que a comparação por datas não
+garante ausência de alterações. Atualizações diretas no banco que não alterem
+a versão podem escapar dessa detecção; ela não substitui auditoria externa.
 | Risco e finanças | `aplicacao/risco.py`, `montecarlo.py`, `montecarlo_v2.py`, `cenario_financeiro.py`, `fair.py` | Cálculo de risco, simulações e sensibilidade com hipóteses; modelos possuem escopos e limitações próprios. |
 | Confiabilidade e relatórios | `aplicacao/estado_fontes.py`, `qualidade_dados.py`, `relatorio_tecnico.py`, `visao_executiva.py` | Resumos e exportações de dados existentes, sujeitos a permissões e limites; situação local não é prova de conectividade ou segurança. |
 | Interfaces e operação | `web/urls.py`, `web/api_v1.py`, `cli_menus/`, `infraestrutura/backup.py` | Web, CLI e API de leitura usam lógica compartilhada. Backup lógico suporta PostgreSQL; há restauração direta em PostgreSQL descartável, sem homologação operacional em produção. |

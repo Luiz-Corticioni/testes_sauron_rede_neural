@@ -156,7 +156,8 @@ def revisar(pk, classificacao, justificativa, usuario, revisar_em=None):
             "observada_em": data_observada, "revisar_em": revisar_em,
             "vigente": True}, usuario)
     revisao = RevisaoObservacao(observacao=observacao, classificacao=classificacao,
-        justificativa=justificativa, relacao=relacao, autor=usuario)
+        justificativa=justificativa, relacao=relacao, autor=usuario,
+        versao_relacao=relacao.atualizado_em if relacao else None)
     revisao.full_clean()
     with usar_usuario(usuario):
         revisao.save()

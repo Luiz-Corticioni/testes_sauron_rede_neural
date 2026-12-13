@@ -98,6 +98,9 @@ def analisar_relacoes(usuario, tipo, escopo, origem, destino=None, principal="",
                 evidencia["observacao_id"] = obs.pk
                 evidencia["confianca_declarada"] = obs.confianca
                 evidencia["idade_segundos"] = max(0, int((timezone.now() - obs.observado_em).total_seconds()))
-                evidencia["relacao_alterada_apos_revisao"] = por_id[evidencia["id"]]["atualizado_em"] > revisao.criada_em
+                atual = por_id[evidencia["id"]]["atualizado_em"]
+                versao = revisao.versao_relacao
+                evidencia["relacao_alterada_apos_revisao"] = atual != versao if versao else atual > revisao.criada_em
+                evidencia["versao_revisada_indisponivel"] = versao is None
     resultado["evidencias_limitadas"] = len(referencias) > 200
     return resultado

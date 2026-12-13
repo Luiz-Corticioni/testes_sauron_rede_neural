@@ -38,6 +38,7 @@ class RevisaoObservacao(models.Model):
     classificacao = models.CharField(max_length=20, choices=CLASSIFICACOES)
     justificativa = models.CharField(max_length=500)
     relacao = models.ForeignKey("RelacaoAtivos", null=True, blank=True, on_delete=models.PROTECT)
+    versao_relacao = models.DateTimeField(null=True, blank=True)
     autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     criada_em = models.DateTimeField(auto_now_add=True)
 
