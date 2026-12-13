@@ -1,0 +1,25 @@
+{
+  "formato": "alethion.backtest-fila/1",
+  "corte": "2025-01-10T12:00:00Z",
+  "fim": "2025-02-09T12:00:00Z",
+  "fuso_local": "UTC",
+  "fonte": "Fixture fictícia criada para testar o executor",
+  "snapshot_observado_em": "2025-01-09T12:00:00Z",
+  "snapshot_disponivel_em": "2025-01-10T10:00:00Z",
+  "cobertura_eventos_ate": "2025-02-09T12:00:00Z",
+  "eventos_extraidos_em": "2025-02-10T12:00:00Z",
+  "politica": {"versao": "sintetica/1", "limiar_cvss": 9.0, "limiar_epss": 0.5},
+  "incidencias": [
+    {"id":"I1","ativo":"A","cve":"CVE-2025-0001","status":"ABERTA","detectada_em":"2025-01-01","prazo":null,"decisao_pendente":"ACEITA","exposto":true,"kev":false,"cvss":4.0,"epss":null},
+    {"id":"I2","ativo":"B","cve":"CVE-2025-0002","status":"SUGERIDA","detectada_em":"2025-01-01","prazo":null,"decisao_pendente":"","exposto":false,"kev":false,"cvss":4.0,"epss":null},
+    {"id":"I3","ativo":"C","cve":"CVE-2025-0003","status":"ABERTA","detectada_em":"2025-01-01","prazo":"2025-01-09","decisao_pendente":"","exposto":false,"kev":false,"cvss":4.0,"epss":null},
+    {"id":"I4","ativo":"A","cve":"CVE-2025-0004","status":"ABERTA","detectada_em":"2025-01-01","prazo":null,"decisao_pendente":"","exposto":true,"kev":true,"cvss":4.0,"epss":null},
+    {"id":"I5","ativo":"B","cve":"CVE-2025-0005","status":"TRATAMENTO","detectada_em":"2025-01-01","prazo":null,"decisao_pendente":"","exposto":false,"kev":true,"cvss":4.0,"epss":null},
+    {"id":"I6","ativo":"C","cve":"CVE-2025-0006","status":"ABERTA","detectada_em":"2025-01-01","prazo":null,"decisao_pendente":"","exposto":false,"kev":false,"cvss":4.0,"epss":{"valor":0.8,"data":"2025-01-09","observado_em":"2025-01-09T00:00:00Z","disponivel_em":"2025-01-09T01:00:00Z","observacao_coerente":true}},
+    {"id":"I7","ativo":"B","cve":"CVE-2025-0007","status":"ABERTA","detectada_em":"2025-01-01","prazo":null,"decisao_pendente":"","exposto":false,"kev":false,"cvss":9.5,"epss":null},
+    {"id":"I8","ativo":"C","cve":"CVE-2025-0008","status":"ABERTA","detectada_em":"2025-01-01","prazo":null,"decisao_pendente":"","exposto":false,"kev":false,"cvss":4.0,"epss":{"valor":0.9,"data":"2025-01-09","observado_em":"2025-01-09T00:00:00Z","disponivel_em":"2025-01-09T01:00:00Z","observacao_coerente":false}},
+    {"id":"I9","ativo":"B","cve":"CVE-2025-0001","status":"ABERTA","detectada_em":"2025-01-01","prazo":null,"decisao_pendente":"","exposto":false,"kev":false,"cvss":4.0,"epss":null},
+    {"id":"I10","ativo":"D","cve":"CVE-2025-0001","status":"CORRIGIDA","detectada_em":"2025-01-01","prazo":null,"decisao_pendente":"","exposto":false,"kev":false,"cvss":4.0,"epss":null}
+  ],
+  "eventos": [{"incidencia":"I4","ocorrido_em":"2025-01-15T10:00:00Z","disponivel_em":"2025-01-16T10:00:00Z"}]
+}

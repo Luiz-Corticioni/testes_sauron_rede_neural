@@ -3,7 +3,7 @@
 O backtest histórico existente avalia uma estratégia anterior, não executa a
 fila atual. Os arquivos públicos EPSS/KEV também não contêm o inventário e as
 decisões necessários para reconstruir a fila de uma organização. Este protocolo
-prepara um experimento futuro; não é uma avaliação executada.
+descreve um executor offline e os requisitos para uma avaliação com histórico real.
 
 ## Unidade e fotografia
 
@@ -38,12 +38,42 @@ orçamento; documente desempates e dados ausentes. Não atribua causalidade ou
 independência entre incidências sem justificativa. Uma análise estatística deve
 considerar CVEs repetidas, dependências e cobertura incompleta.
 
-## Execução pendente
+## Executor offline
 
-O executor deve utilizar a implementação real da fila em banco descartável,
-com relógio controlado, e jamais modificar dados de produção. Testes sintéticos
-devem abranger regras e precedências, datas, EPSS incoerente, eventos ausentes,
-empates e múltiplos ativos por CVE. A fixture antiga não tem todos os campos
-necessários. Ainda faltam o executor para a fila atual, revisão independente da
-reconstrução e histórico organizacional autorizado. Não se afirma calibração,
-efetividade ou superioridade do produto.
+O comando abaixo reconstrói a fotografia em um SQLite temporário e executa a
+consulta real da fila com relógio controlado. Ele força a configuração do banco
+temporário mesmo se `DATABASE_URL` estiver definida e recusa execução se a
+conexão não corresponder ao caminho temporário. O diretório temporário é
+removido ao encerramento normal; interrupções abruptas podem deixar resíduos.
+
+```sh
+python scripts/backtest_fila_atual.py tests/fixtures/fila_atual_sintetica.json --orcamento 3 --seed 42
+```
+
+Para salvar, use `--saida resultado.json`; o comando não sobrescreve arquivos.
+O JSON e a saída podem conter identificadores sensíveis. Proteja-os. A fixture é
+inteiramente fictícia; seus resultados testam o funcionamento, não o desempenho.
+O contrato `alethion.backtest-fila/1` usa a estrutura da fixture, no máximo
+1.000 incidências e 10.000 eventos; timestamps exigem fuso. Uma única data de
+disponibilidade é declarada para a fotografia completa, além das datas EPSS.
+O executor valida consistência declarada, mas não autentica fontes nem prova
+quando cada campo esteve disponível. `observacao_coerente=false` reconstrói
+EPSS sem vínculo de observação, equivalente para a regra da fila, mas não
+reconstitui a natureza exata da inconsistência.
+
+São aceitos os estados ABERTA, TRATAMENTO, MITIGADA, SUGERIDA e CORRIGIDA;
+ACEITA é recusado nesta versão. O comparador CVSS usa maior nota e ID como
+desempate; EPSS usa maior valor com observação coerente, mesmo se antigo, e
+coloca ausência/incoerência por último; aleatório usa semente e universo
+ordenado. A fila, por sua vez, exige EPSS recente e usa detecção e ID para
+desempate. O orçamento tem custo igual por incidência: não representa tempo ou
+dinheiro de correção. Eventos em incidências excluídas são contados à parte.
+
+A saída inclui hash da entrada e de alguns arquivos em disco antes e depois,
+Python, Django e política declarada; hashes não autenticam fontes ou código
+carregado, não cobrem todo o ambiente e a versão declarada da política não é
+verificada contra um registro histórico. O código atual é executado sobre a
+fotografia: isso não prova que ele rodava na data histórica. SQLite pode ter
+comportamento diferente de PostgreSQL. Reconstituição, proveniência, resultados
+e equivalência entre bancos exigem avaliação independente antes de uso real.
+Não se afirma calibração, efetividade ou superioridade do produto.
