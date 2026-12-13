@@ -24,6 +24,9 @@ A fila atual usa `timezone.localdate()` para prazo e data UTC para a janela
 EPSS, além de data de detecção e ID para desempate. Um executor deve reproduzir
 esses referenciais, inclusive nas fronteiras de dia, e preservar a versão do
 código efetivamente avaliado.
+As datas de detecção, prazo e EPSS têm precisão de dia: sozinhas não comprovam
+em que horário do dia um dado foi conhecido. A disponibilidade da fotografia e
+do EPSS até o corte é uma declaração separada, sujeita a revisão da fonte.
 
 ## Resultados e controles
 
@@ -64,6 +67,9 @@ O executor valida consistência declarada, mas não autentica fontes nem prova
 quando cada campo esteve disponível. `observacao_coerente=false` reconstrói
 EPSS sem vínculo de observação, equivalente para a regra da fila, mas não
 reconstitui a natureza exata da inconsistência.
+Para EPSS coerente, o banco temporário recebe percentil zero como preenchimento
+técnico, pois a regra da fila não usa percentil. Ele não representa um valor
+histórico e não é incluído como dado observado no resultado.
 
 São aceitos os estados ABERTA, TRATAMENTO, MITIGADA, SUGERIDA, CORRIGIDA e
 ACEITA. O aceite exige data e justificativa declaradas na fotografia. Para
