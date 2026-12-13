@@ -36,6 +36,13 @@ outro nome e bancos que já tenham tabelas. Ele migra e preenche o banco: a
 remoção posterior fica a cargo do responsável pelo ambiente descartável. Não
 forneça a URL de produção. Pode-se escolher `--quantidade 50000`.
 
+O benchmark descarta configurações operacionais `SAURON_*`, `DATABASE_URL` e
+`NVD_API_KEY` herdadas antes de inicializar o Django e usa diretório e âncora
+temporários. O PostgreSQL só é escolhido com a opção explícita e a URL própria
+do benchmark; o nome e a ausência de tabelas são verificados antes da carga.
+Essas verificações não provam que o servidor escolhido é descartável: a pessoa
+responsável deve conferir o destino e nunca informar a URL de produção.
+
 ## Inspeção do plano e redução de colunas
 
 Em novo ensaio local com PostgreSQL 16 e 50 mil registros fictícios, foram

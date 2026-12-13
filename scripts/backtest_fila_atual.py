@@ -4,7 +4,6 @@ from contextlib import ExitStack
 from datetime import timedelta
 import hashlib
 import json
-import os
 from pathlib import Path
 import random
 import sys
@@ -14,22 +13,18 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from inventario.dominio.observacoes import pares_unicos, rejeitar_constante  # noqa: E402
 from inventario.dominio.snapshot_fila import validar  # noqa: E402
+from inventario.infraestrutura.ambiente_descartavel import configurar  # noqa: E402
 
 
 def executar(dados, orcamento, seed):
     corte, fuso, atingidas = validar(dados, orcamento, seed)
     codigos = ('scripts/backtest_fila_atual.py', 'inventario/dominio/snapshot_fila.py',
-               'inventario/aplicacao/fila_decisoes.py', 'inventario/aplicacao/epss.py')
+               'inventario/aplicacao/fila_decisoes.py', 'inventario/aplicacao/epss.py',
+               'inventario/infraestrutura/ambiente_descartavel.py')
     raiz = Path(__file__).resolve().parents[1]
     antes = {nome: hashlib.sha256((raiz / nome).read_bytes()).hexdigest() for nome in codigos}
     with TemporaryDirectory(prefix='alethion-backtest-fila-') as pasta, ExitStack() as recursos:
-        for chave in tuple(os.environ):
-            if chave.startswith('SAURON_') or chave in {'DATABASE_URL', 'NVD_API_KEY'}:
-                del os.environ[chave]
-        os.environ.update(DJANGO_SETTINGS_MODULE='sauron_web.settings', SAURON_DEBUG='1',
-            SAURON_DATA_DIR=pasta, SAURON_DB_PATH=str(Path(pasta) / 'descartavel.sqlite3'),
-            SAURON_AUDIT_ANCHOR_PATH=str(Path(pasta) / 'ancora.jsonl'),
-            SAURON_EXIGIR_POSTGRES='0', DATABASE_URL='', SAURON_ROTINAS_SEM_REDE='1')
+        configurar(pasta)
         import django
         django.setup()
         from django.core.management import call_command

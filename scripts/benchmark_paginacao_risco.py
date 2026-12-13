@@ -3,7 +3,6 @@
 Executar: python scripts/benchmark_paginacao_risco.py
 Banco temporário SQLite descartável; não mede o cálculo global de risco.
 """
-import os
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -12,18 +11,18 @@ import tracemalloc
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from inventario.infraestrutura.ambiente_descartavel import configurar  # noqa: E402
 
 with TemporaryDirectory(prefix="sauron-benchmark-") as pasta:
-    os.environ["SAURON_DATA_DIR"] = pasta
-    os.environ["SAURON_DB_PATH"] = str(Path(pasta) / "benchmark.sqlite3")
-    os.environ["SAURON_DEBUG"] = "1"
-    os.environ.pop("DATABASE_URL", None)
-    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "sauron_web.settings")
+    configurar(pasta)
 
     import django
     django.setup()
     from django.db import connection, models
     from inventario.web.api_v1 import ativos_por_risco
+
+    if connection.vendor != 'sqlite' or str(connection.settings_dict['NAME']) != str(Path(pasta) / 'descartavel.sqlite3'):
+        raise SystemExit('Banco de benchmark não está isolado; execução recusada.')
 
     class AtivoSintetico(models.Model):
         id = models.CharField(max_length=16, primary_key=True)

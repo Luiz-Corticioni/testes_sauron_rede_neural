@@ -19,14 +19,13 @@ parser.add_argument('--quantidade', type=int, choices=(10000, 50000), default=10
 parser.add_argument('--postgres-descartavel', action='store_true')
 opcoes = parser.parse_args()
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from inventario.infraestrutura.ambiente_descartavel import configurar  # noqa: E402
 
 with TemporaryDirectory(prefix='alethion-busca-benchmark-') as pasta:
-    os.environ.update(SAURON_DATA_DIR=pasta, SAURON_DB_PATH=str(Path(pasta) / 'teste.sqlite3'),
-                      SAURON_DEBUG='1', SAURON_ALLOWED_HOSTS='testserver', SAURON_ROTINAS_SEM_REDE='1',
-                      DJANGO_SETTINGS_MODULE='sauron_web.settings')
-    os.environ.pop('DATABASE_URL', None)
+    url_benchmark = os.environ.get('SAURON_BENCHMARK_POSTGRES_URL', '')
+    configurar(pasta)
     if opcoes.postgres_descartavel:
-        url = os.environ.get('SAURON_BENCHMARK_POSTGRES_URL', '')
+        url = url_benchmark
         partes = urlsplit(url)
         if partes.scheme not in ('postgres', 'postgresql') or partes.path != '/alethion_benchmark_descartavel':
             raise SystemExit('Informe SAURON_BENCHMARK_POSTGRES_URL com banco descartável de nome exato alethion_benchmark_descartavel.')
@@ -41,6 +40,10 @@ with TemporaryDirectory(prefix='alethion-busca-benchmark-') as pasta:
     from django_otp.plugins.otp_totp.models import TOTPDevice
     from inventario.models import Ativo, Incidencia, Sala, Vulnerabilidade
 
+    nome_esperado = 'alethion_benchmark_descartavel' if opcoes.postgres_descartavel else str(Path(pasta) / 'descartavel.sqlite3')
+    fornecedor = 'postgresql' if opcoes.postgres_descartavel else 'sqlite'
+    if connection.vendor != fornecedor or str(connection.settings_dict['NAME']) != nome_esperado:
+        raise SystemExit('Banco de benchmark não está isolado; execução recusada.')
     if connection.introspection.table_names():
         raise SystemExit('Banco não está vazio; benchmark recusado sem modificar dados.')
     call_command('migrate', verbosity=0, interactive=False)

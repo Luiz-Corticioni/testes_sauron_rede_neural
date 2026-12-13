@@ -6,7 +6,6 @@ banco da aplicação nem executa requests contra um servidor externo.
 """
 import argparse
 import json
-import os
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -16,6 +15,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("ativos", type=int, choices=(10000, 100000))
 quantidade = parser.parse_args().ativos
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from inventario.infraestrutura.ambiente_descartavel import configurar  # noqa: E402
 
 
 def codigo(indice):
@@ -23,10 +23,7 @@ def codigo(indice):
 
 
 with TemporaryDirectory(prefix="sauron-benchmark-api-") as pasta:
-    os.environ.update(SAURON_DATA_DIR=pasta, SAURON_DB_PATH=str(Path(pasta) / "teste.sqlite3"),
-                      SAURON_DEBUG="1", SAURON_ALLOWED_HOSTS="testserver", SAURON_ROTINAS_SEM_REDE="1",
-                      DJANGO_SETTINGS_MODULE="sauron_web.settings")
-    os.environ.pop("DATABASE_URL", None)
+    configurar(pasta)
     import django
     django.setup()
     from django.contrib.auth import get_user_model
@@ -38,6 +35,8 @@ with TemporaryDirectory(prefix="sauron-benchmark-api-") as pasta:
     from django_otp.plugins.otp_totp.models import TOTPDevice
     from inventario.models import Ativo, Dependencia, Incidencia, Sala, Vulnerabilidade
 
+    if connection.vendor != 'sqlite' or str(connection.settings_dict['NAME']) != str(Path(pasta) / 'descartavel.sqlite3'):
+        raise SystemExit('Banco de benchmark não está isolado; execução recusada.')
     inicio = perf_counter()
     call_command("migrate", verbosity=0, interactive=False)
     usuario = get_user_model().objects.create_superuser("benchmark", "benchmark@example.invalid", "Senha-ficticia-123!")
