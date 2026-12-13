@@ -13,6 +13,8 @@ from inventario.aplicacao.politica_fila import publicar, vigente
 from inventario.models import Incidencia, PoliticaFila, Vulnerabilidade
 from inventario.web.paginacao import buscar
 
+LIMITE_RELATORIOS_CONTEXTO = 10
+
 
 @require_GET
 def fila(request):
@@ -65,16 +67,25 @@ def fila(request):
         item['ssvc'] = avaliacao
         item['ssvc_prazo_vencido'] = bool(avaliacao and avaliacao.revisar_em <= hoje)
     if request.user.has_perms(LEITURA_DOCUMENTOS):
-        from inventario.models import DecisaoAchadoScanner, RevisaoAchadoScanner
+        from inventario.models import DecisaoAchadoScanner, RelatorioScanner, RevisaoAchadoScanner
+        from inventario.aplicacao.decisao_achado_scanner import contexto_divergente
         ultima_decisao = DecisaoAchadoScanner.objects.filter(incidencia_id=OuterRef('incidencia_id')).order_by('-criada_em', '-pk')
         ultima_revisao = RevisaoAchadoScanner.objects.filter(relatorio_id=OuterRef('revisao__relatorio_id'),
             indice=OuterRef('revisao__indice')).order_by('-pk')
         registros = DecisaoAchadoScanner.objects.filter(incidencia_id__in=[item['incidencia'].pk for item in itens],
-            pk=Subquery(ultima_decisao.values('pk')[:1])).select_related('revisao').annotate(
+            pk=Subquery(ultima_decisao.values('pk')[:1])).select_related('revisao', 'arquivo').annotate(
                 ultima_revisao_id=Subquery(ultima_revisao.values('pk')[:1]))
         por_incidencia = {registro.incidencia_id: registro for registro in registros}
+        ids_relatorios = list(dict.fromkeys(por_incidencia[item['incidencia'].pk].revisao.relatorio_id
+            for item in itens if item['incidencia'].pk in por_incidencia))[:LIMITE_RELATORIOS_CONTEXTO]
+        relatorios = {r.pk: r for r in RelatorioScanner.objects.filter(pk__in=ids_relatorios).only('id', 'ativo_id', 'achados')}
         for item in itens:
-            item['decisao_scanner'] = por_incidencia.get(item['incidencia'].pk)
+            registro = por_incidencia.get(item['incidencia'].pk)
+            item['decisao_scanner'] = registro
+            if registro:
+                relatorio = relatorios.get(registro.revisao.relatorio_id)
+                item['contexto_scanner'] = ('nao_verificado' if relatorio is None else
+                    'divergente' if contexto_divergente(registro, item['incidencia'], relatorio) else 'compativel')
     resposta = render(request, "inventario/fila_decisoes.html", {
         "itens": itens, "pagina": pagina,
         "busca": request.GET.get("q", "").strip()[:100],

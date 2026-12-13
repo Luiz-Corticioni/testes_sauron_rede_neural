@@ -224,6 +224,12 @@ class DecisaoAchadoScannerTeste(BancoTeste):
         Vulnerabilidade.objects.filter(pk=self.v.pk).update(cve_id='CVE-2021-99999')
         pagina = self.client.get(reverse('investigacoes_lista', args=[self.i.pk]))
         self.assertContains(pagina, 'contexto atual diverge do vínculo; reavalie')
+        fila = self.client.get(reverse('fila_decisoes'), {'q': self.i.pk})
+        self.assertContains(fila, 'contexto atual diverge do vínculo; reavalie')
+        with patch('inventario.web.views_fila_decisoes.LIMITE_RELATORIOS_CONTEXTO', 0):
+            fila = self.client.get(reverse('fila_decisoes'), {'q': self.i.pk})
+        self.assertContains(fila, 'contexto não verificado nesta página')
+        self.assertNotContains(fila, 'contexto atual diverge do vínculo')
 
 
 @skipUnless(connection.vendor == 'postgresql', 'Exige PostgreSQL descartável para concorrência real.')

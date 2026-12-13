@@ -38,8 +38,12 @@ nem uma alteração automática do estado de tratamento da incidência.
 Na fila, quem possui leitura de documentos vê também a última decisão de scanner
 registrada para cada incidência exibida e um link ao relatório. Ela é histórica,
 pode pertencer a uma revisão ultrapassada ou contexto que mudou, e não altera
-a ordem da fila. A tela alerta sobre revisão posterior; confira o contexto na
-investigação antes de usar a evidência. Contas sem permissão de documentos não
+a ordem da fila. A tela alerta sobre revisão posterior e divergência de ativo,
+CVE ou arquivo; a verificação consulta até dez relatórios distintos por página.
+Quando esse limite impede a consulta, a fila informa que o contexto não foi
+verificado. Mesmo quando compatível, a comparação não comprova aplicabilidade,
+nem avalia todas as mudanças possíveis. Confira a investigação antes de usar a evidência.
+Contas sem permissão de documentos não
 recebem o resumo nem o link.
 
 A fila também mostra a última avaliação SSVC registrada para cada incidência,

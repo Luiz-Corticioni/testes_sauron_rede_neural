@@ -18,14 +18,9 @@ def contexto_evidencias(usuario, incidencia):
         indice=OuterRef('revisao__indice')).order_by('-pk')
     registros = list(DecisaoAchadoScanner.objects.filter(incidencia=incidencia)
         .select_related('autor', 'arquivo', 'revisao__autor', 'revisao__relatorio').annotate(ultima_revisao_id=Subquery(ultima.values('pk')[:1]))[:21])
+    from inventario.aplicacao.decisao_achado_scanner import contexto_divergente
     for registro in registros:
-        relatorio, indice = registro.revisao.relatorio, registro.revisao.indice
-        achado = relatorio.achados[indice] if isinstance(relatorio.achados, list) and 0 <= indice < len(relatorio.achados) else None
-        cve = achado.get('cve') if isinstance(achado, dict) else None
-        registro.contexto_divergente = (relatorio.ativo_id != incidencia.ativo_id
-            or not isinstance(cve, str) or not incidencia.vulnerabilidade.cve_id
-            or cve.upper() != incidencia.vulnerabilidade.cve_id.upper()
-            or bool(registro.arquivo_id and registro.arquivo.relatorio_id != relatorio.pk))
+        registro.contexto_divergente = contexto_divergente(registro, incidencia, registro.revisao.relatorio)
     return {'decisoes_scanner': registros[:20], 'decisoes_scanner_limitadas': len(registros) > 20}
 
 

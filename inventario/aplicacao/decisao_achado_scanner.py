@@ -11,6 +11,15 @@ from inventario.models import (Ativo, DecisaoAchadoScanner, Incidencia, RevisaoA
                                Vulnerabilidade)
 
 
+def contexto_divergente(registro, incidencia, relatorio):
+    indice = registro.revisao.indice
+    achado = relatorio.achados[indice] if isinstance(relatorio.achados, list) and 0 <= indice < len(relatorio.achados) else None
+    cve = achado.get('cve') if isinstance(achado, dict) else None
+    return (relatorio.ativo_id != incidencia.ativo_id or not isinstance(cve, str)
+            or not incidencia.vulnerabilidade.cve_id or cve.upper() != incidencia.vulnerabilidade.cve_id.upper()
+            or bool(registro.arquivo_id and registro.arquivo.relatorio_id != relatorio.pk))
+
+
 @transaction.atomic
 def decidir(usuario, revisao_id, incidencia_id, criar_sugestao, decisao, justificativa, arquivo_sha256=''):
     travar_escrita()
