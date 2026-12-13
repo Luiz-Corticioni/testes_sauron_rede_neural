@@ -19,7 +19,8 @@
     {"id":"I7","ativo":"B","cve":"CVE-2025-0007","status":"ABERTA","detectada_em":"2025-01-01","prazo":null,"decisao_pendente":"","exposto":false,"kev":false,"cvss":9.5,"epss":null},
     {"id":"I8","ativo":"C","cve":"CVE-2025-0008","status":"ABERTA","detectada_em":"2025-01-01","prazo":null,"decisao_pendente":"","exposto":false,"kev":false,"cvss":4.0,"epss":{"valor":0.9,"data":"2025-01-09","observado_em":"2025-01-09T00:00:00Z","disponivel_em":"2025-01-09T01:00:00Z","observacao_coerente":false}},
     {"id":"I9","ativo":"B","cve":"CVE-2025-0001","status":"ABERTA","detectada_em":"2025-01-01","prazo":null,"decisao_pendente":"","exposto":false,"kev":false,"cvss":4.0,"epss":null},
-    {"id":"I10","ativo":"D","cve":"CVE-2025-0001","status":"CORRIGIDA","detectada_em":"2025-01-01","prazo":null,"decisao_pendente":"","exposto":false,"kev":false,"cvss":4.0,"epss":null}
+    {"id":"I10","ativo":"D","cve":"CVE-2025-0001","status":"CORRIGIDA","detectada_em":"2025-01-01","prazo":null,"decisao_pendente":"","exposto":false,"kev":false,"cvss":4.0,"epss":null},
+    {"id":"I11","ativo":"E","cve":"CVE-2025-0001","status":"ACEITA","detectada_em":"2025-01-01","prazo":null,"decisao_pendente":"","exposto":false,"kev":false,"cvss":4.0,"epss":null,"aceite_ate":"2025-02-01","aceite_justificativa":"Aceite fictício registrado na fotografia"}
   ],
   "eventos": [{"incidencia":"I4","ocorrido_em":"2025-01-15T10:00:00Z","disponivel_em":"2025-01-16T10:00:00Z"}]
 }

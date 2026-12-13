@@ -31,8 +31,8 @@ class BacktestFilaAtual(TestCase):
 
     def test_usa_fila_real_e_isola_banco_configurado(self):
         resultado = self.executar(self.dados)
-        self.assertEqual([x['regra'] for x in resultado['ordem_fila']], list(range(8)) + [7])
-        self.assertEqual(resultado['elegiveis'], 9)
+        self.assertEqual([x['regra'] for x in resultado['ordem_fila']], list(range(8)) + [7, 7])
+        self.assertEqual(resultado['elegiveis'], 10)
         self.assertEqual(resultado['excluidas_corrigidas'], 1)
         self.assertEqual(resultado['estrategias']['fila_atual']['selecionadas'], ['I1', 'I2', 'I3'])
         self.assertEqual(resultado['estrategias']['epss']['selecionadas'][0], 'I6')
@@ -57,6 +57,7 @@ class BacktestFilaAtual(TestCase):
             lambda d: d['incidencias'][5]['epss'].update(disponivel_em='2025-01-11T00:00:00Z'),
             lambda d: d['incidencias'][5]['epss'].update(observado_em='2025-01-01T00:00:00Z'),
             lambda d: d['incidencias'][8].update(cvss=9),
+            lambda d: d['incidencias'][10].update(aceite_justificativa=''),
             lambda d: d['incidencias'][1].update(id='I1'),
             lambda d: d['eventos'][0].update(ocorrido_em='2025-01-01T00:00:00Z'),
             lambda d: d.update(cobertura_eventos_ate='2025-01-11T00:00:00Z'),

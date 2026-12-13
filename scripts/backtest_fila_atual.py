@@ -28,6 +28,7 @@ def executar(dados, orcamento, seed):
         import django
         django.setup()
         from django.core.management import call_command
+        from django.contrib.auth import get_user_model
         from django.db import connection
         from inventario.aplicacao.fila_decisoes import consultar_fila
         from inventario.models import Ativo, Incidencia, ObservacaoEPSS, Sala, Vulnerabilidade
@@ -38,6 +39,8 @@ def executar(dados, orcamento, seed):
         recursos.callback(connection.close)
         call_command('migrate', verbosity=0, interactive=False)
         sala = Sala.objects.create(id='BACKTEST', nome='Recorte offline')
+        ator = get_user_model().objects.create_user('ator-temporario-backtest') if any(
+            item['status'] == 'ACEITA' for item in dados['incidencias']) else None
         ativos, vulnerabilidades = {}, {}
         for item in dados['incidencias']:
             if item['ativo'] not in ativos:
@@ -61,7 +64,9 @@ def executar(dados, orcamento, seed):
                 vulnerabilidades[item['cve']] = vul
             Incidencia.objects.bulk_create([Incidencia(id=item['id'], ativo=ativos[item['ativo']],
                 vulnerabilidade=vulnerabilidades[item['cve']], status=item['status'], detectada_em=item['detectada_em'],
-                prazo_correcao=item['prazo'], decisao_pendente=item['decisao_pendente'])])
+                prazo_correcao=item['prazo'], decisao_pendente=item['decisao_pendente'],
+                aceita_por=ator if item['status'] == 'ACEITA' else None,
+                aceita_ate=item.get('aceite_ate'), justificativa=item.get('aceite_justificativa', ''))])
         with patch('inventario.aplicacao.fila_decisoes.timezone.now', return_value=corte), \
                 patch('inventario.aplicacao.fila_decisoes.timezone.localdate', return_value=corte.astimezone(fuso).date()):
             fila = list(consultar_fila(dados['politica']).values_list('pk', 'ordem_fila'))

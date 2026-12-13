@@ -45,7 +45,9 @@ class ParidadeFilaPostgres(BancoTeste):
                 vulnerabilidades[item['cve']] = vulnerabilidade
             Incidencia.objects.bulk_create([Incidencia(id=item['id'], ativo=ativos[item['ativo']],
                 vulnerabilidade=vulnerabilidades[item['cve']], status=item['status'], detectada_em=item['detectada_em'],
-                prazo_correcao=item['prazo'], decisao_pendente=item['decisao_pendente'])])
+                prazo_correcao=item['prazo'], decisao_pendente=item['decisao_pendente'],
+                aceita_por=self.usuario if item['status'] == 'ACEITA' else None,
+                aceita_ate=item.get('aceite_ate'), justificativa=item.get('aceite_justificativa', ''))])
         corte = datetime(2025, 1, 10, 12, tzinfo=timezone.utc)
         with patch('inventario.aplicacao.fila_decisoes.timezone.now', return_value=corte), \
                 patch('inventario.aplicacao.fila_decisoes.timezone.localdate', return_value=corte.date()):

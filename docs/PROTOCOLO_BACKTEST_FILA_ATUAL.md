@@ -61,8 +61,11 @@ quando cada campo esteve disponível. `observacao_coerente=false` reconstrói
 EPSS sem vínculo de observação, equivalente para a regra da fila, mas não
 reconstitui a natureza exata da inconsistência.
 
-São aceitos os estados ABERTA, TRATAMENTO, MITIGADA, SUGERIDA e CORRIGIDA;
-ACEITA é recusado nesta versão. O comparador CVSS usa maior nota e ID como
+São aceitos os estados ABERTA, TRATAMENTO, MITIGADA, SUGERIDA, CORRIGIDA e
+ACEITA. O aceite exige data e justificativa declaradas na fotografia. Para
+satisfazer a relação obrigatória do banco temporário, o executor usa um ator
+fictício local; ele não identifica nem comprova a autorização do aprovador
+histórico. Esses campos não mudam a regra de ordenação da fila. O comparador CVSS usa maior nota e ID como
 desempate; EPSS usa maior valor com observação coerente, mesmo se antigo, e
 coloca ausência/incoerência por último; aleatório usa semente e universo
 ordenado. A fila, por sua vez, exige EPSS recente e usa detecção e ID para

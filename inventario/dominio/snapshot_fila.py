@@ -52,8 +52,11 @@ def validar(dados, orcamento, seed):
     ids, pares, ativos, vulnerabilidades = set(), set(), {}, {}
     for item in linhas:
         chaves = {'id', 'ativo', 'cve', 'status', 'detectada_em', 'prazo', 'decisao_pendente', 'exposto', 'kev', 'cvss', 'epss'}
-        if not isinstance(item, dict) or set(item) != chaves:
+        if not isinstance(item, dict) or not chaves <= set(item):
             raise ValueError('Campos de incidência inválidos ou ausentes.')
+        extras = {'aceite_ate', 'aceite_justificativa'} if item['status'] == 'ACEITA' else set()
+        if set(item) != chaves | extras:
+            raise ValueError('Campos de aceite ausentes ou inesperados.')
         identificador, ativo, cve = item['id'], item['ativo'], item['cve']
         if not isinstance(identificador, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,30}', identificador) or identificador in ids:
             raise ValueError('Identificador de incidência inválido ou duplicado.')
@@ -65,8 +68,13 @@ def validar(dados, orcamento, seed):
             raise ValueError('Incidência duplicada para ativo e CVE.')
         ids.add(identificador)
         pares.add((ativo, cve))
-        if not isinstance(item['status'], str) or item['status'] not in {'ABERTA', 'TRATAMENTO', 'MITIGADA', 'SUGERIDA', 'CORRIGIDA'}:
+        if not isinstance(item['status'], str) or item['status'] not in {'ABERTA', 'TRATAMENTO', 'MITIGADA', 'SUGERIDA', 'CORRIGIDA', 'ACEITA'}:
             raise ValueError('Estado não suportado pelo executor.')
+        if item['status'] == 'ACEITA':
+            data_iso(item['aceite_ate'], 'validade do aceite')
+            justificativa = item['aceite_justificativa']
+            if not isinstance(justificativa, str) or not justificativa.strip() or len(justificativa) > 500:
+                raise ValueError('Aceite exige justificativa declarada de até 500 caracteres.')
         if not isinstance(item['decisao_pendente'], str) or item['decisao_pendente'] not in {'', 'ACEITA', 'CORRIGIDA', 'MITIGADA'}:
             raise ValueError('Decisão pendente inválida.')
         if type(item['exposto']) is not bool or type(item['kev']) is not bool:
