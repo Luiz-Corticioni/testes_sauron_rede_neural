@@ -33,6 +33,11 @@ O arquivo B deve apontar para `.env.empresa-b` e outra porta. Não reutilize
 segredos entre organizações. Restrinja os arquivos e backups a responsáveis
 autorizados. Os exemplos de nome não atribuem propriedade ou permissão aos
 dados; cada implantação precisa de regras de rede, contas, retenção e backup.
+Variáveis já exportadas no shell têm precedência sobre `--env-file` no Compose.
+Antes de executar os comandos, elimine do ambiente de execução valores herdados
+que possam sobrescrever `SAURON_ENV_FILE`, `DATABASE_URL`, `DATABASE_ADMIN_URL`,
+`POSTGRES_PASSWORD` ou portas. `config --quiet` só verifica a sintaxe; ele não
+garante que as credenciais, o banco ou os volumes sejam os pretendidos.
 
 Valide sem imprimir o conteúdo das configurações, pois ele contém segredos:
 
