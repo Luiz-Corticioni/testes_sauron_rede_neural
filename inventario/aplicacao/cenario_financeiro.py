@@ -364,6 +364,7 @@ def exportacao_sensibilidade(cenario, resultado, origem):
     import sys
     import numpy
     from django.utils import timezone
+    from inventario.infraestrutura.identidade_implantacao import identidade_implantacao
 
     campos = ("nome", "ativo_id", "descricao", "probabilidade", "probabilidade_apos", "controle",
               "horas_min", "horas_moda", "horas_max", "custo_hora", "custo_adicional",
@@ -377,7 +378,8 @@ def exportacao_sensibilidade(cenario, resultado, origem):
         "origem_faixas_declarada": origem,
         "resultado": resultado,
         "ambiente": {"python": '.'.join(str(v) for v in sys.version_info[:3]), "numpy": numpy.__version__,
-                     "codigo_em_disco": identificar_fontes_sensibilidade()},
+                     "codigo_em_disco": identificar_fontes_sensibilidade(),
+                     "implantacao_observada": identidade_implantacao()},
         "aviso": "Resultados hipotéticos para 30 dias; a origem é declarada e não foi verificada. O arquivo não é assinado nem comprova integridade.",
     }
 

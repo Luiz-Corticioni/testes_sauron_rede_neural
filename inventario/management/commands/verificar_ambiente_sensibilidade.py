@@ -11,6 +11,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument('arquivo')
+        parser.add_argument('--implantacao', action='store_true', help='Exige também os indicadores declarados e as migrações.')
 
     def handle(self, *args, **opcoes):
         try:
@@ -18,7 +19,14 @@ class Command(BaseCommand):
                 conteudo = arquivo.read(5 * 1024 * 1024 + 1)
             if len(conteudo) > 5 * 1024 * 1024:
                 raise ValueError('O arquivo excede 5 MiB.')
-            verificacoes = comparar_rastreabilidade_sensibilidade(json.loads(conteudo))
+            documento = json.loads(conteudo)
+            verificacoes = comparar_rastreabilidade_sensibilidade(documento)
+            if opcoes['implantacao']:
+                from inventario.infraestrutura.identidade_implantacao import comparar_identidade_implantacao, identidade_implantacao
+                ambiente = documento.get('ambiente')
+                salvo = ambiente.get('implantacao_observada') if isinstance(ambiente, dict) else None
+                indicadores = comparar_identidade_implantacao(salvo, identidade_implantacao())
+                verificacoes.update({f'implantacao_{campo}': valor for campo, valor in indicadores.items()})
         except (OSError, UnicodeDecodeError, ValueError, TypeError, RecursionError) as erro:
             raise CommandError(f'Não foi possível verificar a exportação: {erro}') from erro
         for campo, igual in verificacoes.items():

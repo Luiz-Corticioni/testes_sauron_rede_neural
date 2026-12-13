@@ -15,6 +15,8 @@ atuais do formulário e envia um arquivo com:
 - SHA-256 de três arquivos do modelo presentes em disco na exportação; se não
   puderem ser lidos, o resultado informa indisponibilidade.
 - Avisos e componentes de qualidade retornados pela análise.
+- Identificadores opcionais declarados de commit e imagem e resumo das
+  migrações registradas no banco no momento da exportação.
 
 O arquivo pode conter informações sensíveis: proteja-o e compartilhe-o apenas
 com pessoas autorizadas. Ele não é assinado, não garante integridade nem prova
@@ -51,6 +53,28 @@ indicador divergir ou estiver indisponível. Análises anteriores ao identificad
 versionado de funções não podem ser verificadas por esse método. Compatibilidade dos campos
 verificados não autentica o JSON ou a imagem, nem prova que o recálculo terá o
 mesmo resultado; conserve também o artefato original e as dependências.
+
+Opcionalmente, o operador pode configurar `SAURON_REVISAO_DECLARADA` com um
+commit Git completo em hexadecimal minúsculo (40 caracteres) e
+`SAURON_IMAGEM_SHA256_DECLARADO` com `sha256:` seguido de 64 caracteres
+hexadecimais minúsculos. Os valores são declarações do operador, não são
+verificados contra o código, o Docker ou um registro externo. Deixe-os vazios
+quando não houver certeza: formatos inválidos são registrados como ausentes.
+O resumo das migrações identifica apenas nomes registrados pelo Django no banco
+no momento da exportação; não verifica o conteúdo das migrações, integridade do
+esquema, ou seu estado durante o cálculo. O nome e as credenciais do banco não
+são exportados. Falha na leitura e registros antigos aparecem como indisponíveis.
+
+Para exigir também a comparação desses indicadores, use:
+
+```sh
+python manage.py verificar_ambiente_sensibilidade /caminho/analise.json --implantacao
+```
+
+Com essa opção, qualquer indicador ausente ou divergente causa erro. A ausência
+da opção mantém o comportamento para exportações antigas. A igualdade entre
+declarações e resumos não autentica o arquivo nem prova qual imagem executou a
+análise; é necessária uma verificação externa independente para essa garantia.
 Para análises conjuntas novas, o comando compara Python, NumPy, arquivos em
 disco e três funções selecionadas. Análises conjuntas anteriores ao registro de
 funções são sinalizadas como indisponíveis nesse item.

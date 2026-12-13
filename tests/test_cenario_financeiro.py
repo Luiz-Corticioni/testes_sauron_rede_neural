@@ -537,6 +537,7 @@ class CenáriosFinanceiros(BancoTeste):
     def test_comando_compara_ambiente_sem_expor_premissas(self):
         from io import StringIO
         import json
+        import os
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from django.core.management.base import CommandError
@@ -552,6 +553,20 @@ class CenáriosFinanceiros(BancoTeste):
             call_command('verificar_ambiente_sensibilidade', str(caminho), stdout=saida)
             self.assertIn('funcoes: compatível', saida.getvalue())
             self.assertNotIn('origem sensível', saida.getvalue())
+            from inventario.infraestrutura.identidade_implantacao import identidade_implantacao
+            declaracoes = {'SAURON_REVISAO_DECLARADA': 'a' * 40,
+                           'SAURON_IMAGEM_SHA256_DECLARADO': 'sha256:' + 'b' * 64}
+            with patch.dict(os.environ, declaracoes):
+                documento['ambiente']['implantacao_observada'] = identidade_implantacao()
+                caminho.write_text(json.dumps(documento, cls=DjangoJSONEncoder), encoding='utf-8')
+                saida = StringIO()
+                call_command('verificar_ambiente_sensibilidade', str(caminho), implantacao=True, stdout=saida)
+                self.assertIn('implantacao_migracoes: compatível', saida.getvalue())
+                self.assertNotIn('origem sensível', saida.getvalue())
+                documento['ambiente']['implantacao_observada']['revisao_declarada'] = 'c' * 40
+                caminho.write_text(json.dumps(documento, cls=DjangoJSONEncoder), encoding='utf-8')
+                with self.assertRaises(CommandError):
+                    call_command('verificar_ambiente_sensibilidade', str(caminho), implantacao=True, stdout=StringIO())
             documento['resultado']['rastreabilidade_calculo']['funcoes_depois_sha256']['pert'] = '0' * 64
             caminho.write_text(json.dumps(documento, cls=DjangoJSONEncoder), encoding='utf-8')
             with self.assertRaises(CommandError):
