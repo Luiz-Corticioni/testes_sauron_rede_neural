@@ -167,6 +167,9 @@ class IntegracaoMonteCarlo(BancoTeste):
         self.assertIsNone(segunda['proximo'])
         self.assertTrue(any(item['id'] == self.i.pk for item in self.client.get(url, {'q': self.a.hostname}).json()['resultados']))
         self.assertTrue(self.client.get(url, {'q': self.v.cve_id}).json()['resultados'])
+        Vulnerabilidade.objects.filter(pk=self.w.pk).update(cve_id=None)
+        sem_cve = self.client.get(url, {'q': 'INC-0002'}).json()['resultados']
+        self.assertEqual(sem_cve, [{'id': 'INC-0002', 'ativo': self.b.nome, 'cve': self.w.pk}])
         Incidencia.objects.filter(pk='INC-CONSULTA-025').update(status='CORRIGIDA')
         depois_mudanca = self.client.get(url, {'q': 'CONSULTA', 'depois': dados['proximo']}).json()
         self.assertEqual(depois_mudanca['resultados'], [])

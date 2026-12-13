@@ -35,3 +35,35 @@ Para PostgreSQL, crie previamente um banco **vazio e descartável** chamado
 outro nome e bancos que já tenham tabelas. Ele migra e preenche o banco: a
 remoção posterior fica a cargo do responsável pelo ambiente descartável. Não
 forneça a URL de produção. Pode-se escolher `--quantidade 50000`.
+
+## Inspeção do plano e redução de colunas
+
+Em novo ensaio local com PostgreSQL 16 e 50 mil registros fictícios, foram
+feitas 12 requisições sequenciais por caso antes e depois, sobre a mesma base,
+com inspeção `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` da consulta de dados.
+A mediana inclui o cliente de testes Django e sua captura de consultas; não
+inclui rede ou TLS. O ensaio não é aleatorizado nem controla aquecimento ou
+outros processos, portanto os números são indicativos, não garantias:
+
+| Caso | Antes (ms) | Depois (ms) |
+| --- | ---: | ---: |
+| Nome comum | 106,80 | 55,62 |
+| Cursor próximo do fim | 5,84 | 9,20 |
+| Termo ausente | 75,39 | 58,06 |
+
+A resposta agora seleciona somente ID da incidência, nome do ativo e
+identificador da vulnerabilidade/CVE; o plano deixou de consultar a tabela de
+observações EPSS. A busca comum e a ausente ainda percorreram 50 mil linhas;
+no caso do cursor o PostgreSQL escolheu outro plano e o tempo aumentou nesta
+medição. Não foram adicionados índices e os resultados não demonstram ganho em
+todos os cenários. Cobertura real, concorrência e dados representativos ainda
+precisam de avaliação antes de alterar índices ou estabelecer metas.
+
+Para reproduzir, primeiro crie e preencha a base descartável de 50 mil registros
+com o benchmark acima. Depois configure `DATABASE_URL` apontando para essa
+mesma base e execute `python scripts/inspecionar_busca_montecarlo.py`. O script
+exige PostgreSQL com nome exato `alethion_benchmark_descartavel`, consulta os
+dados e cria sessões de teste; use somente uma base descartável. Ele informa
+medianas e nós dos planos sem imprimir a URL ou o conteúdo das consultas. Para
+comparar versões, mantenha a mesma base, ambiente e script e execute cada
+versão da aplicação separadamente; os planos podem variar entre execuções.

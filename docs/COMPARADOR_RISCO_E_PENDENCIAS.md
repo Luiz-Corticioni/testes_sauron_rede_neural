@@ -79,7 +79,8 @@ correção ou perda real. Custos e fatores continuam sendo hipóteses.
    interpretação; não some ganhos marginais.
 2. **Busca paginada:** busca no servidor e preservação dos IDs estão disponíveis.
    Uma [medição local sintética](BENCHMARK_BUSCA_MONTECARLO.md) cobre até 50 mil
-   incidências. Faltam carga real, planos/índices e alterações concorrentes com
+   incidências; uma inspeção local dos planos motivou reduzir as colunas lidas.
+   Faltam carga real, avaliação de índices e alterações concorrentes com
    usuários; a paginação não é um snapshot transacional.
 3. **Reprodutibilidade financeira:** a sensibilidade registra versões do processo
    e hashes de alguns arquivos e funções carregadas antes e depois do cálculo,

@@ -55,11 +55,11 @@ def buscar_incidencias_montecarlo(request):
             | Q(vulnerabilidade__cve_id__icontains=termo) | Q(vulnerabilidade__id__icontains=termo))
         if cursor:
             qs = qs.filter(pk__gt=cursor)
-        itens = list(qs.order_by('pk')[:26])
+        itens = list(qs.order_by('pk').values('id', 'ativo__nome', 'vulnerabilidade__cve_id', 'vulnerabilidade_id')[:26])
         pagina = itens[:25]
-        resposta = JsonResponse({'resultados': [{'id': i.pk, 'ativo': i.ativo.nome,
-            'cve': i.vulnerabilidade.cve_id or i.vulnerabilidade_id} for i in pagina],
-            'proximo': pagina[-1].pk if len(itens) > 25 else None})
+        resposta = JsonResponse({'resultados': [{'id': i['id'], 'ativo': i['ativo__nome'],
+            'cve': i['vulnerabilidade__cve_id'] or i['vulnerabilidade_id']} for i in pagina],
+            'proximo': pagina[-1]['id'] if len(itens) > 25 else None})
     resposta['Cache-Control'] = 'no-store'
     return resposta
 
