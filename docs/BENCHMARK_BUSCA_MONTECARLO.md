@@ -67,3 +67,24 @@ dados e cria sessões de teste; use somente uma base descartável. Ele informa
 medianas e nós dos planos sem imprimir a URL ou o conteúdo das consultas. Para
 comparar versões, mantenha a mesma base, ambiente e script e execute cada
 versão da aplicação separadamente; os planos podem variar entre execuções.
+
+## Ensaio sintético de concorrência
+
+O teste `tests.test_concorrencia_busca_montecarlo` usa PostgreSQL de teste,
+quatro contas fictícias e cinco threads: 16 leituras da primeira página e
+alterações repetidas no estado de uma incidência. Verifica HTTP, ordenação,
+ausência de duplicatas por página, cursor e `no-store`. A alteração direta no
+banco é apenas uma forma de gerar concorrência no ensaio; não representa o
+fluxo auditado de tratamento. A barreira sincroniza o início, mas não garante
+um intercalamento específico. Não há TCP, TLS, avaliação humana, medição de
+latência ou garantia de fotografia consistente entre páginas.
+
+Execute o teste com `DATABASE_URL` apontando para um PostgreSQL **de teste** com
+permissão para criar e apagar o banco de testes do Django:
+
+```sh
+python manage.py test tests.test_concorrencia_busca_montecarlo
+```
+
+Em SQLite o teste é pulado. O ensaio não substitui testes de carga, validação
+operacional ou observações de múltiplos usuários reais.
