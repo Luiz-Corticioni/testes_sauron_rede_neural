@@ -6,6 +6,9 @@ semente. O botão **Calcular e baixar JSON** executa o cálculo com os valores
 atuais do formulário e envia um arquivo com:
 
 - Premissas do cenário, incluindo origem e data de referência declaradas.
+- Proveniência declarada por grupo (probabilidade, duração e custos), quando
+  informada: origem, tipo, confiança, responsável e data. É uma fotografia
+  opcional; cenários antigos permanecem sem esses detalhes.
 - Faixas, origem declarada para elas e resultados de cada variação individual.
 - Número de amostras, semente, versões dos modelos, Python e NumPy.
 - Observações do processo e hashes dos três arquivos imediatamente antes e

@@ -4,6 +4,10 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
+from datetime import date
+
+GRUPOS_PREMISSAS = {'probabilidade': 'Probabilidade', 'duracao': 'Duração', 'custos': 'Custos'}
+CONFIANCA_PREMISSAS = [('NAO_INFORMADA', 'Não informada'), ('BAIXA', 'Baixa'), ('MEDIA', 'Média'), ('ALTA', 'Alta')]
 
 
 class CenarioFinanceiro(models.Model):
@@ -25,6 +29,7 @@ class CenarioFinanceiro(models.Model):
     origem = models.CharField(max_length=300, help_text="Origem e justificativa das premissas; não inclua credenciais ou dados pessoais.")
     qualidade = models.CharField(max_length=10, choices=QUALIDADE)
     data_referencia = models.DateField(help_text="Data de referência das premissas.")
+    proveniencia_premissas = models.JSONField(default=dict, blank=True)
     criado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     criado_em = models.DateTimeField(auto_now_add=True)
 
@@ -34,12 +39,41 @@ class CenarioFinanceiro(models.Model):
 
     def clean(self):
         super().clean()
+        dados = self.proveniencia_premissas
+        if not isinstance(dados, dict) or set(dados) - set(GRUPOS_PREMISSAS):
+            raise ValidationError({'proveniencia_premissas': 'Grupos de proveniência inválidos.'})
+        for item in dados.values():
+            if (not isinstance(item, dict) or set(item) != {'origem', 'qualidade', 'responsavel', 'data', 'confianca'}
+                    or not isinstance(item['qualidade'], str) or item['qualidade'] not in dict(self.QUALIDADE)
+                    or not isinstance(item['confianca'], str) or item['confianca'] not in dict(CONFIANCA_PREMISSAS)
+                    or not isinstance(item['origem'], str) or not item['origem'].strip() or len(item['origem']) > 300
+                    or not isinstance(item['responsavel'], str) or not item['responsavel'].strip() or len(item['responsavel']) > 120):
+                raise ValidationError({'proveniencia_premissas': 'Informe origem, tipo, responsável e data válidos para cada grupo.'})
+            try:
+                data = date.fromisoformat(item['data'])
+            except (ValueError, TypeError):
+                raise ValidationError({'proveniencia_premissas': 'Data de proveniência inválida.'})
+            if data > timezone.localdate():
+                raise ValidationError({'proveniencia_premissas': 'A data de proveniência não pode estar no futuro.'})
         if all(v is not None for v in (self.horas_min, self.horas_moda, self.horas_max)) and not self.horas_min < self.horas_moda < self.horas_max:
             raise ValidationError("A duração exige mínima < mais provável < máxima, dentro de 30 dias.")
         if self.data_referencia and self.data_referencia > timezone.localdate():
             raise ValidationError({"data_referencia": "A data de referência não pode estar no futuro."})
         if (self.probabilidade_apos is not None) != bool(self.controle.strip()):
             raise ValidationError("Para comparar, informe tanto o controle quanto a probabilidade após ele.")
+
+    def proveniencias_exibicao(self):
+        resultado = []
+        for chave, nome in GRUPOS_PREMISSAS.items():
+            valor = self.proveniencia_premissas.get(chave)
+            if valor is None:
+                resultado.append({'grupo': nome, 'disponivel': False})
+                continue
+            resultado.append({'grupo': nome, 'disponivel': True, **valor,
+                'tipo': dict(self.QUALIDADE).get(valor['qualidade'], 'Não informado'),
+                'confianca_rotulo': dict(CONFIANCA_PREMISSAS).get(valor['confianca'], 'Não informada'),
+                'idade_dias': (timezone.localdate() - date.fromisoformat(valor['data'])).days})
+        return resultado
 
 
 class ExecucaoSensibilidade(models.Model):

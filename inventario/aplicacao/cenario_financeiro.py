@@ -368,7 +368,7 @@ def exportacao_sensibilidade(cenario, resultado, origem):
 
     campos = ("nome", "ativo_id", "descricao", "probabilidade", "probabilidade_apos", "controle",
               "horas_min", "horas_moda", "horas_max", "custo_hora", "custo_adicional",
-              "funcionarios_afetados", "contas_privilegiadas", "origem", "qualidade", "data_referencia")
+              "funcionarios_afetados", "contas_privilegiadas", "origem", "qualidade", "data_referencia", "proveniencia_premissas")
     return {
         "formato": "sauron.sensibilidade-exportacao/1",
         "tipo_analise": "global" if resultado.get('versao_modelo') == 'sauron.sobol-media-interrupcao/1' else "individual",

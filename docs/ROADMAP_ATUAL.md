@@ -20,6 +20,12 @@ teste e não certificam versões posteriores.
 
 ## Limites dos laboratórios
 
+O cenário financeiro aceita proveniência opcional por grupo de premissas;
+origem, classificação, confiança, responsável e data são declarações não
+verificadas. A tela exibe grupos não informados e a idade da informação, sem
+definir vencimento automático. Alterar premissas exige criar um novo cenário;
+o registro não é uma validação independente da fonte.
+
 Euler e contágio são modelos matemáticos exploratórios. O sistema imune produz
 sugestões para revisão humana. O módulo de iscas registra e revisa eventos
 importados: não instala honeypots públicos nem garante detecção de ataques.

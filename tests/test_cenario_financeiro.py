@@ -154,6 +154,34 @@ class CenáriosFinanceiros(BancoTeste):
         self.autenticar(self.usuario, cliente)
         self.assertEqual(cliente.post(url, {"n": 100, "seed": 42}).status_code, 403)
 
+    def test_proveniencia_por_grupo_exige_conjunto_completo_e_e_exportada(self):
+        from inventario.aplicacao.cenario_financeiro import analisar_sensibilidade, exportacao_sensibilidade
+        entrada = self.dados() | {'ativo': self.a.pk, 'data_referencia': timezone.localdate().isoformat(),
+            'funcionarios_afetados': '', 'contas_privilegiadas': '', 'probabilidade_apos': '',
+            'probabilidade_origem': 'Estimativa da equipe', 'probabilidade_qualidade': 'ESTIMADO',
+            'probabilidade_confianca': 'MEDIA', 'probabilidade_responsavel': 'Equipe de risco',
+            'probabilidade_data': timezone.localdate().isoformat()}
+        incompleta = entrada | {'probabilidade_responsavel': ''}
+        self.assertContains(self.client.post('/cenarios-financeiros/novo/', incompleta), 'preencha origem, tipo, confiança')
+        futura = entrada | {'probabilidade_data': (timezone.localdate() + timedelta(days=1)).isoformat()}
+        self.assertContains(self.client.post('/cenarios-financeiros/novo/', futura), 'A data não pode estar no futuro')
+        self.assertFalse(CenarioFinanceiro.objects.exists())
+        resposta = self.client.post('/cenarios-financeiros/novo/', entrada)
+        self.assertEqual(resposta.status_code, 302)
+        cenario = CenarioFinanceiro.objects.get()
+        self.assertEqual(cenario.proveniencia_premissas['probabilidade']['confianca'], 'MEDIA')
+        self.assertContains(self.client.get(resposta.url), 'Equipe de risco')
+        self.assertContains(self.client.get(resposta.url), 'proveniência por grupo não informada')
+        simulacao = calcular_cenario(cenario, self.usuario, n=100, seed=42)
+        resultado = analisar_sensibilidade(cenario, self.usuario, {'probabilidade': (0, 1)}, n=100, seed=42)
+        exportado = exportacao_sensibilidade(cenario, resultado, 'Faixa sintética')
+        self.assertEqual(exportado['premissas']['proveniencia_premissas'], cenario.proveniencia_premissas)
+        cenario.proveniencia_premissas = {}
+        self.assertEqual(simulacao, calcular_cenario(cenario, self.usuario, n=100, seed=42))
+        cenario.proveniencia_premissas = {'custos': {'qualidade': []}}
+        with self.assertRaises(ValidationError):
+            cenario.full_clean()
+
     def test_sensibilidade_usa_mesmas_amostras_e_casos_extremos(self):
         c = self.salvar(probabilidade=Decimal("1"))
         resultado = calcular_cenario(c, self.usuario, n=1000, seed=11)

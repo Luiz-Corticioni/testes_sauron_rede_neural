@@ -10,19 +10,47 @@ from django.views.decorators.http import require_GET, require_http_methods
 from inventario.aplicacao.cenario_financeiro import analisar_sensibilidade, analisar_sensibilidade_global, calcular_cenario, calcular_compartilhado, criar_cenario, exportacao_sensibilidade, guardar_sensibilidade
 from inventario.infraestrutura.limite_simulacoes import LimiteSimulacoes
 from inventario.models import Ativo, CenarioFinanceiro, ExecucaoSensibilidade
+from inventario.models.cenario_financeiro import CONFIANCA_PREMISSAS, GRUPOS_PREMISSAS
 from inventario.web.paginacao import paginar
 
 
 class CenarioForm(forms.ModelForm):
     class Meta:
         model = CenarioFinanceiro
-        exclude = ("criado_por", "criado_em")
+        exclude = ("criado_por", "criado_em", "proveniencia_premissas")
         widgets = {"data_referencia": forms.DateInput(attrs={"type": "date"})}
         labels = {"probabilidade": "Probabilidade hipotética em 30 dias (0 a 1)",
                   "probabilidade_apos": "Hipótese após controle (0 a 1, opcional)",
                   "horas_min": "Duração mínima (horas)", "horas_moda": "Duração mais provável (horas)",
                   "horas_max": "Duração máxima (horas)", "custo_hora": "Perda incremental por hora (R$)",
                   "custo_adicional": "Custo adicional por incidente (R$)"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for chave, nome in GRUPOS_PREMISSAS.items():
+            self.fields[f'{chave}_origem'] = forms.CharField(label=f'{nome}: origem e justificativa', max_length=300, required=False)
+            self.fields[f'{chave}_qualidade'] = forms.ChoiceField(label=f'{nome}: tipo', choices=[('', 'Não informado'), *CenarioFinanceiro.QUALIDADE], required=False)
+            self.fields[f'{chave}_confianca'] = forms.ChoiceField(label=f'{nome}: confiança declarada', choices=[('', 'Selecione'), *CONFIANCA_PREMISSAS], required=False)
+            self.fields[f'{chave}_responsavel'] = forms.CharField(label=f'{nome}: responsável pela informação', max_length=120, required=False)
+            self.fields[f'{chave}_data'] = forms.DateField(label=f'{nome}: data de referência', widget=forms.DateInput(attrs={'type': 'date'}), required=False)
+
+    def clean(self):
+        dados = super().clean()
+        proveniencias = {}
+        for chave, nome in GRUPOS_PREMISSAS.items():
+            valores = {campo: dados.get(f'{chave}_{campo}') for campo in ('origem', 'qualidade', 'confianca', 'responsavel', 'data')}
+            if any(valores.values()):
+                if not all(valores.values()):
+                    self.add_error(None, f'{nome}: preencha origem, tipo, confiança, responsável e data ou deixe todo o grupo vazio.')
+                    continue
+                from django.utils import timezone
+                if valores['data'] > timezone.localdate():
+                    self.add_error(f'{chave}_data', 'A data não pode estar no futuro.')
+                    continue
+                valores['data'] = valores['data'].isoformat()
+                proveniencias[chave] = valores
+        self.instance.proveniencia_premissas = proveniencias
+        return dados
 
 
 class SimulacaoForm(forms.Form):
