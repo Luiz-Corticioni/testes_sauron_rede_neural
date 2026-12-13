@@ -73,7 +73,8 @@ A saída inclui hash da entrada e de alguns arquivos em disco antes e depois,
 Python, Django e política declarada; hashes não autenticam fontes ou código
 carregado, não cobrem todo o ambiente e a versão declarada da política não é
 verificada contra um registro histórico. O código atual é executado sobre a
-fotografia: isso não prova que ele rodava na data histórica. SQLite pode ter
-comportamento diferente de PostgreSQL. Reconstituição, proveniência, resultados
-e equivalência entre bancos exigem avaliação independente antes de uso real.
+fotografia: isso não prova que ele rodava na data histórica. Um teste compara a
+ordem e as regras da fixture sintética em SQLite e PostgreSQL; ele não comprova
+equivalência para outros dados, ordenações locais ou versões dos bancos. A
+reconstituição, proveniência e resultados exigem avaliação independente antes de uso real.
 Não se afirma calibração, efetividade ou superioridade do produto.

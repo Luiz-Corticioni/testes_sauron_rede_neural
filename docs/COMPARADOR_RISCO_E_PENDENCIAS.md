@@ -92,7 +92,7 @@ correção ou perda real. Custos e fatores continuam sendo hipóteses.
    backtest da fila com histórico adequado, revisão independente das premissas
    e calibração financeira. O [protocolo da fila atual](PROTOCOLO_BACKTEST_FILA_ATUAL.md)
    especifica os dados necessários e o executor offline atual; faltam avaliação
-   independente, equivalência entre bancos e histórico autorizado.
+   independente, equivalência mais ampla entre bancos e histórico autorizado.
    A [sensibilidade conjunta analítica](SENSIBILIDADE_GLOBAL_FINANCEIRA.md)
    cobre três premissas sob hipóteses restritas; não há base para declarar os
    modelos validados.
