@@ -33,6 +33,10 @@ O arquivo B deve apontar para `.env.empresa-b` e outra porta. Não reutilize
 segredos entre organizações. Restrinja os arquivos e backups a responsáveis
 autorizados. Os exemplos de nome não atribuem propriedade ou permissão aos
 dados; cada implantação precisa de regras de rede, contas, retenção e backup.
+Configure `SAURON_ALLOWED_HOSTS` e `SAURON_CSRF_TRUSTED_ORIGINS` com o host,
+esquema e porta efetivamente usados por cada instalação. As origens geradas
+para localhost não incluem automaticamente as portas de exemplo. Em rede,
+planeje HTTPS e cookies seguros conforme o proxy escolhido.
 Variáveis já exportadas no shell têm precedência sobre `--env-file` no Compose.
 Antes de executar os comandos, elimine do ambiente de execução valores herdados
 que possam sobrescrever `SAURON_ENV_FILE`, `DATABASE_URL`, `DATABASE_ADMIN_URL`,
@@ -63,3 +67,14 @@ uma tabela criada no banco A estava ausente do B. Os projetos foram removidos
 após o teste. A aplicação web, usuários, TLS, backups e recuperação não foram
 homologados nesse ensaio; a separação entre instalações depende da configuração
 completa e não equivale a isolamento multi-inquilino comprovado.
+
+No mesmo dia, um segundo ensaio local iniciou **uma** instalação completa em
+localhost com Compose PostgreSQL e arquivo de ambiente alternativo. Após ajustar
+as URLs para `sslmode=disable` na rede Docker descartável, preparação e migrações
+até 0062 concluíram; PostgreSQL, web e agendador ficaram saudáveis; a saúde HTTP
+respondeu 200 e a web usou a conta operacional `sauron_app`. O `check --deploy`
+apontou quatro avisos relativos a HTTPS e cookies seguros, coerentes com o HTTP
+local escolhido para o ensaio. Não foram testados login, SMTP, recuperação nessa
+implantação ou acesso externo. O modo sem TLS não deve ser generalizado para
+redes não confiáveis; para TLS no banco, siga a configuração e certificados
+adequados ao ambiente. Esse ensaio não é homologação universitária.
