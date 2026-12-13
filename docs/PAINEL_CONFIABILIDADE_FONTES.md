@@ -52,3 +52,6 @@ incluem o painel usam `Cache-Control: no-store`.
 Os dados de cada seção são calculados no momento da requisição e podem mudar
 entre consultas. O indicador não é um índice de segurança nem substitui
 verificação humana, testes de cobertura do scanner ou homologação em produção.
+
+Registros locais ou respostas JSON com aninhamento excessivo são tratados como
+inválidos; a ausência de um registro confiável não comprova falha da fonte.

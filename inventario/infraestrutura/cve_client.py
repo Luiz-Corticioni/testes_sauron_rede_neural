@@ -90,7 +90,7 @@ def _baixar_json(url, api_key=None):
                 espera = 1
             raise FonteLimitada(espera) from erro
         raise IntegracaoCVEError(f"Fonte externa respondeu HTTP {erro.code}.") from erro
-    except (URLError, TimeoutError, ValueError, OSError) as erro:
+    except (URLError, TimeoutError, ValueError, OSError, RecursionError) as erro:
         raise IntegracaoCVEError("Falha de rede ou formato da fonte externa.") from erro
 
 
@@ -127,7 +127,7 @@ class CisaKevClient:
                     instante = datetime.fromisoformat(envelope["atualizado_em"])
                     if 0 <= (datetime.now(timezone.utc) - instante).total_seconds() < TTL:
                         return dados
-                except (IntegracaoCVEError, ValueError, KeyError, TypeError, OSError):
+                except (IntegracaoCVEError, ValueError, KeyError, TypeError, OSError, RecursionError):
                     pass
             from inventario.infraestrutura.estado_consultas_fontes import registrar_estado
             try:
@@ -162,7 +162,7 @@ class CisaKevClient:
             idade = (datetime.now(timezone.utc) - instante).total_seconds()
             dados = envelope["dados"]
             validar_kev(dados)
-        except (ValueError, KeyError, TypeError, OSError) as erro:
+        except (ValueError, KeyError, TypeError, OSError, RecursionError) as erro:
             raise IntegracaoCVEError("Cache KEV inválido; execute sync_kev --forcar.") from erro
         estado = "cache expirado" if not 0 <= idade < TTL else "cache válido"
         return dados, f"{estado} de {envelope['atualizado_em']}"
@@ -192,7 +192,7 @@ class NvdClient:
                 agora = time.time()
                 try:
                     estado = json.loads(caminho.read_text()) if caminho.exists() else {}
-                except (ValueError, OSError):
+                except (ValueError, OSError, RecursionError):
                     estado = {}
                 recentes = estado.get("requisicoes", []) if isinstance(estado, dict) else []
                 if not isinstance(recentes, list):
@@ -243,7 +243,7 @@ class NvdClient:
             if not 0 <= idade < TTL or not isinstance(cve, dict) or cve.get("id") != cve_id:
                 raise ValueError
             return cve
-        except (ValueError, KeyError, TypeError, OSError) as erro:
+        except (ValueError, KeyError, TypeError, OSError, RecursionError) as erro:
             raise IntegracaoCVEError(
                 f"Cache NVD ausente, inválido ou expirado. Execute sync_kev --nvd {cve_id}."
             ) from erro
@@ -268,7 +268,7 @@ class NvdClient:
                 raise ValueError("Cache inválido.")
             return {"cve": cve, "consultado_em": datetime.fromtimestamp(ts, timezone.utc).isoformat(),
                     "expirado": time.time()-ts >= TTL}
-        except (ValueError, KeyError, TypeError, OSError, OverflowError) as erro:
+        except (ValueError, KeyError, TypeError, OSError, OverflowError, RecursionError) as erro:
             raise IntegracaoCVEError("Sem registro NVD local válido. Consulte a NVD pela internet.") from erro
 
     def atualizar(self, cve_id, forcar=False):
@@ -314,7 +314,7 @@ class NvdClient:
                             and len(r['cves']) <= 20
                             and all(isinstance(c, dict) and CVE_RE.fullmatch(str(c.get('id', ''))) for c in r['cves'])):
                         return r, ts
-                except (OSError, ValueError, KeyError, TypeError):
+                except (OSError, ValueError, KeyError, TypeError, RecursionError):
                     pass
             parametros = {'keywordSearch': termo, 'resultsPerPage': 20, 'startIndex': 0}
             dados = self.baixar(f"{URL_NVD}?{urlencode(parametros)}", self.api_key)
@@ -345,7 +345,7 @@ class NvdClient:
                 envelope = json.loads(caminho.read_text(encoding="utf-8"))
                 if envelope["cpe23"] == cpe23 and 0 <= time.time() - envelope["ts"] < TTL:
                     return envelope["resultado"]
-            except (KeyError, TypeError, ValueError, OSError):
+            except (KeyError, TypeError, ValueError, OSError, RecursionError):
                 pass
             if sem_rede:
                 raise IntegracaoCVEError("Consulta CPE sem cache válido; sincronize com rede.")

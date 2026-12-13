@@ -72,7 +72,7 @@ def _rotina_kev():
         if registro["erros"].get("kev"):
             return "A última rotina registrou falha na etapa KEV; confira o diagnóstico da rotina."
         return "A última rotina não registrou falha na etapa KEV; isso não comprova conexão atual."
-    except (OSError, ValueError, TypeError):
+    except (OSError, ValueError, TypeError, RecursionError):
         return "Sem registro confiável da última rotina; conexão com a fonte desconhecida."
 
 
@@ -92,7 +92,7 @@ def estado_kev():
         estado = "Catálogo vazio (desatualizado)" if estado == "Desatualizado" else "Catálogo vazio"
     try:
         data_cache = json.loads(caminho.read_text(encoding="utf-8"))["atualizado_em"]
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError, RecursionError):
         data_cache = None
     return {"estado": estado, "detalhe": origem, "quantidade": len(dados["vulnerabilities"]), "rotina": rotina,
             "atualizado_em": data_cache}

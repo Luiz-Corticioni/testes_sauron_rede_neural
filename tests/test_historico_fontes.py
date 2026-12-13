@@ -61,6 +61,11 @@ class HistoricoConsultaFontes(BancoTeste):
         pasta.mkdir()
         (pasta / "nvd.json").write_text('{"ultima": {"data": "errada", "estado": "resposta"}}')
         self.assertIsNone(ler_estado("nvd"))
+        (pasta / "nvd.json").write_text('[' * 1200 + ']' * 1200)
+        self.assertIsNone(ler_estado("nvd"))
+        with patch('inventario.infraestrutura.estado_consultas_fontes.json.loads', side_effect=RecursionError):
+            self.assertIsNone(ler_estado('nvd'))
+        self.assertEqual(self.client.get('/fontes/').status_code, 200)
         cliente = NvdClient(cache_dir=settings.DATA_DIR / "nvd")
         with patch.object(cliente, "reservar_requisicao"), patch("inventario.infraestrutura.cve_client._baixar_json", return_value={}), patch("inventario.infraestrutura.estado_consultas_fontes.salvar_json_atomico", side_effect=OSError("erro simulado")):
             self.assertEqual(cliente.baixar(URL_NVD), {})

@@ -10,7 +10,7 @@ from django.contrib.auth.models import Permission
 from django.conf import settings
 from django.utils import timezone
 
-from inventario.aplicacao.estado_fontes import resumo_fontes, estado_cobertura, classificar_fonte, idade_segundos
+from inventario.aplicacao.estado_fontes import resumo_fontes, estado_cobertura, classificar_fonte, idade_segundos, _rotina_kev
 from inventario.models import ObservacaoEPSS, RelatorioScanner, SensorHoneypot
 from .base import BancoTeste
 
@@ -80,6 +80,21 @@ class EstadoFontes(BancoTeste):
         self.assertEqual(resumo_fontes()["kev"]["estado"], "Catálogo vazio (desatualizado)")
         (settings.DATA_DIR / "cache_kev.json").write_text("{malformado", encoding="utf-8")
         self.assertEqual(resumo_fontes()["kev"]["estado"], "Cache inválido")
+
+    def test_json_excessivamente_aninhado_nao_interrompe_painel(self):
+        invalido = '[' * 1200 + ']' * 1200
+        (settings.DATA_DIR / 'ultima_rotina.json').write_text(invalido, encoding='utf-8')
+        (settings.DATA_DIR / 'cache_kev.json').write_text(invalido, encoding='utf-8')
+        pasta = settings.DATA_DIR / 'cache' / 'nvd'
+        pasta.mkdir(parents=True)
+        (pasta / f'{self.v.cve_id}.json').write_text(invalido, encoding='utf-8')
+        resultado = resumo_fontes()
+        self.assertRegex(resultado['kev']['rotina'].lower(), 'inválido|sem registro confiável')
+        self.assertEqual(resultado['kev']['estado'], 'Cache inválido')
+        self.assertEqual(resultado['nvd']['invalidos'], 1)
+        self.assertEqual(self.client.get('/fontes/').status_code, 200)
+        with patch('inventario.aplicacao.estado_fontes.json.loads', side_effect=RecursionError):
+            self.assertIn('Sem registro confiável', _rotina_kev())
 
     def test_nvd_cache_validade_e_falha_de_rotina_sem_inventar_falha_de_rede(self):
         pasta = settings.DATA_DIR / "cache" / "nvd"

@@ -65,3 +65,16 @@ class RedirecionamentoFontes(SimpleTestCase):
                 with self.subTest(url=url), self.assertRaises(IntegracaoCVEError):
                     _baixar_json(url, api_key='chave-ficticia')
         abrir.assert_not_called()
+
+    def test_resposta_excessivamente_aninhada_e_erro_de_integracao(self):
+        resposta = addinfourl(BytesIO(b'[' * 1200 + b']' * 1200), Message(), self.origem, 200)
+        with patch('inventario.infraestrutura.cve_client.build_opener') as criar:
+            criar.return_value.open.return_value = resposta
+            with self.assertRaises(IntegracaoCVEError):
+                _baixar_json(self.origem)
+        resposta = addinfourl(BytesIO(b'{}'), Message(), self.origem, 200)
+        with patch('inventario.infraestrutura.cve_client.build_opener') as criar, \
+                patch('inventario.infraestrutura.cve_client.json.loads', side_effect=RecursionError):
+            criar.return_value.open.return_value = resposta
+            with self.assertRaises(IntegracaoCVEError):
+                _baixar_json(self.origem)

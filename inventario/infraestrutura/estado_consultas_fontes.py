@@ -28,7 +28,7 @@ def ler_estado(fonte):
             if data.tzinfo is None:
                 return None
         return {k: v for k, v in dados.items() if k in {"ultima", "ultima_falha", "ultimo_sucesso"}}
-    except (OSError, ValueError, TypeError):
+    except (OSError, ValueError, TypeError, RecursionError):
         return None
 
 
