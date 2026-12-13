@@ -78,3 +78,11 @@ local escolhido para o ensaio. Não foram testados login, SMTP, recuperação ne
 implantação ou acesso externo. O modo sem TLS não deve ser generalizado para
 redes não confiáveis; para TLS no banco, siga a configuração e certificados
 adequados ao ambiente. Esse ensaio não é homologação universitária.
+
+Um terceiro ensaio iniciou duas instalações completas simultâneas no mesmo host,
+com nomes de projeto, arquivos de ambiente, credenciais, portas, bancos e
+volumes distintos. Ambas responderam HTTP 200 em localhost; uma sala fictícia
+criada pela aplicação A foi encontrada em A e não em B. As duas instalações e
+seus volumes descartáveis foram removidos. O teste não avaliou tentativas de
+acesso cruzado por usuários, ataques ao host, TLS, backup ou recuperação, e
+não transforma as instalações em uma única aplicação multiempresa.
