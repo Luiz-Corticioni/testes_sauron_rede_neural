@@ -40,6 +40,8 @@ class BacktestFilaAtual(TestCase):
         self.assertEqual(resultado['estrategias']['fila_atual']['selecionadas'], ['I1', 'I2', 'I3'])
         self.assertEqual(resultado['estrategias']['epss']['selecionadas'][0], 'I6')
         self.assertEqual(resultado['eventos_elegiveis'], 1)
+        self.assertEqual(resultado['qualidade_epss'], {'ausentes': 8, 'incoerentes': 1, 'coerentes_antigos': 0})
+        self.assertEqual(resultado['estrategias']['epss']['selecionadas_sem_epss_comparavel'], 2)
         self.assertEqual(resultado['estado_codigo_em_disco'], 'sem_alteracao_detectada')
         self.assertEqual(len(resultado['entrada_sha256']), 64)
 
@@ -49,9 +51,13 @@ class BacktestFilaAtual(TestCase):
         dados['corte'] = '2025-01-10T02:00:00Z'
         dados['snapshot_disponivel_em'] = '2025-01-10T01:00:00Z'
         dados['fuso_local'] = 'America/Sao_Paulo'
+        dados['incidencias'][5]['epss'].update(data='2025-01-07', observado_em='2025-01-07T00:00:00Z',
+                                                disponivel_em='2025-01-07T01:00:00Z')
         resultado = self.executar(dados)
         ordem = {x['incidencia']: x['regra'] for x in resultado['ordem_fila']}
         self.assertEqual(ordem['I3'], 7)
+        self.assertEqual(ordem['I6'], 7)
+        self.assertEqual(resultado['qualidade_epss']['coerentes_antigos'], 1)
         self.assertIsNone(resultado['estrategias']['fila_atual']['cobertura'])
 
     def test_rejeita_dados_posteriores_conflitos_e_identidades_ambiguas(self):

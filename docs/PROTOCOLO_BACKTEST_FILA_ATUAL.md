@@ -75,6 +75,9 @@ coloca ausência/incoerência por último; aleatório usa semente e universo
 ordenado. A fila, por sua vez, exige EPSS recente e usa detecção e ID para
 desempate. O orçamento tem custo igual por incidência: não representa tempo ou
 dinheiro de correção. Eventos em incidências excluídas são contados à parte.
+O resultado também informa quantas incidências elegíveis têm EPSS ausente,
+incoerente ou coerente porém antigo, e quantas selecionadas em cada estratégia
+não possuem EPSS comparável. A contagem é por incidência, não por CVE única.
 
 A saída inclui hash da entrada e de alguns arquivos em disco antes e depois,
 Python, Django e política declarada; hashes não autenticam fontes ou código

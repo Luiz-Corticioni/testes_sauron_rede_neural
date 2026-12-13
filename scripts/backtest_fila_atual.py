@@ -1,6 +1,7 @@
 """Reconstitui fotografia em SQLite temporário e executa a consulta real da fila."""
 import argparse
 from contextlib import ExitStack
+from datetime import timedelta
 import hashlib
 import json
 import os
@@ -86,19 +87,28 @@ def executar(dados, orcamento, seed):
         estrategias = {'fila_atual': [pk for pk, _ in fila], 'cvss': [x['id'] for x in cvss],
                        'epss': [x['id'] for x in epss], 'aleatoria': aleatoria}
         eventos_elegiveis = atingidas & elegiveis
+        epss_ausentes = sum(item['epss'] is None for item in linhas)
+        epss_incoerentes = sum(item['epss'] is not None and not item['epss']['observacao_coerente'] for item in linhas)
+        epss_antigos = sum(item['epss'] is not None and item['epss']['observacao_coerente']
+            and item['epss']['data'] < (corte.date() - timedelta(days=2)).isoformat() for item in linhas)
+        sem_epss_comparavel = {item['id'] for item in linhas
+                               if item['epss'] is None or not item['epss']['observacao_coerente']}
         resultado = {}
         for nome, ordem in estrategias.items():
             selecionados = ordem[:orcamento]
             acertos = len(set(selecionados) & eventos_elegiveis)
             resultado[nome] = {'selecionadas': selecionados, 'eventos_selecionados': acertos,
                 'cobertura': acertos / len(eventos_elegiveis) if eventos_elegiveis else None,
-                'fracao_selecionada_com_evento': acertos / len(selecionados)}
+                'fracao_selecionada_com_evento': acertos / len(selecionados),
+                'selecionadas_sem_epss_comparavel': len(set(selecionados) & sem_epss_comparavel)}
         depois = {nome: hashlib.sha256((raiz / nome).read_bytes()).hexdigest() for nome in codigos}
         return {'formato': 'alethion.resultado-backtest-fila/1', 'fonte_declarada': dados['fonte'],
             'corte': dados['corte'], 'fim': dados['fim'], 'fuso_local': dados['fuso_local'],
             'politica_declarada': dados['politica'], 'orcamento': orcamento, 'seed': seed,
             'elegiveis': len(elegiveis), 'excluidas_corrigidas': len(dados['incidencias']) - len(elegiveis),
             'eventos_elegiveis': len(eventos_elegiveis), 'eventos_fora_da_fila': len(atingidas - elegiveis),
+            'qualidade_epss': {'ausentes': epss_ausentes, 'incoerentes': epss_incoerentes,
+                              'coerentes_antigos': epss_antigos},
             'ordem_fila': [{'incidencia': pk, 'regra': regra} for pk, regra in fila], 'estrategias': resultado,
             'python': sys.version.split()[0], 'django': django.get_version(), 'banco': 'sqlite_temporario',
             'codigo_em_disco_antes': antes, 'codigo_em_disco_depois': depois,
