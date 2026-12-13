@@ -45,6 +45,20 @@ class ScannerTeste(BancoTeste):
         with self.assertRaises(ValidationError):
             extrair(b"{}")
 
+    def test_recusa_json_ambiguo_antes_da_previa_e_gravacao(self):
+        exemplos = [
+            b'{"SchemaVersion":2,"CreatedAt":"2026-11-13T12:00:00Z","Results":[],"Results":[]}',
+            b'{"SchemaVersion":2,"CreatedAt":"2026-11-13T12:00:00Z","Results":[],"extra":NaN}',
+            b'{"SchemaVersion":2,"CreatedAt":"2026-11-13T12:00:00Z","Results":[{"extra":{"x":1,"x":2}}]}',
+        ]
+        dados = {'ativo': self.a.pk, 'escopo': 'imagem', 'origem': 'Teste'}
+        for conteudo in exemplos:
+            with self.subTest(conteudo=conteudo), self.assertRaises(ValidationError):
+                extrair(conteudo)
+            resposta = self.client.post('/scanner/', dados | {'arquivo': SimpleUploadedFile('teste.json', conteudo)})
+            self.assertEqual(resposta.status_code, 200)
+            self.assertFalse(RelatorioScanner.objects.exists())
+
     def test_revisao_registra_historico_sem_alterar_incidencias(self):
         dados = {"ativo": self.a.pk, "escopo": "imagem", "origem": "Trivy local"}
         resposta = self.client.post("/scanner/", dados | {"arquivo": self.upload()})

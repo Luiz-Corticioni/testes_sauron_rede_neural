@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 from django.utils.dateparse import parse_datetime
 from django.utils import timezone
 from inventario.aplicacao.scanner import LIMITE
+from inventario.dominio.observacoes import pares_unicos, rejeitar_constante
 
 
 def rotulo_pacote(ecossistema, nome):
@@ -25,7 +26,7 @@ def extrair_osv(conteudo, observado_em):
     if data is None or timezone.is_naive(data):
         raise ValidationError('Informe a data da varredura com fuso, por exemplo 2026-11-18T10:30:00-03:00.')
     try:
-        documento = json.loads(conteudo.decode('utf-8'))
+        documento = json.loads(conteudo.decode('utf-8'), object_pairs_hook=pares_unicos, parse_constant=rejeitar_constante)
         if not isinstance(documento, dict) or not isinstance(documento.get('results'), list):
             raise ValidationError('Esperado JSON do OSV-Scanner com results como lista.')
         if len(documento['results']) > 500:

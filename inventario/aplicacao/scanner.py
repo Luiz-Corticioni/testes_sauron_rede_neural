@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from inventario.aplicacao.documentos import autorizar
 from inventario.dominio.contrato_scanner import ResultadoExtracaoScanner
+from inventario.dominio.observacoes import pares_unicos, rejeitar_constante
 from inventario.infraestrutura.auditoria import registrar_evento, travar_escrita, usar_usuario
 from inventario.models import ArquivoRelatorioScanner, Ativo, IdentificadoresArquivoScanner, RelatorioScanner, RevisaoAchadoScanner
 
@@ -69,7 +70,7 @@ def extrair(conteudo):
     if not isinstance(conteudo, bytes) or len(conteudo) > LIMITE:
         raise ValidationError("Arquivo inválido ou maior que 2 MB.")
     try:
-        doc = json.loads(conteudo.decode("utf-8"))
+        doc = json.loads(conteudo.decode("utf-8"), object_pairs_hook=pares_unicos, parse_constant=rejeitar_constante)
         if not isinstance(doc, dict) or doc.get("SchemaVersion") != 2 or not isinstance(doc.get("Results", []), list):
             raise ValidationError("Esperado relatório Trivy JSON SchemaVersion 2.")
         data = parse_datetime(doc.get("CreatedAt", ""))

@@ -57,6 +57,15 @@ class ScannerOSV(BancoTeste):
         with self.assertRaises(ValidationError):
             extrair_osv(json.dumps(self.documento).encode(), self.data)
 
+    def test_json_com_campos_duplicados_ou_numero_nao_finito_e_recusado(self):
+        for bruto in (b'{"results":[],"results":[]}', b'{"results":[],"extra":Infinity}',
+                      b'{"results":[],"extra":{"id":1,"id":2}}'):
+            with self.subTest(bruto=bruto), self.assertRaises(ValidationError):
+                extrair_osv(bruto, self.data)
+            resposta = self.client.post('/scanner/', self.dados | {'arquivo': SimpleUploadedFile('osv.json', bruto)})
+            self.assertEqual(resposta.status_code, 200)
+            self.assertFalse(RelatorioScanner.objects.exists())
+
     def test_alerta_data_futura_e_limites(self):
         from datetime import timedelta
         from django.utils import timezone

@@ -3,7 +3,7 @@ import json
 from unittest.mock import patch
 from unittest import skipUnless
 
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.contrib.auth import get_user_model
 from django.db import connection
 from django.urls import reverse
@@ -11,7 +11,7 @@ from django.urls import reverse
 from inventario.aplicacao.identidade_scanner import consultar
 from inventario.aplicacao.scanner import gravar
 from inventario.dominio.identificadores_scanner import VERSAO, comparar, extrair_trivy, purl_suportada
-from inventario.models import IdentificadoresArquivoScanner, Software
+from inventario.models import IdentificadoresArquivoScanner, RelatorioScanner, Software
 from .base import BancoTeste, BancoTesteComBackup
 
 
@@ -92,15 +92,13 @@ class IdentificadoresScannerTeste(BancoTeste):
         bruto = b'{"SchemaVersion":2,"Results":[],"Results":[]}'
         self.assertEqual(extrair_trivy(bruto, [])['estado'], 'incompativel')
 
-    def test_importacao_json_com_chave_duplicada_nao_gera_identidade_confiavel(self):
+    def test_importacao_json_com_chave_duplicada_e_recusada(self):
         bruto = (b'{"SchemaVersion":2,"CreatedAt":"2026-11-01T12:00:00Z","Results":[],"Results":'
                  b'[{"Target":"imagem","Vulnerabilities":[{"VulnerabilityID":"CVE-2021-44228",'
                  b'"PkgName":"lib","InstalledVersion":"1","PkgIdentifier":{"PURL":"pkg:pypi/lib@1"}}]}]}')
-        relatorio, _ = gravar(self.a.pk, 'escopo', 'origem', bruto, self.usuario)
-        arquivo_hash = hashlib.sha256(bruto).hexdigest()
-        self.assertEqual(consultar(self.usuario, relatorio, 0, arquivo_hash, self.i)['estado'], 'incompativel')
-        self.assertContains(self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0])),
-                            'não puderam ser analisados com segurança')
+        with self.assertRaises(ValidationError):
+            gravar(self.a.pk, 'escopo', 'origem', bruto, self.usuario)
+        self.assertFalse(RelatorioScanner.objects.exists())
 
     def test_limita_quantidade_de_purls_e_nao_chama_comparacao_exata(self):
         itens = [self.item | {'PkgIdentifier': {'PURL': f'pkg:generic/grupo{i}/lib@1'}} for i in range(10)]

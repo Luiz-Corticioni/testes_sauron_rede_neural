@@ -21,10 +21,10 @@ componente está instalado.
 Ocorrências com PURL ausente, não suportada ou acima do limite impedem uma
 correspondência inequívoca quando houver PURL disponível. PURLs distintas para o
 mesmo achado também são ambíguas. Se nenhuma PURL utilizável estiver disponível,
-o resultado é indisponível, não ausência de componente. Um JSON com chaves
-duplicadas ou números não finitos não fornece metadados confiáveis para esse
-perfil, mesmo quando o importador anterior aceita o relatório; a importação
-continua com o estado de identidade incompatível, sem inferir PURL.
+o resultado é indisponível, não ausência de componente. Arquivos Trivy ou OSV
+com chaves JSON duplicadas ou números não finitos são recusados na prévia e na
+importação. Registros antigos aceitos antes dessa validação não são alterados
+retroativamente; seus metadados podem permanecer indisponíveis ou incompatíveis.
 
 Os dados ficam ligados ao hash do arquivo recebido, não somente à assinatura
 normalizada do relatório. Assim, arquivos com o mesmo resultado normalizado
