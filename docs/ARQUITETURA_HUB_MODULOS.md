@@ -8,6 +8,10 @@ Alethion; identificadores técnicos, URLs e outros textos preservam nomes legado
 Os nomes e acessos por área estão no [guia dos módulos](GUIA_MODULOS_ALETHION.md)
 e no registro `inventario/hub/modulos.py`; a autorização continua nas rotas.
 
+É possível configurar [instalações PostgreSQL separadas](INSTANCIAS_SEPARADAS_POSTGRES.md)
+com projetos Compose distintos. Isso cria implantações independentes, sem gestão
+central de organizações ou isolamento entre empresas dentro da mesma aplicação.
+
 ## Limites e responsabilidades observados
 
 | Área | Entrada e arquivos principais | Saída, dados e limites |
