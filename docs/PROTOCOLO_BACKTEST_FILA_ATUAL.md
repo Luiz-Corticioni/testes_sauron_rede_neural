@@ -45,6 +45,10 @@ consulta real da fila com relógio controlado. Ele força a configuração do ba
 temporário mesmo se `DATABASE_URL` estiver definida e recusa execução se a
 conexão não corresponder ao caminho temporário. O diretório temporário é
 removido ao encerramento normal; interrupções abruptas podem deixar resíduos.
+Antes de configurar o Django, o processo descarta as variáveis `SAURON_*`,
+`DATABASE_URL` e `NVD_API_KEY` herdadas e usa sua própria âncora temporária;
+isso evita reutilizar configurações operacionais no ensaio. As variáveis do
+processo que chamou o comando não são alteradas.
 
 ```sh
 python scripts/backtest_fila_atual.py tests/fixtures/fila_atual_sintetica.json --orcamento 3 --seed 42

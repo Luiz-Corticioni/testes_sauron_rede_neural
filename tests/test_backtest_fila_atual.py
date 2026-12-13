@@ -23,10 +23,13 @@ class BacktestFilaAtual(TestCase):
             entrada = Path(pasta) / 'dados.json'
             entrada.write_text(json.dumps(dados), encoding='utf-8')
             ambiente = os.environ.copy()
-            ambiente.update(DATABASE_URL='postgresql://nao-usar.invalid/produção', SAURON_EXIGIR_POSTGRES='1')
+            ancora_externa = Path(pasta) / 'ancora-externa.jsonl'
+            ambiente.update(DATABASE_URL='postgresql://nao-usar.invalid/produção', SAURON_EXIGIR_POSTGRES='1',
+                            SAURON_AUDIT_ANCHOR_PATH=str(ancora_externa), SAURON_RISCO_KAPPA='invalido')
             processo = subprocess.run([sys.executable, str(SCRIPT), str(entrada), '--orcamento', '3'],
                 cwd=RAIZ, env=ambiente, text=True, capture_output=True, timeout=120)
             self.assertEqual(processo.returncode, 0, processo.stderr)
+            self.assertFalse(ancora_externa.exists())
             return json.loads(processo.stdout)
 
     def test_usa_fila_real_e_isola_banco_configurado(self):

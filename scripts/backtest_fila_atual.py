@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from inventario.aplicacao.backtest import pares_unicos, rejeitar_nao_finito  # noqa: E402
+from inventario.dominio.observacoes import pares_unicos, rejeitar_constante  # noqa: E402
 from inventario.dominio.snapshot_fila import validar  # noqa: E402
 
 
@@ -22,8 +22,12 @@ def executar(dados, orcamento, seed):
     raiz = Path(__file__).resolve().parents[1]
     antes = {nome: hashlib.sha256((raiz / nome).read_bytes()).hexdigest() for nome in codigos}
     with TemporaryDirectory(prefix='alethion-backtest-fila-') as pasta, ExitStack() as recursos:
+        for chave in tuple(os.environ):
+            if chave.startswith('SAURON_') or chave in {'DATABASE_URL', 'NVD_API_KEY'}:
+                del os.environ[chave]
         os.environ.update(DJANGO_SETTINGS_MODULE='sauron_web.settings', SAURON_DEBUG='1',
             SAURON_DATA_DIR=pasta, SAURON_DB_PATH=str(Path(pasta) / 'descartavel.sqlite3'),
+            SAURON_AUDIT_ANCHOR_PATH=str(Path(pasta) / 'ancora.jsonl'),
             SAURON_EXIGIR_POSTGRES='0', DATABASE_URL='', SAURON_ROTINAS_SEM_REDE='1')
         import django
         django.setup()
@@ -114,7 +118,7 @@ def main():
             bruto = arquivo.read(5 * 1024 * 1024 + 1)
         if len(bruto) > 5 * 1024 * 1024:
             raise ValueError('Entrada excede 5 MiB.')
-        dados = json.loads(bruto.decode('utf-8-sig'), object_pairs_hook=pares_unicos, parse_constant=rejeitar_nao_finito)
+        dados = json.loads(bruto.decode('utf-8-sig'), object_pairs_hook=pares_unicos, parse_constant=rejeitar_constante)
         resultado = executar(dados, args.orcamento, args.seed)
         resultado['entrada_sha256'] = hashlib.sha256(bruto).hexdigest()
         texto = json.dumps(resultado, ensure_ascii=True, indent=2, allow_nan=False) + '\n'
