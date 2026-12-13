@@ -29,6 +29,10 @@ A preparação usa URL administrativa; web e agendador usam a conta operacional.
 O driver `psycopg` consta em `requirements.txt`. Por padrão, a porta web desse
 Compose é publicada em `127.0.0.1:2229` no host, não em toda a rede.
 
+Para instalações novas separadas, o Compose permite arquivos de ambiente
+distintos; consulte [instâncias PostgreSQL separadas](INSTANCIAS_SEPARADAS_POSTGRES.md).
+Isso não fornece isolamento multiempresa dentro de uma única instalação.
+
 O Compose PostgreSQL **não copia o SQLite nem os volumes anteriores**. O serviço
 `preparar` executa preparação e pode criar grupos ou redefinir permissões: não
 suba o conjunto completo sobre um destino planejado como vazio antes de uma

@@ -1,7 +1,7 @@
 # Ambiente PostgreSQL separado; não importa dados SQLite automaticamente.
 x-base: &base
   build: .
-  env_file: .env
+  env_file: ${SAURON_ENV_FILE:-.env}
   environment:
     SAURON_DEBUG: "0"
     SAURON_EXIGIR_POSTGRES: "1"
