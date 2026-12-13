@@ -90,7 +90,9 @@ correção ou perda real. Custos e fatores continuam sendo hipóteses.
 4. **Dados e modelos:** um [experimento público EPSS/KEV](AVALIACAO_PUBLICA_EPSS_KEV.md)
    usa dados históricos fixados, mas não avalia a fila do Alethion. Permanecem
    backtest da fila com histórico adequado, revisão independente das premissas
-   e calibração financeira. A [sensibilidade conjunta analítica](SENSIBILIDADE_GLOBAL_FINANCEIRA.md)
+   e calibração financeira. O [protocolo da fila atual](PROTOCOLO_BACKTEST_FILA_ATUAL.md)
+   especifica os dados necessários; o executor ainda não foi implementado.
+   A [sensibilidade conjunta analítica](SENSIBILIDADE_GLOBAL_FINANCEIRA.md)
    cobre três premissas sob hipóteses restritas; não há base para declarar os
    modelos validados.
 5. **Integrações:** homologar arquivos e conectores externos, rastrear falhas e
