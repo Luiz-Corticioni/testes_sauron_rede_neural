@@ -1,6 +1,6 @@
 # Roadmap e limitações do Sauron
 
-Atualizado em 12/12/2026 na branch de evolução do comparador. Este documento distingue código
+Atualizado em 14/12/2026 na branch de evolução do comparador. Este documento distingue código
 presente de validação real; relatórios históricos preservam seus resultados de
 teste e não certificam versões posteriores.
 
@@ -17,6 +17,18 @@ teste e não certificam versões posteriores.
 | Remediação | Comparação Trivy e emissão OpenVEX cobrem recortes específicos. Jira e GLPI vêm desativados e foram testados com simulações; a homologação externa e reconciliação de envios incertos permanecem pendentes. |
 | Visão executiva | O relatório usa registros existentes, com faixa de simulações e avisos de limitação. Precisa de avaliação com stakeholders e acessibilidade; não constitui certificação. |
 | Entrega | O CI configura testes em SQLite, um trabalho independente com PostgreSQL descartável, SBOM e análise de imagem. O resultado de cada execução e a publicação dos artefatos devem ser verificados no GitHub; regras que tornem verificações obrigatórias dependem da configuração do repositório. Implantação e validação no servidor exigem ambiente autorizado. O catálogo apresenta as [áreas Alethion](GUIA_MODULOS_ALETHION.md), sem separação de serviços ou bancos. |
+
+## Atualizações recentes e limites
+
+- A sensibilidade conjunta registra ambiente observado antes e depois do cálculo;
+  o verificador sinaliza ausência ou divergência. Isso não autentica a imagem
+  nem preserva as dependências. Análises anteriores não recebem dados novos.
+- A simulação financeira de interrupção e suas análises de sensibilidade indicam grupos de proveniência
+  declarados e ausentes. A declaração não comprova qualidade ou revisão da fonte.
+- A fila sinaliza alterações nos campos básicos do contexto SSVC sem comparar
+  relações, perímetros, VEX ou política; o contexto completo continua na tela
+  própria. O novo comparador não consulta o banco quando os objetos já estão
+  carregados; isso não equivale a um ensaio de carga da página.
 
 ## Limites dos laboratórios
 
