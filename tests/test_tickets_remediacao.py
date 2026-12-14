@@ -8,11 +8,23 @@ from django.test import SimpleTestCase, override_settings
 from .base_transacional import BancoTransacionalTeste
 
 from inventario.aplicacao.tickets import criar_ticket, registrar_verificacao
-from inventario.infraestrutura.tickets import GLPI, Jira
+from inventario.infraestrutura.tickets import GLPI, Jira, enviar_json
 from inventario.models import Ativo, Incidencia, Sala, TicketRemediacao, Vulnerabilidade
 
 
 class AdaptadoresTickets(SimpleTestCase):
+    @patch('inventario.infraestrutura.tickets.build_opener')
+    def test_transporte_recusa_json_ambiguo_e_constante_nao_finita(self, abrir):
+        resposta = abrir.return_value.open.return_value.__enter__.return_value
+        resposta.status = 201
+        for corpo in (b'{"key":"SAU-1","key":"SAU-2"}',
+                      b'{"key":"SAU-1","extra":{"valor":NaN}}'):
+            with self.subTest(corpo=corpo), self.assertRaises(ValueError):
+                resposta.read.return_value = corpo
+                enviar_json('https://jira.example/issue', {}, {})
+        resposta.read.return_value = b'{"key":"SAU-1"}'
+        self.assertEqual(enviar_json('https://jira.example/issue', {}, {}), {'key': 'SAU-1'})
+
     def test_jira_e_glpi_formatam_chamadas_sem_rede(self):
         transporte = Mock(return_value={"key": "SAU-123"})
         jira = Jira("https://jira.example", "Basic TOKEN", "SAU", "Task", transporte)
@@ -88,6 +100,16 @@ class EnvioTicket(BancoTransacionalTeste):
         self.assertEqual(enviar.call_count, 1)
         from inventario.models import RegistroAuditoria
         self.assertNotIn("segredo", str(list(RegistroAuditoria.objects.values_list("detalhes", flat=True))))
+
+    @patch('inventario.infraestrutura.tickets.build_opener')
+    def test_resposta_ambigua_fica_incerta_e_nao_e_reenviada(self, abrir):
+        resposta = abrir.return_value.open.return_value.__enter__.return_value
+        resposta.status = 201
+        resposta.read.return_value = b'{"key":"SAU-1","key":"SAU-2"}'
+        item = criar_ticket(self.inc.pk, 'jira', self.usuario)
+        self.assertEqual((item.estado, item.referencia_externa), ('INCERTO', ''))
+        self.assertEqual(criar_ticket(self.inc.pk, 'jira', self.usuario).pk, item.pk)
+        self.assertEqual(abrir.return_value.open.call_count, 1)
 
     @patch("inventario.infraestrutura.tickets.Jira.criar")
     def test_permissao_flag_e_falha_auditoria_impedem_envio(self, enviar):

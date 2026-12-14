@@ -6,6 +6,8 @@ from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from inventario.dominio.observacoes import pares_unicos, rejeitar_constante
+
 
 class SemRedirecionamento(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -20,7 +22,7 @@ def enviar_json(url, headers, payload):
         corpo = resposta.read(65537)
         if len(corpo) > 65536:
             raise ValueError("Resposta excede limite.")
-        return json.loads(corpo)
+        return json.loads(corpo, object_pairs_hook=pares_unicos, parse_constant=rejeitar_constante)
 
 
 def base_segura(base):

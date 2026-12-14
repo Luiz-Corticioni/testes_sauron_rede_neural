@@ -30,6 +30,10 @@ tentativa por incidência/provedor limita ciclos futuros. O adaptador GLPI exige
 token de sessão já criado e não o renova. Sem homologação real, a compatibilidade
 com configurações específicas de Jira e GLPI é desconhecida.
 
+Respostas JSON com campos duplicados ou constantes não finitas explícitas são
+rejeitadas. Como o chamado pode ter sido criado antes da resposta inválida, o
+resultado permanece `INCERTO` e não é reenviado automaticamente.
+
 Para tentativas `INCERTO`, uma pessoa autorizada pode registrar o resultado de
 uma consulta manual, com justificativa e identificador quando encontrado. É uma
 declaração humana auditada: não consulta o provedor, não modifica o estado nem
