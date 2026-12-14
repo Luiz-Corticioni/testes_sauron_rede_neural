@@ -397,6 +397,8 @@ class CenáriosFinanceiros(BancoTeste):
         self.assertContains(resposta, 'Sensibilidade conjunta da perda média')
         self.assertContains(resposta, 'uniformes independentes')
         self.assertContains(resposta, 'não a dispersão das perdas individuais')
+        self.assertContains(resposta, 'Grupos com proveniência declarada')
+        self.assertContains(resposta, 'Sem declaração: Probabilidade, Duração, Custos')
         self.assertIsNotNone(resposta.context['resultado_global'])
 
     def test_sensibilidade_global_exporta_e_guarda_sem_sorteios(self):
@@ -411,6 +413,7 @@ class CenáriosFinanceiros(BancoTeste):
         self.assertEqual(resposta['Cache-Control'], 'no-store')
         documento = json.loads(resposta.content)
         self.assertEqual(documento['tipo_analise'], 'global')
+        self.assertIn('proveniencia_grupos', [x['codigo'] for x in documento['resultado']['qualidade_dados']['componentes']])
         self.assertEqual(documento['resultado']['estado_fontes'], 'sem_alteracao_detectada')
         self.assertEqual(len(documento['resultado']['fontes_antes_sha256']), 4)
         self.assertEqual(documento['resultado']['estado_funcoes'], 'sem_alteracao_detectada')

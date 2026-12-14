@@ -13,4 +13,5 @@
   <p>{% if resultado_global.estado_funcoes == 'alteracao_detectada' %}Alteração detectada nas funções observadas; repita a análise em ambiente estável.{% elif resultado_global.estado_funcoes == 'indisponivel' %}Não foi possível identificar todas as funções observadas.{% else %}Nenhuma alteração foi detectada nas funções observadas.{% endif %} A identificação cobre somente funções selecionadas e não autentica o processo.</p>
   <p>Esta análise é analítica: não usa a quantidade de sorteios nem a semente do formulário. Ela considera somente a perda atual, sem controle ou perda secundária. Para conservar o resultado, use os botões específicos de guardar ou baixar análise conjunta. Não é uma previsão nem uma validação com dados reais.</p>
 </article>
+{% if resultado_global.qualidade_dados %}{% include 'inventario/componentes/qualidade_dados.html' with qualidade=resultado_global.qualidade_dados %}{% endif %}
 {% endif %}

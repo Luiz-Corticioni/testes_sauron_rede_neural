@@ -135,12 +135,18 @@ def analisar_sensibilidade_global(cenario, usuario, faixas):
               else 'alteracao_detectada')
     estado_funcoes = ('indisponivel' if not all(funcoes_antes.values()) or not all(funcoes_depois.values())
                       else 'sem_alteracao_detectada' if funcoes_antes == funcoes_depois else 'alteracao_detectada')
+    from inventario.aplicacao.qualidade_dados import qualidade_premissas
+    from inventario.dominio.qualidade_dados import avaliar, componente
+    qualidade = qualidade_premissas(cenario)
+    origem_faixas = componente('faixas', 'Origem das faixas de sensibilidade', None, None,
+        'Faixas da análise', motivo='O serviço não recebe nem verifica a origem informada na interface.')
     resultado.update(faixas=verificadas, versao_modelo='sauron.sobol-media-interrupcao/1',
                      fontes_antes_sha256=fontes_antes['arquivos_sha256'],
                      fontes_depois_sha256=fontes_depois['arquivos_sha256'], estado_fontes=estado,
                      funcoes_antes_sha256=funcoes_antes, funcoes_depois_sha256=funcoes_depois,
                      estado_funcoes=estado_funcoes, versao_identificacao_funcoes='bytecode-canonico/1',
-                     ambiente_calculo_antes=ambiente_antes, ambiente_calculo_depois=ambiente_depois)
+                     ambiente_calculo_antes=ambiente_antes, ambiente_calculo_depois=ambiente_depois,
+                     qualidade_dados=avaliar(qualidade['componentes'] + [origem_faixas]))
     return resultado
 
 
