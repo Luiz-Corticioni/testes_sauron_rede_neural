@@ -102,12 +102,24 @@ class FluxoSSVC(BancoTesteComBackup):
         resposta = self.client.get('/fila-decisoes/', {'q': self.i.pk})
         self.assertContains(resposta, ultima.resultado['rotulo'])
         self.assertContains(resposta, 'prazo de revisão vencido')
+        self.assertContains(resposta, 'campos básicos mudaram; reavalie')
+        self.assertContains(resposta, 'contexto completo não verificado na fila')
         self.assertContains(resposta, 'Verifique o contexto atual')
         self.assertContains(resposta, self.url)
         self.assertNotContains(resposta, 'regra FW-1')
         self.assertNotContains(resposta, 'CHG-42')
         self.assertEqual(ordem_antes, list(consultar_fila().values_list('pk', flat=True)))
         self.assertEqual(AvaliacaoSSVC.objects.count(), 2)
+
+    def test_fila_indica_comparacao_basica_limitada_ou_indisponivel(self):
+        registro = self.registrar()
+        resposta = self.client.get('/fila-decisoes/', {'q': self.i.pk})
+        self.assertContains(resposta, 'sem mudança detectada nos campos básicos')
+        self.assertContains(resposta, 'contexto completo não verificado na fila')
+        AvaliacaoSSVC.objects.filter(pk=registro.pk).update(contexto={})
+        resposta = self.client.get('/fila-decisoes/', {'q': self.i.pk})
+        self.assertContains(resposta, 'campos básicos não puderam ser verificados')
+        self.assertNotContains(resposta, 'sem mudança detectada nos campos básicos')
 
     def test_fila_deixa_explicita_ausencia_de_avaliacao_ssvc(self):
         resposta = self.client.get('/fila-decisoes/', {'q': self.i.pk})

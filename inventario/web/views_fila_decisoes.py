@@ -57,15 +57,17 @@ def fila(request):
                        .filter(Q(ultima_classificacao__isnull=True) | Q(ultima_classificacao="INCONCLUSIVA"))[:20])
     itens = [explicar(i) for i in pagina]
     from inventario.models import AvaliacaoSSVC
+    from inventario.aplicacao.ssvc import comparar_contexto_basico
     ultima_ssvc = AvaliacaoSSVC.objects.filter(incidencia_id=OuterRef('incidencia_id')).order_by('-criada_em', '-pk')
     avaliacoes = AvaliacaoSSVC.objects.filter(incidencia_id__in=[item['incidencia'].pk for item in itens],
-        pk=Subquery(ultima_ssvc.values('pk')[:1])).only('incidencia_id', 'resultado', 'revisar_em', 'criada_em')
+        pk=Subquery(ultima_ssvc.values('pk')[:1])).only('incidencia_id', 'resultado', 'revisar_em', 'criada_em', 'contexto')
     ssvc_por_incidencia = {avaliacao.incidencia_id: avaliacao for avaliacao in avaliacoes}
     hoje = timezone.localdate()
     for item in itens:
         avaliacao = ssvc_por_incidencia.get(item['incidencia'].pk)
         item['ssvc'] = avaliacao
         item['ssvc_prazo_vencido'] = bool(avaliacao and avaliacao.revisar_em <= hoje)
+        item['ssvc_contexto_basico'] = comparar_contexto_basico(item['incidencia'], avaliacao.contexto) if avaliacao else None
     if request.user.has_perms(LEITURA_DOCUMENTOS):
         from inventario.models import DecisaoAchadoScanner, RelatorioScanner, RevisaoAchadoScanner
         from inventario.aplicacao.decisao_achado_scanner import contexto_divergente

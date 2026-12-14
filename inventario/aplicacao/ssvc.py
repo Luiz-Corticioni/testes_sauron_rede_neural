@@ -13,14 +13,45 @@ from inventario.models import AvaliacaoSSVC, Incidencia
 PERMISSOES_LEITURA = ("inventario.view_incidencia", "inventario.view_ativo", "inventario.view_vulnerabilidade")
 
 
+def contexto_basico(inc):
+    """Campos disponíveis na fila; não inclui relações ou evidências externas."""
+    v, a = inc.vulnerabilidade, inc.ativo
+    return {
+        'incidencia': {k: getattr(inc, k) for k in ('id', 'ativo_id', 'vulnerabilidade_id', 'software_id', 'status', 'versao_afetada')},
+        'ativo': {k: getattr(a, k) for k in ('id', 'status', 'criticidade', 'exposto_internet', 'zona_rede')},
+        'vulnerabilidade': {k: getattr(v, k) for k in ('id', 'cve_id', 'cvss', 'kev', 'epss', 'epss_observacao_id')},
+        'epss_data': v.epss_data.isoformat() if v.epss_data else None,
+    }
+
+
+def comparar_contexto_basico(inc, anterior):
+    if not isinstance(anterior, dict):
+        return 'nao_verificado'
+    atual = contexto_basico(inc)
+    incompleto = False
+    for grupo, valor in atual.items():
+        if grupo not in anterior:
+            incompleto = True
+        elif isinstance(valor, dict):
+            salvo = anterior[grupo]
+            if not isinstance(salvo, dict):
+                incompleto = True
+                continue
+            for campo, atual_campo in valor.items():
+                if campo not in salvo:
+                    incompleto = True
+                elif salvo[campo] != atual_campo:
+                    return 'alterado'
+        elif anterior[grupo] != valor:
+            return 'alterado'
+    return 'nao_verificado' if incompleto else 'sem_alteracao_detectada'
+
+
 def contexto_atual(inc):
     # Somente campos relevantes: sem copiar contatos, senhas ou dados pessoais.
     v, a, s = inc.vulnerabilidade, inc.ativo, inc.software
-    contexto = {"politica_sha256": politica()[2], "incidencia": {k: getattr(inc, k) for k in ("id", "ativo_id", "vulnerabilidade_id", "software_id", "status", "versao_afetada")},
-                "ativo": {k: getattr(a, k) for k in ("id", "status", "criticidade", "exposto_internet", "zona_rede")},
-                "vulnerabilidade": {k: getattr(v, k) for k in ("id", "cve_id", "cvss", "kev", "epss", "epss_observacao_id")},
-                "componente": {k: getattr(s, k) for k in ("id", "nome", "versao", "cpe23")} if s else None,
-                "epss_data": v.epss_data.isoformat() if v.epss_data else None}
+    contexto = {"politica_sha256": politica()[2], **contexto_basico(inc),
+                "componente": {k: getattr(s, k) for k in ("id", "nome", "versao", "cpe23")} if s else None}
     from inventario.models import AchadoComponente, DeclaracaoVEX
     componentes = list(AchadoComponente.objects.filter(incidencia=inc).order_by("pk", "fontes__pk").values(
         "software_id", "software__purl", "software__versao", "cve_id", "fontes__id", "fontes__sha256", "fontes__escopo"))

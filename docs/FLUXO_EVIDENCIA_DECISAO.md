@@ -53,6 +53,11 @@ SSVC para conferir o contexto atual, evidências e necessidade de reavaliação.
 O resumo é acessível a quem já pode consultar a incidência, o ativo e a
 vulnerabilidade, sem mostrar a justificativa nem a remediação na fila. A
 avaliação SSVC não altera automaticamente a ordem ou o estado da incidência.
+A fila compara também os campos básicos registrados de incidência, ativo,
+vulnerabilidade e data EPSS com os valores atuais, indicando divergência ou
+dados antigos insuficientes. A ausência de divergência nesses campos não cobre
+mudanças no conteúdo do componente, em relações, perímetros, VEX ou política;
+o contexto completo precisa ser conferido na tela SSVC.
 
 Uma revisão só aceita uma decisão por incidência. Repetir o mesmo pedido é
 idempotente; para registrar uma decisão diferente, crie outra revisão. A gravação
