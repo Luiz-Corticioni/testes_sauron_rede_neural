@@ -91,7 +91,9 @@ Python, Django e política declarada; hashes não autenticam fontes ou código
 carregado, não cobrem todo o ambiente e a versão declarada da política não é
 verificada contra um registro histórico. O código atual é executado sobre a
 fotografia: isso não prova que ele rodava na data histórica. Um teste compara a
-ordem e as regras da fixture sintética em SQLite e PostgreSQL; ele não comprova
-equivalência para outros dados, ordenações locais ou versões dos bancos. A
+ordem e as regras da mesma fixture sintética em SQLite e PostgreSQL, usando
+quatro combinações de corte, fuso e limiares, inclusive na fronteira local de
+dia e com EPSS antigo. Ele não comprova equivalência para outros dados,
+ordenações locais ou versões dos bancos. A
 reconstituição, proveniência e resultados exigem avaliação independente antes de uso real.
 Não se afirma calibração, efetividade ou superioridade do produto.
