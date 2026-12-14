@@ -58,6 +58,9 @@ vulnerabilidade e data EPSS com os valores atuais, indicando divergência ou
 dados antigos insuficientes. A ausência de divergência nesses campos não cobre
 mudanças no conteúdo do componente, em relações, perímetros, VEX ou política;
 o contexto completo precisa ser conferido na tela SSVC.
+Com a incidência, ativo e vulnerabilidade já carregados, a comparação básica
+não faz consultas adicionais ao banco; a página continua sujeita às demais
+consultas e não há garantia de desempenho sob carga real.
 
 Uma revisão só aceita uma decisão por incidência. Repetir o mesmo pedido é
 idempotente; para registrar uma decisão diferente, crie outra revisão. A gravação

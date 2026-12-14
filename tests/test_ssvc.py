@@ -121,6 +121,15 @@ class FluxoSSVC(BancoTesteComBackup):
         self.assertContains(resposta, 'campos básicos não puderam ser verificados')
         self.assertNotContains(resposta, 'sem mudança detectada nos campos básicos')
 
+    def test_comparacao_basica_nao_consulta_banco_com_relacoes_carregadas(self):
+        from inventario.aplicacao.ssvc import comparar_contexto_basico
+        from inventario.models import Incidencia
+        registro = self.registrar()
+        incidencia = Incidencia.objects.select_related('ativo', 'vulnerabilidade').get(pk=self.i.pk)
+        with self.assertNumQueries(0):
+            estado = comparar_contexto_basico(incidencia, registro.contexto)
+        self.assertEqual(estado, 'sem_alteracao_detectada')
+
     def test_fila_deixa_explicita_ausencia_de_avaliacao_ssvc(self):
         resposta = self.client.get('/fila-decisoes/', {'q': self.i.pk})
         self.assertContains(resposta, 'SSVC: nenhuma avaliação registrada')
