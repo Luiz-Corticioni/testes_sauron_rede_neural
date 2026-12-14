@@ -63,6 +63,8 @@ inteiramente fictícia; seus resultados testam o funcionamento, não o desempenh
 O contrato `alethion.backtest-fila/1` usa a estrutura da fixture, no máximo
 1.000 incidências e 10.000 eventos; timestamps exigem fuso. Uma única data de
 disponibilidade é declarada para a fotografia completa, além das datas EPSS.
+O contrato rejeita campos ausentes ou desconhecidos na raiz e nos registros,
+para não aparentar considerar informações que o executor não processa.
 O executor valida consistência declarada, mas não autentica fontes nem prova
 quando cada campo esteve disponível. `observacao_coerente=false` reconstrói
 EPSS sem vínculo de observação, equivalente para a regra da fila, mas não

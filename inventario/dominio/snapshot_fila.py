@@ -20,6 +20,11 @@ def instante(valor, campo):
 def validar(dados, orcamento, seed):
     if not isinstance(dados, dict) or dados.get('formato') != 'alethion.backtest-fila/1':
         raise ValueError('Formato de fotografia não reconhecido.')
+    campos = {'formato', 'corte', 'fim', 'fuso_local', 'fonte', 'snapshot_observado_em',
+              'snapshot_disponivel_em', 'cobertura_eventos_ate', 'eventos_extraidos_em',
+              'politica', 'incidencias', 'eventos'}
+    if set(dados) != campos:
+        raise ValueError('Campos da fotografia ausentes ou não reconhecidos.')
     if type(orcamento) is not int or not 1 <= orcamento <= 1000 or type(seed) is not int or not 0 <= seed < 2**32:
         raise ValueError('Orçamento ou semente inválidos.')
     corte = instante(dados.get('corte'), 'corte')

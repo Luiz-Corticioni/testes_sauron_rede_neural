@@ -66,6 +66,8 @@ class BacktestFilaAtual(TestCase):
 
     def test_rejeita_dados_posteriores_conflitos_e_identidades_ambiguas(self):
         for alterar in (
+            lambda d: d.update(cobertura_adicional='informação não processada'),
+            lambda d: d.pop('eventos'),
             lambda d: d.update(snapshot_disponivel_em='2025-01-11T00:00:00Z'),
             lambda d: d['incidencias'][5]['epss'].update(disponivel_em='2025-01-11T00:00:00Z'),
             lambda d: d['incidencias'][5]['epss'].update(observado_em='2025-01-01T00:00:00Z'),
