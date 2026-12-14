@@ -85,7 +85,8 @@ O resultado também informa quantas incidências elegíveis têm EPSS ausente,
 incoerente ou coerente porém antigo, e quantas selecionadas em cada estratégia
 não possuem EPSS comparável. A contagem é por incidência, não por CVE única.
 
-A saída inclui hash da entrada e de alguns arquivos em disco antes e depois,
+A saída inclui as datas declaradas da fotografia e da cobertura dos eventos,
+hash da entrada e de alguns arquivos em disco antes e depois,
 Python, Django e política declarada; hashes não autenticam fontes ou código
 carregado, não cobrem todo o ambiente e a versão declarada da política não é
 verificada contra um registro histórico. O código atual é executado sobre a

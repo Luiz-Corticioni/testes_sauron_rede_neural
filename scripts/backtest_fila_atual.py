@@ -99,6 +99,10 @@ def executar(dados, orcamento, seed):
         depois = {nome: hashlib.sha256((raiz / nome).read_bytes()).hexdigest() for nome in codigos}
         return {'formato': 'alethion.resultado-backtest-fila/1', 'fonte_declarada': dados['fonte'],
             'corte': dados['corte'], 'fim': dados['fim'], 'fuso_local': dados['fuso_local'],
+            'snapshot_observado_em': dados['snapshot_observado_em'],
+            'snapshot_disponivel_em': dados['snapshot_disponivel_em'],
+            'cobertura_eventos_ate': dados['cobertura_eventos_ate'],
+            'eventos_extraidos_em': dados['eventos_extraidos_em'],
             'politica_declarada': dados['politica'], 'orcamento': orcamento, 'seed': seed,
             'elegiveis': len(elegiveis), 'excluidas_corrigidas': len(dados['incidencias']) - len(elegiveis),
             'eventos_elegiveis': len(eventos_elegiveis), 'eventos_fora_da_fila': len(atingidas - elegiveis),
