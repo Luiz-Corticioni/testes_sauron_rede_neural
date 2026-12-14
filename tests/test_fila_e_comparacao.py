@@ -45,6 +45,29 @@ class ComparacaoTrivy(SimpleTestCase):
 
 
 class FilaEComparacaoWeb(BancoTeste):
+    def test_fila_por_servico_nao_aumenta_consultas_por_incidencia(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        from inventario.models import MembroPerimetro, PerimetroRelacoes, ServicoNegocio
+        perimetro = PerimetroRelacoes.objects.create(nome='carga-sintetica', descricao='Teste local',
+            criada_por=self.usuario, atualizada_por=self.usuario)
+        MembroPerimetro.objects.create(perimetro=perimetro, ativo=self.a)
+        servico = ServicoNegocio.objects.create(nome='Serviço de teste de consultas', descricao='Teste',
+            responsavel='Equipe fictícia', impacto_interrupcao='Não avaliado', criticidade=4,
+            perimetro=perimetro, criado_por=self.usuario)
+        with CaptureQueriesContext(connection) as poucas:
+            resposta = self.client.get('/fila-decisoes/', {'servico': servico.pk})
+        self.assertEqual(resposta.status_code, 200)
+        vulnerabilidades = [Vulnerabilidade(id=f'VUL-CARGA-{n}', cve_id=f'CVE-2025-{10000+n}',
+            descricao='Sintética', categoria='OUTRA', cvss=5) for n in range(20)]
+        Vulnerabilidade.objects.bulk_create(vulnerabilidades)
+        Incidencia.objects.bulk_create([Incidencia(id=f'INC-CARGA-{n}', ativo=self.a, vulnerabilidade=v)
+                                        for n, v in enumerate(vulnerabilidades)])
+        with CaptureQueriesContext(connection) as muitas:
+            resposta = self.client.get('/fila-decisoes/', {'servico': servico.pk})
+        self.assertEqual(resposta.context['pagina'].paginator.count, 21)
+        self.assertLessEqual(len(muitas), len(poucas) + 2)
+
     def test_recorte_por_servico_exige_permissoes_e_preserva_ordem(self):
         from django.contrib.auth import get_user_model
         from inventario.aplicacao.cobertura import LEITURA
