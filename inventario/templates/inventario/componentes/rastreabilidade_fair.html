@@ -1,0 +1,5 @@
+<article class="panel"><h2>Rastreabilidade do cálculo</h2>
+{% if rastreabilidade %}
+<p>{% if rastreabilidade.estado == 'alteracao_detectada' %}Alteração detectada nos arquivos ou versões observados; repita em ambiente estável.{% elif rastreabilidade.estado == 'sem_alteracao_detectada' %}Nenhuma alteração foi detectada nos indicadores observados antes e depois do cálculo.{% else %}Alguns indicadores não puderam ser observados ou têm estado desconhecido.{% endif %} Arquivos em disco e versões não autenticam o código carregado, a imagem ou todas as dependências.</p>
+{% else %}<p>Indisponível: este registro é anterior à coleta desses indicadores.</p>{% endif %}
+</article>

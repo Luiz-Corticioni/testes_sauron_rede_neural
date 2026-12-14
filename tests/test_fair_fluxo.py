@@ -12,6 +12,24 @@ from .test_fair_matematica import exemplo
 
 
 class FluxoFAIR(BancoTesteComBackup):
+    def test_rastreabilidade_detecta_alteracao_ou_ausencia_sem_mudar_perdas(self):
+        from copy import deepcopy
+        from unittest.mock import patch
+        from inventario.infraestrutura.rastreabilidade_fair import observar
+        cenario = criar(self.modelo(), self.usuario, True)
+        inicial = observar()
+        alterado = deepcopy(inicial)
+        alterado['arquivos_sha256']['inventario/matematica/fair.py'] = '0' * 64
+        ausente = deepcopy(inicial)
+        ausente['arquivos_sha256']['inventario/matematica/fair.py'] = None
+        base = calcular(cenario, self.usuario, n=100, seed=7)
+        self.assertEqual(base['rastreabilidade_calculo']['estado'], 'sem_alteracao_detectada')
+        for final, estado in ((alterado, 'alteracao_detectada'), (ausente, 'indisponivel')):
+            with self.subTest(estado=estado), patch('inventario.aplicacao.fair.observar', side_effect=[inicial, final]):
+                resultado = calcular(cenario, self.usuario, n=100, seed=7)
+            self.assertEqual(resultado['rastreabilidade_calculo']['estado'], estado)
+            self.assertEqual(resultado['perda'], base['perda'])
+
     def test_criacao_revalida_autorizacao_apos_trava(self):
         from unittest.mock import patch
         from inventario.infraestrutura.auditoria import travar_escrita
@@ -265,12 +283,20 @@ class FluxoFAIR(BancoTesteComBackup):
         CenarioFAIR.objects.filter(pk=cenario.pk).update(nome='Nome alterado depois')
         detalhe = self.client.get(f'/fair/{cenario.pk}/execucoes/{registro.pk}/')
         self.assertContains(detalhe, 'Serviço fictício')
+        self.assertContains(detalhe, 'Rastreabilidade do cálculo')
+        self.assertContains(detalhe, 'não autenticam o código carregado')
         self.assertIn('no-store', detalhe['Cache-Control'])
         self.assertNotContains(detalhe, 'Nome alterado depois')
         arquivo = self.client.get(f'/fair/{cenario.pk}/execucoes/{registro.pk}/baixar/')
         self.assertEqual(arquivo.status_code, 200)
         self.assertIn('no-store', arquivo['Cache-Control'])
         self.assertEqual(arquivo.json()['premissas']['nome'], 'Serviço fictício')
+        self.assertEqual(arquivo.json()['resultado']['rastreabilidade_calculo']['estado'], 'sem_alteracao_detectada')
+        anterior = dict(registro.resultado)
+        anterior.pop('rastreabilidade_calculo')
+        ExecucaoFAIR.objects.filter(pk=registro.pk).update(resultado=anterior)
+        self.assertContains(self.client.get(f'/fair/{cenario.pk}/execucoes/{registro.pk}/'),
+                            'Indisponível: este registro é anterior')
         self.assertEqual(self.client.get(f'/fair/999999/execucoes/{registro.pk}/').status_code, 404)
         sem = get_user_model().objects.create_user('sem-exportar-fair')
         self.autenticar(sem)

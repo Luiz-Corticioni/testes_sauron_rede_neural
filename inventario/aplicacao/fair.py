@@ -7,6 +7,7 @@ from django.db import transaction
 from inventario.aplicacao.autorizacao import exigir
 from inventario.infraestrutura.auditoria import registrar_evento, travar_escrita, usar_usuario
 from inventario.infraestrutura.limite_simulacoes import vaga_simulacao
+from inventario.infraestrutura.rastreabilidade_fair import observar, resumir
 from inventario.matematica.fair import simular
 from inventario.models import CenarioFAIR, ExecucaoFAIR
 
@@ -36,7 +37,10 @@ def calcular(cenario, usuario, n=10000, seed=42):
     if cenario.versao_modelo not in ('sauron.fair/30d-v1', 'sauron.fair/30d-v2'):
         raise ValueError('Versão do modelo não suportada; preserve o cenário e procure atualização compatível.')
     with vaga_simulacao():
+        antes = observar()
         resultado = simular(cenario.premissas, n=n, seed=seed)
+        depois = observar()
+    resultado['rastreabilidade_calculo'] = resumir(antes, depois)
     from inventario.aplicacao.qualidade_dados import qualidade_premissas
     resultado['qualidade_dados'] = qualidade_premissas(cenario)
     return resultado
