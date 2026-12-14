@@ -26,6 +26,22 @@ class CowrieTeste(BancoTeste):
         with self.assertRaises(ValidationError):
             converter(b'{"eventid":', LOTE)
 
+    def test_rejeita_linha_ambigua_sem_gravar_eventos(self):
+        endereco = f"/honeypot/{self.sensor.pk}/cowrie/"
+        exemplos = [
+            (b'{"eventid":"cowrie.session.connect","eventid":"cowrie.login.success",'
+             b'"timestamp":"2026-11-13T12:00:00Z","src_ip":"192.0.2.10"}'),
+            b'{"eventid":"ignorado","extra":{"campo":1,"campo":2}}',
+            b'{"eventid":"ignorado","extra":NaN}',
+        ]
+        for ambiguo in exemplos:
+            with self.subTest(linha=ambiguo):
+                resposta = self.client.post(endereco, {
+                    "arquivo": SimpleUploadedFile("cowrie.jsonl", self.conteudo + b'\n' + ambiguo), "lote": LOTE})
+                self.assertEqual(resposta.status_code, 200)
+                self.assertTrue(resposta.context['form'].errors)
+                self.assertFalse(EventoHoneypot.objects.exists())
+
     def test_previa_confirmacao_idempotencia_e_segredos(self):
         endereco = f"/honeypot/{self.sensor.pk}/cowrie/"
         def upload():

@@ -12,6 +12,7 @@ from django.utils.dateparse import parse_datetime
 
 from inventario.aplicacao.autorizacao import exigir
 from inventario.aplicacao.operacao import emitir_alerta
+from inventario.dominio.observacoes import pares_unicos, rejeitar_constante
 from inventario.infraestrutura.auditoria import registrar_evento, travar_escrita, usar_usuario
 from inventario.models import EventoHoneypot, SensorHoneypot, RevisaoEventoHoneypot, PoliticaRetencaoHoneypot
 
@@ -24,7 +25,7 @@ def validar_lote(conteudo):
     if not isinstance(conteudo, bytes) or len(conteudo) > LIMITE_BYTES:
         raise ValidationError("Arquivo inválido ou maior que 1 MB.")
     try:
-        lote = json.loads(conteudo.decode("utf-8"))
+        lote = json.loads(conteudo.decode("utf-8"), object_pairs_hook=pares_unicos, parse_constant=rejeitar_constante)
     except (UnicodeDecodeError, ValueError, RecursionError) as erro:
         raise ValidationError("Arquivo deve conter JSON UTF-8 válido.") from erro
     if not isinstance(lote, list) or not 1 <= len(lote) <= LIMITE_EVENTOS:

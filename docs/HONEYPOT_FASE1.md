@@ -36,6 +36,11 @@ O `id` é fornecido por quem prepara o arquivo e deve ser estável e único para
 
 Campos extras, incluindo senha, usuário e comando, são rejeitados em vez de armazenados. Uma repetição idêntica é ignorada; a reutilização do mesmo ID com conteúdo diferente rejeita o lote inteiro. A importação e seus alertas acontecem na mesma transação. O sistema agrupa novos eventos por sensor e dia UTC, usando o mecanismo existente de supressão de alertas; depois de reconhecido, um alerta pode permanecer suprimido pelo período configurado. Não há processamento automático ou envio de notificações externas nesta fase.
 
+O JSON reduzido e cada linha do replay Cowrie rejeitam campos duplicados e
+constantes não finitas explícitas, inclusive em objetos aninhados. Uma linha
+ambígua invalida o arquivo inteiro, inclusive quando seu tipo seria ignorado;
+essa verificação não autentica o sensor nem confirma o evento.
+
 ## Privacidade e operação
 
 O IP de origem é armazenado para investigação e pode ser dado pessoal. A leitura requer permissões de sensor, evento e ativo; o acesso administrativo deve ser restrito. O backup lógico cifrado inclui esses registros. A rotina agendada elimina IPs e revisões vencidos conforme o prazo configurado; veja a seção de retenção abaixo. Não há encaminhamento automático a SIEM; defina responsabilidades antes de importar dados reais. A auditoria registra quem criou ou editou sensor e quem importou um lote, além de contagens, sem registrar os IPs do lote nessa entrada de auditoria.

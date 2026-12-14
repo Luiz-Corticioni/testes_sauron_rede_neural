@@ -47,6 +47,15 @@ class HoneypotTeste(BancoTesteComBackup):
             importar_eventos(self.sensor.pk, arquivo(evento("novo"), evento(ip="192.0.2.99")), self.usuario)
         self.assertEqual(EventoHoneypot.objects.count(), 1)
 
+    def test_json_ambiguo_nao_grava_lote_nem_alerta(self):
+        valido = json.dumps(evento('primeiro')).encode()
+        ambiguo = (b'{"id":"segundo","observado_em":"2026-11-13T12:00:00Z",'
+                   b'"origem_ip":"192.0.2.10","origem_ip":"192.0.2.11","tipo":"CONEXAO"}')
+        with self.assertRaises(ValidationError):
+            importar_eventos(self.sensor.pk, b'[' + valido + b',' + ambiguo + b']', self.usuario)
+        self.assertFalse(EventoHoneypot.objects.exists())
+        self.assertFalse(Alerta.objects.filter(tipo='HONEYPOT').exists())
+
     def test_rejeita_campos_sensiveis_dados_invalidos_e_limites(self):
         ruim = evento() | {"password": "nao registrar"}
         exemplos = [arquivo(ruim), arquivo(evento(ip="não é IP")), arquivo(evento(ip="fe80::1%eth0")), arquivo(evento(tipo="INVALIDO")),
