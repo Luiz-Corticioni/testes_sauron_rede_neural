@@ -78,3 +78,12 @@ class RedirecionamentoFontes(SimpleTestCase):
             criar.return_value.open.return_value = resposta
             with self.assertRaises(IntegracaoCVEError):
                 _baixar_json(self.origem)
+
+    def test_resposta_ambigua_ou_constante_nao_finita_e_recusada(self):
+        for corpo in (b'{"data":{"valor":1,"valor":2}}', b'{"data":NaN}'):
+            with self.subTest(corpo=corpo):
+                resposta = addinfourl(BytesIO(corpo), Message(), self.origem, 200)
+                with patch('inventario.infraestrutura.cve_client.build_opener') as criar:
+                    criar.return_value.open.return_value = resposta
+                    with self.assertRaises(IntegracaoCVEError):
+                        _baixar_json(self.origem)

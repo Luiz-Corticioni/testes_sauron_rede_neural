@@ -11,6 +11,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from inventario.dominio.observacoes import pares_unicos, rejeitar_constante
 from inventario.infraestrutura.arquivos import salvar_json_atomico, trava_arquivo
 
 URL_KEV = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
@@ -78,7 +79,7 @@ def _baixar_json(url, api_key=None):
                 if total > MAXIMO_DOWNLOAD:
                     raise IntegracaoCVEError("Resposta externa excede 10 MB.")
                 partes.append(parte)
-            dados = json.loads(b"".join(partes))
+            dados = json.loads(b"".join(partes), object_pairs_hook=pares_unicos, parse_constant=rejeitar_constante)
             if not isinstance(dados, dict):
                 raise IntegracaoCVEError("A fonte externa não retornou um objeto JSON.")
             return dados

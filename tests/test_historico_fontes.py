@@ -1,7 +1,10 @@
 import os
+from email.message import Message
+from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from urllib.response import addinfourl
 
 from django.conf import settings
 from django.utils import timezone
@@ -82,6 +85,21 @@ class HistoricoConsultaFontes(BancoTeste):
         self.assertEqual(estado["ultima"]["estado"], "resposta")
         self.assertEqual(estado["ultima_falha"]["estado"], "falha")
         self.assertNotIn("segredo", (settings.DATA_DIR / "estado_fontes" / "kev.json").read_text())
+
+    def test_kev_ambiguo_preserva_cache_e_registra_falha(self):
+        caminho = settings.DATA_DIR / 'kev.json'
+        cliente = CisaKevClient(caminho)
+        with patch('inventario.infraestrutura.cve_client._baixar_json', return_value={'vulnerabilities': []}):
+            cliente.atualizar(forcar=True)
+        anterior = caminho.read_bytes()
+        resposta = addinfourl(BytesIO(b'{"vulnerabilities":[],"vulnerabilities":[]}'),
+                              Message(), 'https://www.cisa.gov/', 200)
+        with patch('inventario.infraestrutura.cve_client.build_opener') as criar:
+            criar.return_value.open.return_value = resposta
+            with self.assertRaises(IntegracaoCVEError):
+                cliente.atualizar(forcar=True)
+        self.assertEqual(caminho.read_bytes(), anterior)
+        self.assertEqual(ler_estado('kev')['ultima']['estado'], 'falha')
 
     def test_importacao_scanner_registra_falha_e_sucesso_apos_commit(self):
         import json

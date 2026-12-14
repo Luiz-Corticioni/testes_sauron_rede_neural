@@ -55,3 +55,9 @@ verificação humana, testes de cobertura do scanner ou homologação em produç
 
 Registros locais ou respostas JSON com aninhamento excessivo são tratados como
 inválidos; a ausência de um registro confiável não comprova falha da fonte.
+## Validação de respostas externas
+
+O transporte de CISA, NVD e FIRST rejeita JSON com chaves repetidas ou
+constantes não finitas explícitas. Uma falha de atualização KEV não substitui o
+cache anterior; confira sua idade e o estado da consulta antes de usá-lo. A
+validação de formato não autentica o conteúdo nem garante dados completos.
