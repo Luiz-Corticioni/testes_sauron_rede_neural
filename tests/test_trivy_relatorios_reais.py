@@ -1,4 +1,5 @@
 """Ensaio opcional com dois relatórios reais fornecidos fora do repositório."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,10 @@ from .base import BancoTeste
 
 
 DIRETORIO = os.environ.get("SAURON_TRIVY_REPORTS_DIR")
+HASHES_ESPERADOS = (
+    'c93d65ee739cf7b3402b5eca3e5adc017a1379a29de42e6c7a529bbcf4dab31a',
+    'dbacae43990745f25197b0a58e17528fc1386d01e5d53318ada9d9064fdf2065',
+)
 
 
 @skipUnless(DIRETORIO, "Forneça SAURON_TRIVY_REPORTS_DIR com relatórios reais autorizados.")
@@ -23,6 +28,8 @@ class FluxoTrivyReal(BancoTeste):
     def test_dois_relatorios_com_perfis_e_contexto_inalterado(self):
         arquivos = [Path(DIRETORIO) / nome for nome in ("relatorio-antes.json", "relatorio-depois.json")]
         conteudos = [p.read_bytes() for p in arquivos]
+        self.assertEqual(tuple(hashlib.sha256(conteudo).hexdigest() for conteudo in conteudos), HASHES_ESPERADOS,
+                         'Os arquivos não são o par do ensaio documentado.')
         documentos = [json.loads(c) for c in conteudos]
         configurar_grupos()
         contas = {}

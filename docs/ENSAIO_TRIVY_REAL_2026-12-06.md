@@ -24,6 +24,12 @@ Os arquivos originais ficaram fora do repositório, no diretório local de
 laboratório `trivy-lab`; não são dados de produção. Nenhum achado foi ignorado.
 Os arquivos completos, e não uma versão adaptada ou editada, foram importados.
 
+Em 14/12/2026, o ensaio foi repetido no commit `0eb8501` em SQLite temporário
+e PostgreSQL 16 descartável, com os arquivos originais montados somente para
+leitura e hashes conferidos. O teste posterior também exige esses hashes para
+evitar confundir outros relatórios com este par. O hash identifica os bytes;
+não autentica a origem nem prova cobertura de outro ambiente.
+
 ## Resultado do fluxo
 
 A comparação resultou em **8 adicionados, 4 persistentes e 13 ausentes**,
