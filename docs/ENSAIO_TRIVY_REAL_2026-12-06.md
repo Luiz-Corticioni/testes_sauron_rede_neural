@@ -30,6 +30,13 @@ leitura e hashes conferidos. O teste posterior também exige esses hashes para
 evitar confundir outros relatórios com este par. O hash identifica os bytes;
 não autentica a origem nem prova cobertura de outro ambiente.
 
+O teste estendido foi executado em SQLite e PostgreSQL com o código da aplicação
+`b8bec95`. Ele usa também uma incidência e um serviço fictícios para vincular
+a revisão inconclusiva a uma decisão de investigar, conferir o hash do relatório
+e abrir a incidência na fila filtrada pelo serviço. A decisão não muda o estado
+da incidência. As contas continuam fictícias e a associação do ativo ao serviço
+é declarada; esse percurso não demonstra exploração ou impacto real.
+
 ## Resultado do fluxo
 
 A comparação resultou em **8 adicionados, 4 persistentes e 13 ausentes**,

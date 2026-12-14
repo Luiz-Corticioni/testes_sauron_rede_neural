@@ -12,7 +12,8 @@ from django.urls import reverse
 
 from inventario.aplicacao.comparacao_scanner import comparar_relatorios
 from inventario.management.commands.configurar_grupos import configurar_grupos
-from inventario.models import Incidencia, RelatorioScanner, RevisaoAchadoScanner
+from inventario.models import (DecisaoAchadoScanner, Incidencia, MembroPerimetro, PerimetroRelacoes,
+    RelatorioScanner, RevisaoAchadoScanner, ServicoNegocio, Vulnerabilidade)
 from .base import BancoTeste
 
 
@@ -85,3 +86,29 @@ class FluxoTrivyReal(BancoTeste):
         self.assertEqual(resposta.status_code, 302)
         self.assertTrue(RevisaoAchadoScanner.objects.filter(relatorio=atual, autor=contas["revisora"]).exists())
         self.assertEqual(Incidencia.objects.count(), antes)
+        indice = resultado['persistentes'][0]['indice_atual']
+        revisao = RevisaoAchadoScanner.objects.get(relatorio=atual, indice=indice, autor=contas['revisora'])
+        cve = atual.achados[indice]['cve']
+        vulnerabilidade = Vulnerabilidade.objects.create(id='VUL-TRIVY-LAB', cve_id=cve,
+            descricao='CVE do ensaio de laboratório', categoria='OUTRA', cvss=5)
+        incidencia = Incidencia.objects.create(id='INC-TRIVY-LAB', ativo=self.a, vulnerabilidade=vulnerabilidade)
+        estado = incidencia.status
+        perimetro = PerimetroRelacoes.objects.create(nome='trivy-lab-servico', descricao='Recorte fictício',
+            criada_por=self.usuario, atualizada_por=self.usuario)
+        MembroPerimetro.objects.create(perimetro=perimetro, ativo=self.a)
+        servico = ServicoNegocio.objects.create(nome='Serviço do ensaio Trivy', descricao='Serviço fictício',
+            responsavel='Equipe fictícia', impacto_interrupcao='Não estimado', criticidade=4,
+            perimetro=perimetro, criado_por=self.usuario)
+        hash_arquivo = atual.arquivos_origem.get().sha256_arquivo
+        resposta = self.client.post(revisar, {'acao': 'decidir', 'revisao_id': revisao.pk,
+            'incidencia_id': incidencia.pk, 'decisao': 'INVESTIGAR', 'justificativa': 'Revisar aplicabilidade',
+            'arquivo_sha256': hash_arquivo, 'confirmar': 'on'})
+        self.assertEqual(resposta.status_code, 302)
+        decisao = DecisaoAchadoScanner.objects.get(revisao=revisao, incidencia=incidencia)
+        self.assertEqual(decisao.arquivo.sha256_arquivo, HASHES_ESPERADOS[1])
+        incidencia.refresh_from_db()
+        self.assertEqual(incidencia.status, estado)
+        fila = self.client.get(reverse('fila_decisoes'), {'servico': servico.pk, 'q': incidencia.pk})
+        self.assertContains(fila, incidencia.pk)
+        self.assertContains(fila, 'Última decisão histórica de scanner')
+        self.assertContains(fila, 'Serviço do ensaio Trivy')
