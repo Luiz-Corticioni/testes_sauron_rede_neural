@@ -12,6 +12,37 @@ from .test_fair_matematica import exemplo
 
 
 class FluxoFAIR(BancoTesteComBackup):
+    def test_comando_verifica_indicadores_fair_sem_expor_premissas(self):
+        from io import StringIO
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+        cenario = criar(self.modelo(), self.usuario, True)
+        _, registro = executar(cenario, self.usuario, n=100, seed=7, guardar=True)
+        resposta = self.client.get(f'/fair/{cenario.pk}/execucoes/{registro.pk}/baixar/')
+        self.assertEqual(resposta.status_code, 200)
+        documento = resposta.json()
+        documento['premissas']['origem_perdas'] = 'informação sensível'
+        with TemporaryDirectory() as pasta:
+            caminho = Path(pasta) / 'fair.json'
+            caminho.write_text(json.dumps(documento), encoding='utf-8')
+            saida = StringIO()
+            call_command('verificar_ambiente_fair', str(caminho), stdout=saida)
+            self.assertIn('arquivos_sha256: compatível', saida.getvalue())
+            self.assertNotIn('informação sensível', saida.getvalue())
+            documento['resultado']['rastreabilidade_calculo']['depois']['arquitetura'] = 'outra'
+            caminho.write_text(json.dumps(documento), encoding='utf-8')
+            with self.assertRaises(CommandError):
+                call_command('verificar_ambiente_fair', str(caminho), stdout=StringIO())
+            caminho.write_text('{"resultado":{},"resultado":{}}', encoding='utf-8')
+            with self.assertRaises(CommandError):
+                call_command('verificar_ambiente_fair', str(caminho), stdout=StringIO())
+            caminho.write_text('{"resultado":{}}', encoding='utf-8')
+            with self.assertRaises(CommandError):
+                call_command('verificar_ambiente_fair', str(caminho), stdout=StringIO())
+
     def test_rastreabilidade_detecta_alteracao_ou_ausencia_sem_mudar_perdas(self):
         from copy import deepcopy
         from unittest.mock import patch

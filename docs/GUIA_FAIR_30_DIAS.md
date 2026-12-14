@@ -54,6 +54,16 @@ detectadas ou indicadores ausentes; registros antigos permanecem sem esses dados
 Essas observações não identificam todo o código carregado, dependências ou imagem
 e não autenticam o resultado. Preserve também o ambiente e o artefato originais.
 
+Para comparar um JSON de execução guardada com o processo local, execute:
+
+```sh
+python manage.py verificar_ambiente_fair /caminho/execucao.json
+```
+
+O comando não exibe as premissas e retorna erro em indicadores ausentes ou
+divergentes, inclusive em registros anteriores à coleta. Ele não autentica o
+arquivo nem a imagem e não garante que um recálculo terá o mesmo resultado.
+
 Na comparação, é possível informar uma intervenção e, opcionalmente, seu custo adicional estimado nos mesmos 30 dias. Para subtrair o custo, informe sua fonte e confirme que ele não aparece nas parcelas das duas análises. O resultado é uma diferença entre médias simuladas menos o custo declarado: não comprova eficácia, lucro ou retorno. A intervenção e o custo são temporários e não ficam gravados; consulte [o relatório](RELATORIO_COMPARACAO_INTERVENCOES.md).
 
 Na ficha de uma análise, **Examinar sensibilidade de uma premissa** compara os extremos de uma faixa já informada. A análise varia um fator por vez e não mede causalidade nem calcula valor da informação. Os resultados são temporários. Consulte [sensibilidade FAIR](RELATORIO_SENSIBILIDADE_FAIR.md).

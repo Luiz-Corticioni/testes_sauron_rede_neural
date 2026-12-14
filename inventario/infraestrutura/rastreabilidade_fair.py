@@ -34,3 +34,21 @@ def resumir(antes, depois):
               'sem_alteracao_detectada' if antes == depois else 'alteracao_detectada')
     return {'versao': 'alethion.fair-observacoes/1', 'antes': antes, 'depois': depois, 'estado': estado,
             'limite': 'Arquivos em disco e versões observadas não autenticam código carregado, imagem ou dependências.'}
+
+
+def comparar(registro):
+    """Compara somente os indicadores disponíveis, sem autenticar o registro."""
+    atual = observar()
+    if not isinstance(registro, dict):
+        registro = {}
+    antes, depois = registro.get('antes'), registro.get('depois')
+    if not isinstance(antes, dict) or not isinstance(depois, dict):
+        antes, depois = {}, {}
+    valido = registro.get('versao') == 'alethion.fair-observacoes/1' and registro.get('estado') == 'sem_alteracao_detectada'
+    campos = ('python', 'implementacao_python', 'arquitetura', 'django', 'numpy', 'arquivos_sha256')
+    verificacoes = {}
+    for campo in campos:
+        valor = atual[campo]
+        disponivel = bool(valor) and (campo != 'arquivos_sha256' or all(valor.values()))
+        verificacoes[campo] = bool(valido and disponivel and antes.get(campo) == depois.get(campo) == valor)
+    return verificacoes
