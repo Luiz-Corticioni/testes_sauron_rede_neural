@@ -23,7 +23,16 @@ class Command(BaseCommand):
             documento = json.loads(conteudo, object_pairs_hook=pares_unicos, parse_constant=rejeitar_constante)
             if not isinstance(documento, dict) or not isinstance(documento.get('resultado'), dict):
                 raise ValueError('Resultado FAIR ausente.')
-            verificacoes = comparar(documento['resultado'].get('rastreabilidade_calculo'))
+            resultado = documento['resultado']
+            modelo = documento.get('versao_modelo')
+            if (modelo not in ('sauron.fair/30d-v1', 'sauron.fair/30d-v2')
+                    or resultado.get('versao_modelo') != modelo
+                    or type(documento.get('n')) is not int or type(resultado.get('n')) is not int
+                    or documento['n'] != resultado['n']
+                    or type(documento.get('seed')) is not int or type(resultado.get('seed')) is not int
+                    or documento['seed'] != resultado['seed']):
+                raise ValueError('Metadados FAIR ausentes ou inconsistentes.')
+            verificacoes = comparar(resultado.get('rastreabilidade_calculo'))
         except (OSError, UnicodeDecodeError, ValueError, TypeError, RecursionError) as erro:
             raise CommandError(f'Não foi possível verificar a exportação: {erro}') from erro
         for campo, igual in verificacoes.items():

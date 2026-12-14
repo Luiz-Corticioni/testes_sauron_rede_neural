@@ -60,7 +60,8 @@ Para comparar um JSON de execução guardada com o processo local, execute:
 python manage.py verificar_ambiente_fair /caminho/execucao.json
 ```
 
-O comando não exibe as premissas e retorna erro em indicadores ausentes ou
+O comando confere a consistência declarada de modelo, semente e número de
+simulações entre o envelope e o resultado. Não exibe as premissas e retorna erro em indicadores ausentes ou
 divergentes, inclusive em registros anteriores à coleta. Ele não autentica o
 arquivo nem a imagem e não garante que um recálculo terá o mesmo resultado.
 
