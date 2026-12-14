@@ -50,7 +50,7 @@ def extrair_osv(conteudo, observado_em):
                     identidade = vulnerabilidade.get('id')
                     if not isinstance(identidade, str) or not identidade or len(identidade) > 200:
                         raise ValidationError('Identificador de vulnerabilidade inválido.')
-                    ids = [a for a in [identidade, *aliases] if isinstance(a, str) and re.fullmatch(r'CVE-\d{4}-\d{4,}', a)]
+                    ids = [a for a in [identidade, *aliases] if isinstance(a, str) and re.fullmatch(r'CVE-[0-9]{4}-[0-9]{4,21}', a)]
                     if not ids or not all(isinstance(v, str) and 0 < len(v) <= 200 for v in (nome, versao, ecossistema)):
                         ignorados += 1
                         continue

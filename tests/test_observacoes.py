@@ -17,6 +17,18 @@ from .base import BancoTeste
 
 
 class Adaptadores(TestCase):
+    def test_cve_nao_aceita_digitos_unicode_nos_perfis_trivy_e_grype(self):
+        for cve in ('CVE-２０２５-1234', 'CVE-2025-١٢٣٤'):
+            trivy = {'SchemaVersion': 2, 'Results': [{'Target': 'alvo', 'Vulnerabilities': [
+                {'VulnerabilityID': cve, 'PkgName': 'lib', 'InstalledVersion': '1'}]}]}
+            grype = {'matches': [{'vulnerability': {'id': cve}, 'artifact': {'name': 'lib', 'version': '1'}}]}
+            for formato, dados in (('trivy', trivy), ('grype', grype)):
+                with self.subTest(cve=cve, formato=formato):
+                    self.assertEqual(extrair(formato, json.dumps(dados).encode()), ([], 1))
+            csv = f'Host,Port,Protocol,Plugin ID,CVE\n192.0.2.1,443,tcp,100,{cve}\n'.encode()
+            with self.subTest(cve=cve, formato='nessus'), self.assertRaises(ValueError):
+                extrair('nessus', csv)
+
     def test_trivy_com_achados_exige_alvo_e_separa_alvos_distintos(self):
         item = {'VulnerabilityID': 'CVE-2025-1234', 'PkgName': 'lib', 'InstalledVersion': '1'}
         for alvo in (None, '', '  '):

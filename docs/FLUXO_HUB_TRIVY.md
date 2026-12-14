@@ -16,6 +16,11 @@ A avaliação humana permanece necessária e a comparação não modifica incid�
    escopo, origem e conjunto de alvos. Consulte as limitações de cobertura e de
    formato na própria tela. O perfil aceito é restrito e exige `CreatedAt` com
    fuso. Não há garantia de compatibilidade com toda saída de Trivy.
+   Os perfis Trivy e OSV do scanner reconhecem CVEs com dígitos ASCII e até 30
+   caracteres; identificadores fora desse contrato são contados como ignorados.
+   Os perfis de observações CSV recusam listas de CVEs inválidas. Isso não
+   verifica se a CVE existe ou se o componente está realmente afetado. Dados
+   importados antes da alteração não são reprocessados automaticamente.
 4. Em Comparar relatórios, confira contexto, datas, contagem de ignorados e
    achados adicionados, persistentes e ausentes. A identidade dos alvos não
    garante que configurações, bases de dados e cobertura tenham sido iguais.

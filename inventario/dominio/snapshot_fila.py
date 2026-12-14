@@ -67,7 +67,7 @@ def validar(dados, orcamento, seed):
             raise ValueError('Identificador de incidência inválido ou duplicado.')
         if not isinstance(ativo, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,30}', ativo):
             raise ValueError('Identificador de ativo inválido.')
-        if not isinstance(cve, str) or not re.fullmatch(r'CVE-\d{4}-\d{4,}', cve) or len(cve) > 30:
+        if not isinstance(cve, str) or not re.fullmatch(r'CVE-[0-9]{4}-[0-9]{4,21}', cve):
             raise ValueError('CVE inválida.')
         if (ativo, cve) in pares:
             raise ValueError('Incidência duplicada para ativo e CVE.')

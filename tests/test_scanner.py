@@ -19,6 +19,15 @@ class ScannerTeste(BancoTeste):
     def upload(self):
         return SimpleUploadedFile("trivy.json", json.dumps(self.doc).encode())
 
+    def test_cve_exige_digitos_ascii_e_limite_de_tamanho(self):
+        itens = self.doc['Results'][0]['Vulnerabilities']
+        for cve in ('CVE-２０２６-1234', 'CVE-2026-١٢٣٤', 'CVE-2026-' + '1' * 22,
+                    'CVE-2026-' + '1' * 21):
+            itens.append({'VulnerabilityID': cve, 'PkgName': 'lib', 'InstalledVersion': '1'})
+        _, achados, ignorados, _ = extrair(json.dumps(self.doc).encode())
+        self.assertEqual(ignorados, 4)
+        self.assertEqual({x['cve'] for x in achados}, {'CVE-2026-12345', 'CVE-2026-' + '1' * 21})
+
     def test_importacao_exige_previa_e_nao_cria_incidencias(self):
         dados = {"ativo": self.a.pk, "escopo": "imagem", "origem": "Trivy local"}
         antes = Incidencia.objects.count()

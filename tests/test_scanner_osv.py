@@ -22,6 +22,14 @@ class ScannerOSV(BancoTeste):
     def arquivo(self):
         return SimpleUploadedFile('osv.json', json.dumps(self.documento).encode())
 
+    def test_alias_cve_exige_digitos_ascii_e_limite_de_tamanho(self):
+        vulns = self.documento['results'][0]['packages'][0]['vulnerabilities']
+        vulns.append({'id': 'GHSA-invalido', 'aliases': ['CVE-２０２４-1234', 'CVE-2024-' + '1' * 22]})
+        vulns.append({'id': 'GHSA-limite', 'aliases': ['CVE-2024-' + '1' * 21]})
+        _, achados, ignorados, _ = extrair_osv(json.dumps(self.documento).encode(), self.data)
+        self.assertEqual(ignorados, 2)
+        self.assertEqual({x['cve'] for x in achados}, {'CVE-2024-12345', 'CVE-2024-' + '1' * 21})
+
     def test_previa_confirmacao_revisao_e_deduplicacao(self):
         antes = Incidencia.objects.count()
         resposta = self.client.post('/scanner/', self.dados | {'arquivo': self.arquivo()})

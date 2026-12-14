@@ -37,7 +37,7 @@ def registrar_falha(formato, etapa, usuario):
 
 def _achado_trivy(item):
     cve, nome, versao = (item.get(k) for k in ("VulnerabilityID", "PkgName", "InstalledVersion"))
-    if not all(isinstance(v, str) for v in (cve, nome, versao)) or not re.fullmatch(r"CVE-\d{4}-\d{4,}", cve) or not nome or not versao or len(nome) > 200 or len(versao) > 200:
+    if not all(isinstance(v, str) for v in (cve, nome, versao)) or not re.fullmatch(r"CVE-[0-9]{4}-[0-9]{4,21}", cve) or not nome or not versao or len(nome) > 200 or len(versao) > 200:
         return None
     return cve, nome, versao
 

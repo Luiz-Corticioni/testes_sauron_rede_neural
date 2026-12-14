@@ -66,6 +66,7 @@ class BacktestFilaAtual(TestCase):
 
     def test_rejeita_dados_posteriores_conflitos_e_identidades_ambiguas(self):
         for alterar in (
+            lambda d: d['incidencias'][0].update(cve='CVE-２０２５-0001'),
             lambda d: d.update(cobertura_adicional='informação não processada'),
             lambda d: d.pop('eventos'),
             lambda d: d.update(snapshot_disponivel_em='2025-01-11T00:00:00Z'),

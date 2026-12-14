@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 LIMITE_BYTES = 2 * 1024 * 1024
 LIMITE_ITENS = 5000
 FORMATOS = ("trivy", "grype", "openvas", "nessus", "glpi_csv", "glpi_json", "firewall", "wazuh")
-CVE = re.compile(r"CVE-\d{4}-\d{4,21}$", re.IGNORECASE)
+CVE = re.compile(r"CVE-[0-9]{4}-[0-9]{4,21}$", re.IGNORECASE)
 
 
 def texto(valor, nome, limite=200):
