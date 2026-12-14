@@ -23,6 +23,11 @@ A avaliação humana permanece necessária e a comparação não modifica incid�
 5. Usuários com acesso à leitura de serviços podem consultar os serviços cujos
    perímetros incluem o ativo. Essa associação é declarada e não comprova
    dependência, impacto ou exploração. São exibidos até 50 serviços.
+   Na ficha do serviço, o link para a fila seleciona incidências não encerradas
+   de ativos do perímetro atual. A seleção exige as permissões de leitura do
+   serviço e da fila, não muda a ordenação nem prova impacto no serviço. A fila
+   também aceita o identificador do serviço no formulário; filtros inválidos ou
+   sem autorização não exibem o inventário completo por engano.
 6. Com as permissões de escrita para documentos, abra a revisão do achado pela
    comparação. Se houver uma incidência com o mesmo ativo e CVE, ela aparece
    como possível contexto: confirme componente, versão e aplicabilidade. São

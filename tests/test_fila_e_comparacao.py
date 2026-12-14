@@ -45,6 +45,41 @@ class ComparacaoTrivy(SimpleTestCase):
 
 
 class FilaEComparacaoWeb(BancoTeste):
+    def test_recorte_por_servico_exige_permissoes_e_preserva_ordem(self):
+        from django.contrib.auth import get_user_model
+        from inventario.aplicacao.cobertura import LEITURA
+        from inventario.models import MembroPerimetro, PerimetroRelacoes, ServicoNegocio
+        perimetro = PerimetroRelacoes.objects.create(nome='critico-teste', descricao='Perímetro declarado',
+            criada_por=self.usuario, atualizada_por=self.usuario)
+        MembroPerimetro.objects.create(perimetro=perimetro, ativo=self.a)
+        servico = ServicoNegocio.objects.create(nome='Serviço crítico sintético', descricao='Teste',
+            responsavel='Equipe', impacto_interrupcao='Estimativa', criticidade=4,
+            perimetro=perimetro, criado_por=self.usuario)
+        esperado = list(consultar_fila().filter(ativo=self.a).values_list('pk', flat=True))
+        resposta = self.client.get('/fila-decisoes/', {'servico': servico.pk})
+        self.assertEqual([item['incidencia'].pk for item in resposta.context['itens']], esperado)
+        self.assertContains(resposta, 'Serviço crítico sintético')
+        self.assertContains(resposta, 'não comprova impacto no serviço')
+        self.assertNotContains(resposta, 'INC-0002')
+        self.assertContains(self.client.get(f'/servicos-negocio/{servico.pk}/'),
+                            f'/fila-decisoes/?servico={servico.pk}')
+        for invalido in ('invalido', '999999999999999999', '9999999999999999999', '-1'):
+            with self.subTest(servico=invalido):
+                pagina = self.client.get('/fila-decisoes/', {'servico': invalido})
+                self.assertContains(pagina, 'Serviço não encontrado ou identificador inválido')
+                self.assertEqual(pagina.context['pagina'].paginator.count, 0)
+        leitor = get_user_model().objects.create_user('leitor-fila-servico')
+        leitor.user_permissions.set(Permission.objects.filter(content_type__app_label='inventario',
+            codename__in=['view_incidencia', 'view_ativo', 'view_vulnerabilidade']))
+        self.autenticar(leitor)
+        pagina = self.client.get('/fila-decisoes/', {'servico': servico.pk})
+        self.assertNotContains(pagina, 'Serviço crítico sintético')
+        self.assertEqual(pagina.context['pagina'].paginator.count, 0)
+        leitor.user_permissions.add(*Permission.objects.filter(content_type__app_label='inventario',
+            codename__in=[p.split('.')[1] for p in (*LEITURA, 'inventario.view_serviconegocio')]))
+        self.autenticar(leitor)
+        self.assertContains(self.client.get('/fila-decisoes/', {'servico': servico.pk}), 'Serviço crítico sintético')
+
     def test_filtra_estado_e_decisao_sem_alterar_dados(self):
         Incidencia.objects.filter(pk=self.i.pk).update(status="TRATAMENTO", decisao_pendente="MITIGADA")
         outra = Incidencia.objects.exclude(pk=self.i.pk).first()

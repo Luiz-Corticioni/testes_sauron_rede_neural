@@ -1,3 +1,4 @@
+import re
 from django.core.paginator import Paginator
 from django import forms
 from django.contrib import messages
@@ -37,6 +38,23 @@ def fila(request):
         qs = qs.filter(decisao_pendente="")
     elif decisao:
         qs = qs.none()
+    from inventario.aplicacao.cobertura import LEITURA as LEITURA_COBERTURA
+    pode_filtrar_servico = request.user.has_perms((*LEITURA_COBERTURA, 'inventario.view_serviconegocio'))
+    servico_texto = request.GET.get('servico', '').strip()
+    servico_selecionado = None
+    servico_invalido = False
+    if servico_texto:
+        if (pode_filtrar_servico and re.fullmatch(r'[1-9][0-9]{0,18}', servico_texto)
+                and int(servico_texto) <= 2**63 - 1):
+            from inventario.models import MembroPerimetro, ServicoNegocio
+            servico_selecionado = ServicoNegocio.objects.filter(pk=int(servico_texto)).only(
+                'id', 'nome', 'criticidade', 'perimetro_id').first()
+        if servico_selecionado is None:
+            qs = qs.none()
+            servico_invalido = pode_filtrar_servico
+        else:
+            membros = MembroPerimetro.objects.filter(perimetro_id=servico_selecionado.perimetro_id).values('ativo_id')
+            qs = qs.filter(ativo_id__in=membros)
     from inventario.aplicacao.documentos import LEITURA as LEITURA_DOCUMENTOS
     from inventario.aplicacao.estado_fontes import painel_confiabilidade, resumo_fontes
     fontes = resumo_fontes()
@@ -98,6 +116,8 @@ def fila(request):
         "confiabilidade_fontes": confiabilidade,
         "limiar_cvss": politica['limiar_cvss'],
         "limiar_epss": politica['limiar_epss'], "politica": politica,
+        'pode_filtrar_servico': pode_filtrar_servico, 'servico_selecionado': servico_selecionado,
+        'servico_invalido': servico_invalido,
     })
     resposta["Cache-Control"] = "no-store"
     return resposta
