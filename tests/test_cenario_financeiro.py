@@ -172,12 +172,25 @@ class CenáriosFinanceiros(BancoTeste):
         self.assertEqual(cenario.proveniencia_premissas['probabilidade']['confianca'], 'MEDIA')
         self.assertContains(self.client.get(resposta.url), 'Equipe de risco')
         self.assertContains(self.client.get(resposta.url), 'proveniência por grupo não informada')
+        pagina = self.client.post(resposta.url, {'n': 100, 'seed': 42})
+        self.assertContains(pagina, 'Grupos com proveniência declarada')
+        self.assertContains(pagina, 'Sem declaração: Duração, Custos')
         simulacao = calcular_cenario(cenario, self.usuario, n=100, seed=42)
+        componente = next(item for item in simulacao['qualidade_dados']['componentes']
+                          if item['codigo'] == 'proveniencia_grupos')
+        self.assertEqual((componente['validos'], componente['total']), (1, 3))
+        self.assertIn('Duração, Custos', componente['motivo'])
+        self.assertIn('não comprova qualidade', componente['motivo'])
         resultado = analisar_sensibilidade(cenario, self.usuario, {'probabilidade': (0, 1)}, n=100, seed=42)
         exportado = exportacao_sensibilidade(cenario, resultado, 'Faixa sintética')
         self.assertEqual(exportado['premissas']['proveniencia_premissas'], cenario.proveniencia_premissas)
         cenario.proveniencia_premissas = {}
-        self.assertEqual(simulacao, calcular_cenario(cenario, self.usuario, n=100, seed=42))
+        sem_proveniencia = calcular_cenario(cenario, self.usuario, n=100, seed=42)
+        self.assertEqual({k: v for k, v in simulacao.items() if k != 'qualidade_dados'},
+                         {k: v for k, v in sem_proveniencia.items() if k != 'qualidade_dados'})
+        componente = next(item for item in sem_proveniencia['qualidade_dados']['componentes']
+                          if item['codigo'] == 'proveniencia_grupos')
+        self.assertEqual((componente['validos'], componente['total']), (0, 3))
         cenario.proveniencia_premissas = {'custos': {'qualidade': []}}
         with self.assertRaises(ValidationError):
             cenario.full_clean()

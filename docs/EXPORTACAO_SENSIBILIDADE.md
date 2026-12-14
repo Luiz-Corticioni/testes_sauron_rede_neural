@@ -24,6 +24,9 @@ atuais do formulário e envia um arquivo com:
 O arquivo pode conter informações sensíveis: proteja-o e compartilhe-o apenas
 com pessoas autorizadas. Ele não é assinado, não garante integridade nem prova
 que a fonte informada foi verificada. Baixar não guarda a análise no Sauron.
+O diagnóstico das simulações individuais também indica quantos dos três grupos
+de premissas têm proveniência declarada e quais faltam. Essa contagem não valida
+as declarações, e não altera os valores simulados.
 Usuários com permissão de cadastrar cenário podem escolher **Calcular e guardar
 análise**: o Sauron registra as premissas, faixas, resultado, versões e autor,
 gera evento de auditoria e permite baixar até as dez análises recentes. A

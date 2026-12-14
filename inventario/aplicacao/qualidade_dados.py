@@ -100,7 +100,19 @@ def qualidade_premissas(cenario):
     declaradas["idade_dias"] = (timezone.localdate() - data).days if data and data <= timezone.localdate() else None
     validacao = componente("validacao", "Validação independente das premissas", None, None,
         "Cenário financeiro", motivo="Não existe registro de validação independente neste fluxo.")
-    return avaliar([declaradas, validacao])
+    componentes = [declaradas]
+    if hasattr(cenario, 'proveniencia_premissas'):
+        from inventario.models.cenario_financeiro import GRUPOS_PREMISSAS
+        grupos = cenario.proveniencia_premissas
+        grupos = grupos if isinstance(grupos, dict) else {}
+        faltantes = [nome for chave, nome in GRUPOS_PREMISSAS.items() if not grupos.get(chave)]
+        componentes.append(componente('proveniencia_grupos', 'Grupos com proveniência declarada',
+            len(GRUPOS_PREMISSAS) - len(faltantes), len(GRUPOS_PREMISSAS),
+            'Declarações por grupo do cenário; conteúdo não verificado',
+            motivo=('Sem declaração: ' + ', '.join(faltantes) + '. ' if faltantes else '')
+                   + 'Preenchimento não comprova qualidade ou validação da fonte.'))
+    componentes.append(validacao)
+    return avaliar(componentes)
 
 
 @transaction.atomic
