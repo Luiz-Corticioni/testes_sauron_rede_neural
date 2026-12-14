@@ -404,6 +404,12 @@ class CenáriosFinanceiros(BancoTeste):
         self.assertEqual(len(documento['resultado']['funcoes_antes_sha256']), 3)
         self.assertEqual(documento['origem_faixas_declarada'], 'Faixas sintéticas')
         self.assertTrue(all(comparar_rastreabilidade_sensibilidade(documento).values()))
+        anterior_ambiente = json.loads(json.dumps(documento))
+        anterior_ambiente['resultado'].pop('ambiente_calculo_antes')
+        self.assertFalse(comparar_rastreabilidade_sensibilidade(anterior_ambiente)['ambiente_calculo'])
+        divergente = json.loads(json.dumps(documento))
+        divergente['resultado']['ambiente_calculo_depois']['arquitetura'] = 'outra-arquitetura'
+        self.assertFalse(comparar_rastreabilidade_sensibilidade(divergente)['ambiente_calculo'])
         with patch('inventario.matematica.sensibilidade_global.decompor_media', lambda *_: {}):
             self.assertFalse(comparar_rastreabilidade_sensibilidade(documento)['funcoes'])
         anterior = json.loads(json.dumps(documento))

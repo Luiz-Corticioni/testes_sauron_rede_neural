@@ -81,6 +81,11 @@ análise; é necessária uma verificação externa independente para essa garant
 Para análises conjuntas novas, o comando compara Python, NumPy, arquivos em
 disco e três funções selecionadas. Análises conjuntas anteriores ao registro de
 funções são sinalizadas como indisponíveis nesse item.
+As análises conjuntas mais recentes também registram, antes e depois do cálculo,
+versões de Python, Django e NumPy, implementação Python e arquitetura observadas
+no processo. O comando exige que esses registros estejam completos e coincidam
+com o processo atual; para análises anteriores, esse indicador fica indisponível.
+Essas informações não identificam a imagem nem autenticam o ambiente.
 
 Os valores são simulações condicionadas a hipóteses, não previsões. A análise
 varia uma premissa por vez e não é uma análise global de sensibilidade. A

@@ -125,7 +125,9 @@ def analisar_sensibilidade_global(cenario, usuario, faixas):
     verificadas = validar_faixas_sensibilidade(cenario, faixas)
     fontes_antes = identificar_fontes_global()
     funcoes_antes = identificar_funcoes_global()
+    ambiente_antes = identificar_ambiente_calculo()
     resultado = decompor_media(cenario, verificadas)
+    ambiente_depois = identificar_ambiente_calculo()
     funcoes_depois = identificar_funcoes_global()
     fontes_depois = identificar_fontes_global()
     estado = ('indisponivel' if not fontes_antes['completo'] or not fontes_depois['completo']
@@ -137,7 +139,8 @@ def analisar_sensibilidade_global(cenario, usuario, faixas):
                      fontes_antes_sha256=fontes_antes['arquivos_sha256'],
                      fontes_depois_sha256=fontes_depois['arquivos_sha256'], estado_fontes=estado,
                      funcoes_antes_sha256=funcoes_antes, funcoes_depois_sha256=funcoes_depois,
-                     estado_funcoes=estado_funcoes, versao_identificacao_funcoes='bytecode-canonico/1')
+                     estado_funcoes=estado_funcoes, versao_identificacao_funcoes='bytecode-canonico/1',
+                     ambiente_calculo_antes=ambiente_antes, ambiente_calculo_depois=ambiente_depois)
     return resultado
 
 
@@ -278,13 +281,22 @@ def identificar_funcoes_global():
                                 'decompor_media': decompor_media})
 
 
-def rastreabilidade_sensibilidade(antes, depois, funcoes_antes, funcoes_depois):
-    """Registra observações locais sem presumir identidade do código carregado."""
+def identificar_ambiente_calculo():
+    """Observa versões e arquitetura do processo, sem autenticar o ambiente."""
     import platform
     import sys
     import django
     import numpy
 
+    return {'python': '.'.join(str(v) for v in sys.version_info[:3]),
+            'implementacao_python': platform.python_implementation(),
+            'arquitetura': platform.machine() or None,
+            'django': django.get_version(), 'numpy': numpy.__version__}
+
+
+def rastreabilidade_sensibilidade(antes, depois, funcoes_antes, funcoes_depois):
+    """Registra observações locais sem presumir identidade do código carregado."""
+    ambiente = identificar_ambiente_calculo()
     if not antes['completo'] or not depois['completo']:
         estado = 'indisponivel'
     elif antes['arquivos_sha256'] == depois['arquivos_sha256']:
@@ -292,11 +304,7 @@ def rastreabilidade_sensibilidade(antes, depois, funcoes_antes, funcoes_depois):
     else:
         estado = 'alteracao_detectada'
     return {
-        'python': '.'.join(str(v) for v in sys.version_info[:3]),
-        'implementacao_python': platform.python_implementation(),
-        'arquitetura': platform.machine() or None,
-        'django': django.get_version(),
-        'numpy': numpy.__version__,
+        **ambiente,
         'arquivos_antes': antes['arquivos_sha256'],
         'arquivos_depois': depois['arquivos_sha256'],
         'estado_arquivos': estado,
@@ -328,11 +336,16 @@ def comparar_rastreabilidade_sensibilidade(documento):
             raise ValueError('Identificação do ambiente ausente.')
         fontes = identificar_fontes_global()
         funcoes = identificar_funcoes_global()
+        ambiente_atual = identificar_ambiente_calculo()
+        ambiente_antes = resultado.get('ambiente_calculo_antes')
+        ambiente_depois = resultado.get('ambiente_calculo_depois')
         antes, depois = resultado.get('fontes_antes_sha256'), resultado.get('fontes_depois_sha256')
         funcoes_antes = resultado.get('funcoes_antes_sha256')
         funcoes_depois = resultado.get('funcoes_depois_sha256')
         return {'python': ambiente.get('python') == '.'.join(str(v) for v in sys.version_info[:3]),
                 'numpy': ambiente.get('numpy') == numpy.__version__,
+                'ambiente_calculo': (all(ambiente_atual.values()) and isinstance(ambiente_antes, dict)
+                                     and ambiente_antes == ambiente_depois == ambiente_atual),
                 'arquivos': (resultado.get('estado_fontes') == 'sem_alteracao_detectada' and fontes['completo']
                              and isinstance(antes, dict) and antes == depois == fontes['arquivos_sha256']),
                 'funcoes': (resultado.get('versao_identificacao_funcoes') == 'bytecode-canonico/1'
