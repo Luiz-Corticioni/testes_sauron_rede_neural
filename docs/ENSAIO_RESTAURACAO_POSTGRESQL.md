@@ -5,6 +5,12 @@ banco PostgreSQL de ensaio. É um processo experimental para banco vazio e
 descartável; não sobrescreve uma instalação operacional nem substitui um plano
 de recuperação de produção.
 
+Em 14/12/2026, os cinco testes `tests.test_restauracao_postgres` passaram no
+commit `7571821`, com PostgreSQL 16 descartável, incluindo restauração direta e
+recusa de exemplos incompatíveis ou com cadeia adulterada. O banco e a rede
+criados para o ensaio foram removidos. O teste não envolveu dados, chaves,
+arquivos externos ou a implantação do servidor universitário.
+
 ## Fluxo e limites
 
 1. A ferramenta exige o sinalizador `--destino-descartavel` e um PostgreSQL
