@@ -1,5 +1,7 @@
 import os
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
@@ -23,3 +25,13 @@ class AmbienteDescartavel(TestCase):
             self.assertNotIn('NVD_API_KEY', os.environ)
             self.assertNotIn('SAURON_AUDIT_SYSLOG', os.environ)
             self.assertNotIn('SAURON_RISCO_KAPPA', os.environ)
+
+    def test_inspetor_recusa_banco_com_nome_inadequado_antes_de_conectar(self):
+        raiz = Path(__file__).resolve().parents[1]
+        ambiente = os.environ.copy()
+        ambiente['DATABASE_URL'] = 'postgresql://nao-usar.invalid/producao'
+        resultado = subprocess.run([sys.executable, str(raiz / 'scripts/inspecionar_busca_montecarlo.py')],
+            cwd=raiz, env=ambiente, text=True, capture_output=True, timeout=30)
+        self.assertNotEqual(resultado.returncode, 0)
+        self.assertIn('banco descartável exigido', resultado.stderr)
+        self.assertNotIn('nao-usar.invalid', resultado.stderr)

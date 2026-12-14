@@ -70,7 +70,10 @@ Para reproduzir, primeiro crie e preencha a base descartável de 50 mil registro
 com o benchmark acima. Depois configure `DATABASE_URL` apontando para essa
 mesma base e execute `python scripts/inspecionar_busca_montecarlo.py`. O script
 exige PostgreSQL com nome exato `alethion_benchmark_descartavel`, consulta os
-dados e cria sessões de teste; use somente uma base descartável. Ele informa
+dados e cria sessões de teste; use somente uma base descartável. Ele preserva
+apenas a `DATABASE_URL` informada e descarta as configurações operacionais
+herdadas antes de inicializar o Django, usando diretório e âncora temporários.
+O nome da base não prova que o servidor é descartável. Ele informa
 medianas e nós dos planos sem imprimir a URL ou o conteúdo das consultas. Para
 comparar versões, mantenha a mesma base, ambiente e script e execute cada
 versão da aplicação separadamente; os planos podem variar entre execuções.
