@@ -41,6 +41,9 @@ Nenhum deles deve ser interpretado como prova de comprometimento.
 6. **Avaliação por usuários:** [protocolo preparado](PROTOCOLO_AVALIACAO_USUARIOS_HUB.md); sessões reais ainda não executadas. Registrar achados e repetir testes após correções.
 7. **Expansão:** priorizar novos conectores e funcionalidades a partir das necessidades e dificuldades documentadas na avaliação. Não anunciar compatibilidade ou ganhos sem evidência correspondente.
 
+O [ensaio local de 14/12](ENSAIO_FILA_POSTGRES_2026-12-14.md) registra os commits
+e resultados recentes das suítes nos dois bancos e da paridade sintética.
+
 Os testes locais e a construção de imagem reduzem incertezas; não demonstram
 ausência de defeitos, segurança completa, nem uso simultâneo em produção.
 
