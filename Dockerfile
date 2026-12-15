@@ -1,5 +1,5 @@
 # Manifesto oficial multi-arquitetura consultado em 15/11/2026.
-FROM python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89
+FROM python:3.13-alpine@sha256:b47659d21a60135f52f162f9a9234784dcef99bdbaf6cd57c8486bfd0eddb29d
 
 # Atualiza correções disponíveis no Alpine no momento da construção. A imagem
 # continua sujeita à varredura Trivy e pode conter CVEs ainda sem correção.
