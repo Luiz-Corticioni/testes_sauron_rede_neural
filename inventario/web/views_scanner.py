@@ -198,12 +198,17 @@ def revisao(request, pk, indice):
     hash_padrao = arquivos[0].sha256_arquivo if len(arquivos) == 1 else ''
     hash_explorado = (request.POST.get('arquivo_sha256', '') if request.method == 'POST' and acao == 'decidir'
                       else request.GET.get('arquivo', hash_padrao)).strip()[:65].lower()
+    if request.method == 'POST' and acao == 'decidir':
+        incidencia_id = request.POST.get('incidencia_id', '')
+    else:
+        incidencia_id = request.GET.get('incidencia', incidencias[0].pk if len(incidencias) == 1 else '')
+    incidencia_explorada = next((i for i in incidencias if i.pk == incidencia_id), None)
     from inventario.aplicacao.identidade_scanner import consultar
-    identidade = consultar(request.user, relatorio, indice, hash_explorado, incidencias[0] if incidencias else None)
+    identidade = consultar(request.user, relatorio, indice, hash_explorado, incidencia_explorada)
     form = RevisaoForm(request.POST if request.method == 'POST' and acao == 'revisar' else None)
     decisao_form = DecisaoForm(request.POST if request.method == 'POST' and acao == 'decidir' else None,
                                incidencias=incidencias, initial={'revisao_id': ultima.pk if ultima else None,
-                                   'arquivo_sha256': hash_explorado})
+                                   'arquivo_sha256': hash_explorado, 'incidencia_id': incidencia_explorada.pk if incidencia_explorada else ''})
     if request.method == 'POST' and acao == 'revisar' and form.is_valid():
         revisar(pk, indice, form.cleaned_data['classificacao'], form.cleaned_data['justificativa'], request.user)
         messages.success(request, 'Revisão registrada. Nenhuma incidência foi alterada.')
@@ -228,6 +233,6 @@ def revisao(request, pk, indice):
         "indice": indice, "achado": achado, "incidencias": incidencias,
         "incidencias_limitadas": incidencias_limitadas, 'ultima_revisao': ultima, 'decisao_form': decisao_form,
         'decisoes': decisoes[:20], 'decisoes_limitadas': len(decisoes) > 20, 'revisoes': revisoes[:100],
-        'identidade': identidade, 'hash_explorado': hash_explorado})
+        'identidade': identidade, 'hash_explorado': hash_explorado, 'incidencia_explorada': incidencia_explorada})
     resposta["Cache-Control"] = "no-store"
     return resposta

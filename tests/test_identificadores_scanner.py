@@ -11,7 +11,7 @@ from django.urls import reverse
 from inventario.aplicacao.identidade_scanner import consultar
 from inventario.aplicacao.scanner import gravar
 from inventario.dominio.identificadores_scanner import VERSAO, comparar, extrair_trivy, purl_suportada
-from inventario.models import IdentificadoresArquivoScanner, RelatorioScanner, Software
+from inventario.models import IdentificadoresArquivoScanner, Incidencia, RelatorioScanner, Software, Vulnerabilidade
 from .base import BancoTeste, BancoTesteComBackup
 
 
@@ -54,6 +54,31 @@ class IdentificadoresScannerTeste(BancoTeste):
         self.assertContains(self.client.get(url, {'arquivo': primeiro}), 'PURL declarada coincide exatamente')
         self.assertContains(self.client.get(url, {'arquivo': segundo}), 'PURL declarada difere da cadastrada')
         self.assertEqual(relatorio.arquivos_origem.count(), 2)
+
+    def test_multiplas_incidencias_exigem_escolha_e_post_usa_incidencia_enviada(self):
+        primeiro = Software.objects.create(ativo=self.a, nome='lib', versao='1', fornecedor='Equipe', purl='pkg:pypi/lib@1')
+        segundo = Software.objects.create(ativo=self.a, nome='outra', versao='1', fornecedor='Equipe', purl='pkg:generic/lib@1')
+        self.i.software = primeiro
+        self.i.save()
+        vulnerabilidade = Vulnerabilidade.objects.create(id='VUL-LEGADA', descricao='Legado', categoria='RCE', cvss=5)
+        # Simula legado com caixa diferente, possível sob unicidade sensível a caixa.
+        Vulnerabilidade.objects.filter(pk=vulnerabilidade.pk).update(cve_id='cve-2021-44228')
+        outra = Incidencia.objects.create(id='INC-LEGADA', ativo=self.a, vulnerabilidade=vulnerabilidade, software=segundo)
+        self.item['PkgIdentifier'] = {'PURL': 'pkg:pypi/lib@1'}
+        relatorio, arquivo = self.gravar_doc(self.doc)
+        url = reverse('scanner_revisao', args=[relatorio.pk, 0])
+        sem = self.client.get(url, {'arquivo': arquivo})
+        self.assertContains(sem, 'Nenhuma incidência selecionada para a comparação')
+        self.assertNotContains(sem, 'PURL declarada coincide exatamente')
+        self.assertContains(self.client.get(url, {'arquivo': arquivo, 'incidencia': self.i.pk}), 'PURL declarada coincide exatamente')
+        escolhida = self.client.get(url, {'arquivo': arquivo, 'incidencia': outra.pk})
+        self.assertContains(escolhida, 'PURL declarada difere da cadastrada')
+        self.assertContains(escolhida, outra.pk)
+        invalida = self.client.get(url, {'arquivo': arquivo, 'incidencia': 'INC-0002'})
+        self.assertNotContains(invalida, 'PURL declarada coincide exatamente')
+        post = self.client.post(url, {'acao': 'decidir', 'arquivo_sha256': arquivo, 'incidencia_id': outra.pk})
+        self.assertContains(post, 'PURL declarada difere da cadastrada')
+        self.assertNotContains(post, 'PURL declarada coincide exatamente')
 
     def test_ocorrencias_ausentes_multiplas_e_nao_suportadas_sao_ambiguas(self):
         with_purl = self.item | {'PkgIdentifier': {'PURL': 'pkg:pypi/lib@1'}}

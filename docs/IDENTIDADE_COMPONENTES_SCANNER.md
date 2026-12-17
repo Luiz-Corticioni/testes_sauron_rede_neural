@@ -41,9 +41,14 @@ Abra o relatório, escolha **Revisar** no achado e, em **Identidade declarada po
 arquivo**, informe o hash do arquivo que será revisado. Quando existe um único
 arquivo, seu hash é pré-selecionado. O sistema compara a PURL preservada com a
 PURL do software já vinculado à incidência candidata, quando ambas existem e a
-identidade do arquivo é inequívoca. Uma igualdade é textual após normalização;
-ela não comprova instalação, origem, autenticidade, alcance do scan ou
-aplicabilidade da CVE. Uma diferença não comprova que são produtos distintos.
+identidade do arquivo é inequívoca. Com várias incidências candidatas, selecione
+explicitamente qual comparar. A tela identifica a incidência utilizada; se a
+escolha for alterada no formulário
+de decisão, refaça a comparação antes de confirmar. Uma seleção inválida não
+produz comparação com outra incidência. A lista está limitada a 20 candidatas.
+Uma igualdade é textual após normalização; ela não comprova instalação, origem,
+autenticidade, alcance do scan ou aplicabilidade da CVE. Uma diferença não
+comprova que são produtos distintos.
 Decisões continuam humanas e registram o hash escolhido separadamente.
 
 As PURLs e seus metadados são dados declarados, potencialmente sensíveis, e
