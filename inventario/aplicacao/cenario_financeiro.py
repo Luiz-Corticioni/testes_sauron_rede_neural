@@ -358,7 +358,12 @@ def comparar_rastreabilidade_sensibilidade(documento):
                             and resultado.get('estado_funcoes') == 'sem_alteracao_detectada'
                             and all(funcoes.values()) and isinstance(funcoes_antes, dict)
                             and funcoes_antes == funcoes_depois == funcoes)}
-    r = resultado.get('rastreabilidade_calculo') if isinstance(resultado, dict) else None
+    if (not isinstance(resultado, dict) or resultado.get('versao_modelo') != 'sauron.sensibilidade/30d-v1'
+            or resultado.get('modelo_base') != 'sauron.interrupcao/30d-v2'
+            or type(resultado.get('n')) is not int or not 100 <= resultado['n'] <= 20000
+            or type(resultado.get('seed')) is not int or not 0 <= resultado['seed'] < 2**32):
+        raise ValueError('Modelo ou parâmetros de análise individual não reconhecidos.')
+    r = resultado.get('rastreabilidade_calculo')
     if not isinstance(r, dict) or r.get('versao_identificacao_funcoes') != 'bytecode-canonico/1':
         raise ValueError('Registro sem identificação de funções compatível; não invente dados para análises antigas.')
     fontes = identificar_fontes_sensibilidade()

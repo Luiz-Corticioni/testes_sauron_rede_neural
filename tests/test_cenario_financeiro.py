@@ -604,10 +604,22 @@ class CenáriosFinanceiros(BancoTeste):
             self.assertIn('funcoes: compatível', saida.getvalue())
             self.assertNotIn('origem sensível', saida.getvalue())
             original = caminho.read_text(encoding='utf-8')
+            legado = json.loads(original)
+            legado.pop('tipo_analise')
+            caminho.write_text(json.dumps(legado), encoding='utf-8')
+            call_command('verificar_ambiente_sensibilidade', str(caminho), stdout=StringIO())
             for sufixo in (', "ambiente": {}}', ', "extra": NaN}',
                            ', "extra": {"x": 1, "x": 2}}'):
                 with self.subTest(sufixo=sufixo):
                     caminho.write_text(original[:-1] + sufixo, encoding='utf-8')
+                    with self.assertRaises(CommandError):
+                        call_command('verificar_ambiente_sensibilidade', str(caminho), stdout=StringIO())
+            for campo, valor in (('versao_modelo', 'outro-modelo'), ('modelo_base', 'modelo-desconhecido'),
+                                 ('n', True), ('seed', -1)):
+                with self.subTest(campo=campo):
+                    modificado = json.loads(original)
+                    modificado['resultado'][campo] = valor
+                    caminho.write_text(json.dumps(modificado), encoding='utf-8')
                     with self.assertRaises(CommandError):
                         call_command('verificar_ambiente_sensibilidade', str(caminho), stdout=StringIO())
             from inventario.infraestrutura.identidade_implantacao import identidade_implantacao

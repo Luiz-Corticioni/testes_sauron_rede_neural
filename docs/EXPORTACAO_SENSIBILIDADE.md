@@ -57,6 +57,9 @@ python manage.py verificar_ambiente_sensibilidade /caminho/analise.json
 O comando lê o arquivo sem exibir suas premissas e retorna erro se algum
 indicador divergir ou estiver indisponível. Ele também rejeita campos JSON
 duplicados e constantes não finitas explícitas, inclusive em objetos aninhados.
+Nas análises individuais, exige ainda as versões de modelo suportadas e
+quantidade e semente dentro dos limites do cálculo. Isso valida o formato
+declarado, não o resultado numérico nem a autenticidade do documento.
 Análises anteriores ao identificador
 versionado de funções não podem ser verificadas por esse método. Compatibilidade dos campos
 verificados não autentica o JSON ou a imagem, nem prova que o recálculo terá o
