@@ -18,7 +18,8 @@ class AdaptadoresTickets(SimpleTestCase):
         resposta = abrir.return_value.open.return_value.__enter__.return_value
         resposta.status = 201
         for corpo in (b'{"key":"SAU-1","key":"SAU-2"}',
-                      b'{"key":"SAU-1","extra":{"valor":NaN}}'):
+                      b'{"key":"SAU-1","extra":{"valor":NaN}}',
+                      b'{"key":"SAU-1","extra":1e400}'):
             with self.subTest(corpo=corpo), self.assertRaises(ValueError):
                 resposta.read.return_value = corpo
                 enviar_json('https://jira.example/issue', {}, {})

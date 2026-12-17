@@ -80,7 +80,7 @@ class RedirecionamentoFontes(SimpleTestCase):
                 _baixar_json(self.origem)
 
     def test_resposta_ambigua_ou_constante_nao_finita_e_recusada(self):
-        for corpo in (b'{"data":{"valor":1,"valor":2}}', b'{"data":NaN}'):
+        for corpo in (b'{"data":{"valor":1,"valor":2}}', b'{"data":NaN}', b'{"data":1e400}'):
             with self.subTest(corpo=corpo):
                 resposta = addinfourl(BytesIO(corpo), Message(), self.origem, 200)
                 with patch('inventario.infraestrutura.cve_client.build_opener') as criar:
