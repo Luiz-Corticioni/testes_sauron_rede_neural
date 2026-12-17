@@ -61,6 +61,21 @@ class ReconciliacaoAtivo(BancoTeste):
         self.assertEqual(cliente.post(url, dados).status_code, 403)
         self.assertEqual(ReconciliacaoObservacao.objects.count(), 1)
 
+    def test_pistas_de_ativos_distintos_e_rejeicao_posterior(self):
+        primeira = self.alerta('agente.evento.1')
+        segunda = self.alerta('agente.evento.2')
+        registrar(primeira.pk, self.a.pk, 'CONFIRMADA', 'Primeira verificação', self.usuario)
+        registrar(segunda.pk, self.b.pk, 'CONFIRMADA', 'Segunda verificação', self.usuario)
+        url = reverse('reconciliar_observacao', args=[primeira.pk])
+        pagina = self.client.get(url)
+        self.assertContains(pagina, 'Há confirmações recentes para ativos diferentes')
+        self.assertContains(pagina, 'observada em')
+        self.assertContains(pagina, 'pode ter sido reutilizado')
+        registrar(segunda.pk, self.b.pk, 'REJEITADA', 'Revisão da segunda associação', self.usuario)
+        pagina = self.client.get(url)
+        self.assertNotContains(pagina, 'Há confirmações recentes para ativos diferentes')
+        self.assertContains(pagina, 'Revisão da segunda associação')
+
     def test_recusa_alerta_antigo_ativo_inativo_e_dados_invalidos(self):
         obs = self.alerta('evento.1')
         antiga = self.alerta('evento.2', idade=91)

@@ -67,6 +67,14 @@ decisão vale para a observação e o ativo escolhidos, registra autor e evento 
 auditoria e não atualiza o ativo, não associa automaticamente outros alertas,
 relatórios Trivy ou incidências e não altera o grafo.
 
+Se as 20 decisões exibidas contiverem confirmações vigentes para mais de um
+ativo considerando a decisão mais recente por observação e ativo, a tela alerta
+que o identificador pode ter sido reutilizado ou as decisões podem divergir.
+Ela mostra o horário observado de cada alerta. Essa verificação cobre apenas os
+registros exibidos e dentro da retenção; a ausência do aviso não demonstra que
+o histórico inteiro está livre de conflitos. Datas diferentes não provam por si
+sós reutilização nem tornam qualquer decisão verdadeira.
+
 Na ficha da observação, pessoas com as permissões de reconciliação veem até 20
 ativos, com a decisão mais recente ainda dentro da retenção para cada um. Se
 também tiverem permissões de serviços e cobertura, veem até 50 vínculos dos

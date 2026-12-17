@@ -170,6 +170,10 @@ def reconciliar(request, pk):
         anteriores = list(candidatos(observacao, request.user)[:21])
     except ValidationError as exc:
         erro = '; '.join(exc.messages)
+    ultimas = {}
+    for item in anteriores[:20]:
+        ultimas.setdefault((item.observacao_id, item.ativo_id), item)
+    ativos_confirmados = {item.ativo_id for item in ultimas.values() if item.resultado == 'CONFIRMADA'}
     if request.method == 'POST' and not erro and form.is_valid():
         try:
             registrar(pk, form.cleaned_data['ativo_id'], form.cleaned_data['resultado'],
@@ -182,7 +186,8 @@ def reconciliar(request, pk):
             messages.success(request, 'Decisão registrada. O inventário e as incidências não foram alterados.')
             return redirect('reconciliar_observacao', pk=pk)
     resposta = render(request, 'inventario/reconciliacao_observacao.html', {'observacao': observacao, 'form': form,
-        'erro': erro, 'anteriores': anteriores[:20], 'limitado': len(anteriores) > 20})
+        'erro': erro, 'anteriores': anteriores[:20], 'limitado': len(anteriores) > 20,
+        'confirmacoes_ativos_distintos': len(ativos_confirmados) > 1})
     resposta['Cache-Control'] = 'no-store'
     return resposta
 
