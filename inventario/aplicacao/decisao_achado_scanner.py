@@ -65,9 +65,12 @@ def decidir(usuario, revisao_id, incidencia_id, criar_sugestao, decisao, justifi
             ativo = Ativo.objects.get(pk=relatorio.ativo_id)
             if ativo.status in ('INATIVO', 'BAIXADO'):
                 raise ValidationError('O ativo precisa estar ativo ou em manutenção.')
-            vulnerabilidade = Vulnerabilidade.objects.filter(cve_id__iexact=cve).first()
-            if not vulnerabilidade:
+            candidatas = list(Vulnerabilidade.objects.filter(cve_id__iexact=cve).order_by('pk')[:2])
+            if not candidatas:
                 raise ValidationError('Cadastre primeiro a CVE no inventário antes de criar a sugestão.')
+            if len(candidatas) > 1:
+                raise ValidationError('Há mais de um cadastro para esta CVE; regularize o catálogo antes de criar a sugestão.')
+            vulnerabilidade = candidatas[0]
             incidencia, _ = Incidencia.objects.get_or_create(ativo=ativo, vulnerabilidade=vulnerabilidade,
                 defaults={'id': 'INC-' + uuid.uuid4().hex[:24].upper(), 'status': 'SUGERIDA',
                           'observacoes': 'Sugestão criada por decisão humana sobre achado de scanner; confirmar componente e aplicabilidade.'})

@@ -28,6 +28,8 @@ nem uma alteração automática do estado de tratamento da incidência.
    ativo esteja operacional. Se existir uma incidência para o mesmo ativo e CVE,
    ela é reutilizada sem mudança de estado. Nenhum componente é associado
    automaticamente. Para CVE ausente, cadastre-a e volte à revisão.
+   Se houver mais de um cadastro da mesma CVE, mesmo com diferenças de caixa,
+   a criação de sugestão é recusada até que o catálogo seja regularizado.
 6. Na lista de investigações da incidência, pessoas com permissão de leitura de
    documentos veem a decisão, autor, justificativas, revisão, relatório e hash.
    Uma revisão posterior ou divergência do ativo/CVE atual é sinalizada. Uma

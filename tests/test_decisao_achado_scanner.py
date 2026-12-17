@@ -90,6 +90,15 @@ class DecisaoAchadoScannerTeste(BancoTeste):
         self.assertFalse(DecisaoAchadoScanner.objects.exists())
         self.assertFalse(Incidencia.objects.filter(ativo=self.a, vulnerabilidade=self.v).exists())
 
+    def test_criar_sugestao_recusa_cve_ambigua_em_cadastros_legados(self):
+        self.i.delete()
+        legado = Vulnerabilidade.objects.create(id='VUL-LEGADA', descricao='Legado', categoria='RCE', cvss=5)
+        Vulnerabilidade.objects.filter(pk=legado.pk).update(cve_id='cve-2021-44228')
+        with self.assertRaisesMessage(ValidationError, 'mais de um cadastro para esta CVE'):
+            self.decidir(self.usuario, self.revisao.pk, '', True, 'TRATAR', 'Revisar cadastro')
+        self.assertFalse(Incidencia.objects.filter(ativo=self.a, vulnerabilidade__cve_id__iexact='CVE-2021-44228').exists())
+        self.assertFalse(DecisaoAchadoScanner.objects.exists())
+
     def test_hash_deve_pertencer_ao_relatorio_ou_ser_legado_sem_hash(self):
         for valor in ('', 'a' * 64, 'z' * 64, 'a' * 65):
             with self.subTest(hash=valor), self.assertRaises(ValidationError):
