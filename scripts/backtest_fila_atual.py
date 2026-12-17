@@ -19,6 +19,7 @@ from inventario.infraestrutura.ambiente_descartavel import configurar  # noqa: E
 def executar(dados, orcamento, seed):
     corte, fuso, atingidas = validar(dados, orcamento, seed)
     codigos = ('scripts/backtest_fila_atual.py', 'inventario/dominio/snapshot_fila.py',
+               'inventario/dominio/observacoes.py',
                'inventario/aplicacao/fila_decisoes.py', 'inventario/aplicacao/epss.py',
                'inventario/infraestrutura/ambiente_descartavel.py')
     raiz = Path(__file__).resolve().parents[1]

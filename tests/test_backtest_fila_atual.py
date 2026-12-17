@@ -47,6 +47,9 @@ class BacktestFilaAtual(TestCase):
         self.assertEqual(resultado['qualidade_epss'], {'ausentes': 8, 'incoerentes': 1, 'coerentes_antigos': 0})
         self.assertEqual(resultado['estrategias']['epss']['selecionadas_sem_epss_comparavel'], 2)
         self.assertEqual(resultado['estado_codigo_em_disco'], 'sem_alteracao_detectada')
+        self.assertEqual(len(resultado['codigo_em_disco_antes']['inventario/dominio/observacoes.py']), 64)
+        self.assertEqual(resultado['codigo_em_disco_antes']['inventario/dominio/observacoes.py'],
+                         resultado['codigo_em_disco_depois']['inventario/dominio/observacoes.py'])
         self.assertEqual(len(resultado['entrada_sha256']), 64)
 
     def test_sem_eventos_e_fronteira_local_do_prazo(self):

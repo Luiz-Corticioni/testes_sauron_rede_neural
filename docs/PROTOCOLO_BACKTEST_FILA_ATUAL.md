@@ -93,7 +93,11 @@ hash da entrada e de alguns arquivos em disco antes e depois,
 Python, Django e política declarada; hashes não autenticam fontes ou código
 carregado, não cobrem todo o ambiente e a versão declarada da política não é
 verificada contra um registro histórico. O código atual é executado sobre a
-fotografia: isso não prova que ele rodava na data histórica. Um teste compara a
+fotografia. Os arquivos observados incluem o módulo de validação JSON, lido
+após o processamento da entrada e antes da reconstrução. Essa leitura não
+abrange todos os arquivos ou dependências do processo. A fotografia e os hashes
+não provam qual código estava carregado nem que ele rodava na data histórica.
+Um teste compara a
 ordem e as regras da mesma fixture sintética em SQLite e PostgreSQL, usando
 quatro combinações de corte, fuso e limiares, inclusive na fronteira local de
 dia e com EPSS antigo. Ele não comprova equivalência para outros dados,
