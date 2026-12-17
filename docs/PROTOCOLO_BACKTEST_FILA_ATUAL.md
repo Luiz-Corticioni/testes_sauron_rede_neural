@@ -65,6 +65,7 @@ O contrato `alethion.backtest-fila/1` usa a estrutura da fixture, no máximo
 disponibilidade é declarada para a fotografia completa, além das datas EPSS.
 O contrato rejeita campos ausentes ou desconhecidos na raiz e nos registros,
 para não aparentar considerar informações que o executor não processa.
+O parser também recusa números fora da representação finita do processo.
 O executor valida consistência declarada, mas não autentica fontes nem prova
 quando cada campo esteve disponível. `observacao_coerente=false` reconstrói
 EPSS sem vínculo de observação, equivalente para a regra da fila, mas não

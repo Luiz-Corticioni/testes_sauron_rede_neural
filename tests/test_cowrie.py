@@ -33,6 +33,7 @@ class CowrieTeste(BancoTeste):
              b'"timestamp":"2026-11-13T12:00:00Z","src_ip":"192.0.2.10"}'),
             b'{"eventid":"ignorado","extra":{"campo":1,"campo":2}}',
             b'{"eventid":"ignorado","extra":NaN}',
+            b'{"eventid":"ignorado","extra":1e400}',
         ]
         for ambiguo in exemplos:
             with self.subTest(linha=ambiguo):

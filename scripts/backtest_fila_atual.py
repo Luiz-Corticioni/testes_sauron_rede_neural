@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from inventario.dominio.observacoes import pares_unicos, rejeitar_constante  # noqa: E402
+from inventario.dominio.observacoes import numero_json_finito, pares_unicos, rejeitar_constante  # noqa: E402
 from inventario.dominio.snapshot_fila import validar  # noqa: E402
 from inventario.infraestrutura.ambiente_descartavel import configurar  # noqa: E402
 
@@ -127,7 +127,8 @@ def main():
             bruto = arquivo.read(5 * 1024 * 1024 + 1)
         if len(bruto) > 5 * 1024 * 1024:
             raise ValueError('Entrada excede 5 MiB.')
-        dados = json.loads(bruto.decode('utf-8-sig'), object_pairs_hook=pares_unicos, parse_constant=rejeitar_constante)
+        dados = json.loads(bruto.decode('utf-8-sig'), object_pairs_hook=pares_unicos,
+                           parse_constant=rejeitar_constante, parse_float=numero_json_finito)
         resultado = executar(dados, args.orcamento, args.seed)
         resultado['entrada_sha256'] = hashlib.sha256(bruto).hexdigest()
         texto = json.dumps(resultado, ensure_ascii=True, indent=2, allow_nan=False) + '\n'

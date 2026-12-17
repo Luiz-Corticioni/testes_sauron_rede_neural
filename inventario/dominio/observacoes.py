@@ -48,7 +48,8 @@ def numero_json_finito(valor):
 
 def json_local(conteudo):
     try:
-        return json.loads(conteudo.decode("utf-8-sig"), object_pairs_hook=pares_unicos, parse_constant=rejeitar_constante)
+        return json.loads(conteudo.decode("utf-8-sig"), object_pairs_hook=pares_unicos,
+                          parse_constant=rejeitar_constante, parse_float=numero_json_finito)
     except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as erro:
         raise ValueError("JSON inválido ou incompleto.") from erro
 

@@ -66,7 +66,7 @@ class ScannerOSV(BancoTeste):
             extrair_osv(json.dumps(self.documento).encode(), self.data)
 
     def test_json_com_campos_duplicados_ou_numero_nao_finito_e_recusado(self):
-        for bruto in (b'{"results":[],"results":[]}', b'{"results":[],"extra":Infinity}',
+        for bruto in (b'{"results":[],"results":[]}', b'{"results":[],"extra":Infinity}', b'{"results":[],"extra":-1e400}',
                       b'{"results":[],"extra":{"id":1,"id":2}}'):
             with self.subTest(bruto=bruto), self.assertRaises(ValidationError):
                 extrair_osv(bruto, self.data)

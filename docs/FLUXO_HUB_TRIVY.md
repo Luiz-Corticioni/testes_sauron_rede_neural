@@ -21,6 +21,8 @@ A avaliação humana permanece necessária e a comparação não modifica incid�
    Os perfis de observações CSV recusam listas de CVEs inválidas. Isso não
    verifica se a CVE existe ou se o componente está realmente afetado. Dados
    importados antes da alteração não são reprocessados automaticamente.
+   JSON com campos duplicados, constantes não finitas ou valores fora da
+   representação finita do processo é recusado antes da importação.
 4. Em Comparar relatórios, confira contexto, datas, contagem de ignorados e
    achados adicionados, persistentes e ausentes. A identidade dos alvos não
    garante que configurações, bases de dados e cobertura tenham sido iguais.

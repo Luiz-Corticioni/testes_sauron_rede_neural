@@ -5,7 +5,7 @@ from urllib.parse import parse_qsl
 from packageurl import PackageURL
 
 from inventario.dominio.documentos import purl_exata
-from inventario.dominio.observacoes import pares_unicos, rejeitar_constante
+from inventario.dominio.observacoes import numero_json_finito, pares_unicos, rejeitar_constante
 
 VERSAO = 'sauron.trivy-purl/1'
 MAX_PURLS = 8
@@ -37,7 +37,8 @@ def purl_suportada(valor, versao):
 def extrair_trivy(conteudo, achados):
     """O chamador já validou o relatório; chaves repetidas desativam metadados."""
     try:
-        doc = json.loads(conteudo.decode('utf-8'), object_pairs_hook=pares_unicos, parse_constant=rejeitar_constante)
+        doc = json.loads(conteudo.decode('utf-8'), object_pairs_hook=pares_unicos,
+                         parse_constant=rejeitar_constante, parse_float=numero_json_finito)
     except (ValueError, TypeError, UnicodeDecodeError, RecursionError):
         return {'estado': 'incompativel', 'achados': {}}
     indices = {(item['cve'], item['pacote'], item['versao']): indice for indice, item in enumerate(achados)}

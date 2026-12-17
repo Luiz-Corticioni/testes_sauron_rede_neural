@@ -4,7 +4,7 @@ import uuid
 
 from django.core.exceptions import ValidationError
 from inventario.aplicacao.honeypot import LIMITE_BYTES, LIMITE_EVENTOS, validar_lote
-from inventario.dominio.observacoes import pares_unicos, rejeitar_constante
+from inventario.dominio.observacoes import numero_json_finito, pares_unicos, rejeitar_constante
 
 TIPOS = {"cowrie.session.connect": "CONEXAO", "cowrie.login.failed": "LOGIN_FALHOU",
          "cowrie.login.success": "LOGIN_ACEITO"}
@@ -24,7 +24,8 @@ def converter(conteudo, lote):
         eventos = []
         ignorados = 0
         for numero, linha in enumerate(linhas, 1):
-            item = json.loads(linha, object_pairs_hook=pares_unicos, parse_constant=rejeitar_constante)
+            item = json.loads(linha, object_pairs_hook=pares_unicos, parse_constant=rejeitar_constante,
+                              parse_float=numero_json_finito)
             if not isinstance(item, dict):
                 raise ValidationError("Cada linha deve conter um objeto JSON.")
             tipo = TIPOS.get(item.get("eventid"))

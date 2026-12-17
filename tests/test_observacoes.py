@@ -73,6 +73,7 @@ class Adaptadores(TestCase):
             extrair("glpi_json", f'[{linha},{{"id":"1","name":"B","itemtype":"Computer"}}]'.encode())
         for formato, conteudo in (("glpi_json", b'[{"id":1'), ("glpi_csv", b'ID,Name,Type\n1,"sem fim'),
                                    ("trivy", b'{"SchemaVersion":2,"SchemaVersion":2,"Results":[]}'),
+                                   ("glpi_json", b'[{"id":1,"name":"A","itemtype":"Computer","extra":1e400}]'),
                                    ("firewall", b'x' * (LIMITE_BYTES + 1))):
             with self.subTest(formato=formato), self.assertRaises(ValueError):
                 extrair(formato, conteudo)

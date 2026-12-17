@@ -55,6 +55,9 @@ class HoneypotTeste(BancoTesteComBackup):
             importar_eventos(self.sensor.pk, b'[' + valido + b',' + ambiguo + b']', self.usuario)
         self.assertFalse(EventoHoneypot.objects.exists())
         self.assertFalse(Alerta.objects.filter(tipo='HONEYPOT').exists())
+        with self.assertRaisesMessage(ValidationError, 'JSON UTF-8 válido'):
+            validar_lote(b'[{"id":"x","observado_em":"2026-11-13T12:00:00Z",'
+                         b'"origem_ip":"192.0.2.1","tipo":"CONEXAO","extra":1e400}]')
 
     def test_rejeita_campos_sensiveis_dados_invalidos_e_limites(self):
         ruim = evento() | {"password": "nao registrar"}

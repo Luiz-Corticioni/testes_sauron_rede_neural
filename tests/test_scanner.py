@@ -58,6 +58,7 @@ class ScannerTeste(BancoTeste):
         exemplos = [
             b'{"SchemaVersion":2,"CreatedAt":"2026-11-13T12:00:00Z","Results":[],"Results":[]}',
             b'{"SchemaVersion":2,"CreatedAt":"2026-11-13T12:00:00Z","Results":[],"extra":NaN}',
+            b'{"SchemaVersion":2,"CreatedAt":"2026-11-13T12:00:00Z","Results":[],"extra":1e400}',
             b'{"SchemaVersion":2,"CreatedAt":"2026-11-13T12:00:00Z","Results":[{"extra":{"x":1,"x":2}}]}',
         ]
         dados = {'ativo': self.a.pk, 'escopo': 'imagem', 'origem': 'Teste'}

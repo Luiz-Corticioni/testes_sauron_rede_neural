@@ -39,7 +39,8 @@ Campos extras, incluindo senha, usuário e comando, são rejeitados em vez de ar
 O JSON reduzido e cada linha do replay Cowrie rejeitam campos duplicados e
 constantes não finitas explícitas, inclusive em objetos aninhados. Uma linha
 ambígua invalida o arquivo inteiro, inclusive quando seu tipo seria ignorado;
-essa verificação não autentica o sensor nem confirma o evento.
+valores com expoente fora da representação finita do processo também são recusados.
+Essa verificação não autentica o sensor nem confirma o evento.
 
 ## Privacidade e operação
 
