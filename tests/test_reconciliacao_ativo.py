@@ -76,6 +76,31 @@ class ReconciliacaoAtivo(BancoTeste):
         self.assertNotContains(pagina, 'Há confirmações recentes para ativos diferentes')
         self.assertContains(pagina, 'Revisão da segunda associação')
 
+    def test_pistas_truncadas_nao_insinuam_ausencia_de_outras_decisoes(self):
+        primeira = self.alerta('agente.antigo.1')
+        segunda = self.alerta('agente.antigo.2')
+        registrar(primeira.pk, self.a.pk, 'CONFIRMADA', 'Primeiro ativo', self.usuario)
+        registrar(segunda.pk, self.b.pk, 'CONFIRMADA', 'Segundo ativo', self.usuario)
+        ReconciliacaoObservacao.objects.bulk_create([ReconciliacaoObservacao(observacao=primeira, ativo=self.a,
+            resultado='REJEITADA', justificativa='Revisão recente', autor=self.usuario) for _ in range(20)])
+        pagina = self.client.get(reverse('reconciliar_observacao', args=[primeira.pk]))
+        self.assertNotContains(pagina, 'Há confirmações recentes para ativos diferentes')
+        self.assertContains(pagina, 'outras pistas podem existir')
+        self.assertEqual(len(pagina.context['anteriores']), 20)
+
+    def test_pistas_nao_misturam_fontes_ou_agentes_distintos(self):
+        alvo = self.alerta('agente.alvo', fonte='fonte-a', agente='001')
+        outra_fonte = self.alerta('agente.outra-fonte', fonte='fonte-b', agente='001')
+        outro_agente = self.alerta('agente.outro', fonte='fonte-a', agente='002')
+        registrar(alvo.pk, self.a.pk, 'CONFIRMADA', 'Fonte e agente originais', self.usuario)
+        registrar(outra_fonte.pk, self.b.pk, 'CONFIRMADA', 'Fonte diferente', self.usuario)
+        registrar(outro_agente.pk, self.b.pk, 'CONFIRMADA', 'Agente diferente', self.usuario)
+        pagina = self.client.get(reverse('reconciliar_observacao', args=[alvo.pk]))
+        self.assertNotContains(pagina, 'Há confirmações recentes para ativos diferentes')
+        self.assertNotContains(pagina, 'Fonte diferente')
+        self.assertNotContains(pagina, 'Agente diferente')
+        self.assertEqual(len(pagina.context['anteriores']), 1)
+
     def test_recusa_alerta_antigo_ativo_inativo_e_dados_invalidos(self):
         obs = self.alerta('evento.1')
         antiga = self.alerta('evento.2', idade=91)
