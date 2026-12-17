@@ -4,7 +4,7 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 
-from inventario.dominio.observacoes import pares_unicos, rejeitar_constante
+from inventario.dominio.observacoes import numero_json_finito, pares_unicos, rejeitar_constante
 from inventario.infraestrutura.rastreabilidade_fair import comparar
 
 
@@ -20,7 +20,8 @@ class Command(BaseCommand):
                 conteudo = arquivo.read(5 * 1024 * 1024 + 1)
             if len(conteudo) > 5 * 1024 * 1024:
                 raise ValueError('O arquivo excede 5 MiB.')
-            documento = json.loads(conteudo, object_pairs_hook=pares_unicos, parse_constant=rejeitar_constante)
+            documento = json.loads(conteudo, object_pairs_hook=pares_unicos, parse_constant=rejeitar_constante,
+                                   parse_float=numero_json_finito)
             if not isinstance(documento, dict) or not isinstance(documento.get('resultado'), dict):
                 raise ValueError('Resultado FAIR ausente.')
             resultado = documento['resultado']

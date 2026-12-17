@@ -37,6 +37,10 @@ class FluxoFAIR(BancoTesteComBackup):
             with self.assertRaises(CommandError):
                 call_command('verificar_ambiente_fair', str(caminho), stdout=StringIO())
             documento['seed'] -= 1
+            texto = json.dumps(documento)
+            caminho.write_text(texto[:-1] + ', "extra": -1e400}', encoding='utf-8')
+            with self.assertRaises(CommandError):
+                call_command('verificar_ambiente_fair', str(caminho), stdout=StringIO())
             documento['resultado']['rastreabilidade_calculo']['depois']['arquitetura'] = 'outra'
             caminho.write_text(json.dumps(documento), encoding='utf-8')
             with self.assertRaises(CommandError):

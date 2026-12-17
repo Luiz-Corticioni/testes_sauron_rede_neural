@@ -4,7 +4,7 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 from inventario.aplicacao.cenario_financeiro import comparar_rastreabilidade_sensibilidade
-from inventario.dominio.observacoes import pares_unicos, rejeitar_constante
+from inventario.dominio.observacoes import numero_json_finito, pares_unicos, rejeitar_constante
 
 
 class Command(BaseCommand):
@@ -20,7 +20,8 @@ class Command(BaseCommand):
                 conteudo = arquivo.read(5 * 1024 * 1024 + 1)
             if len(conteudo) > 5 * 1024 * 1024:
                 raise ValueError('O arquivo excede 5 MiB.')
-            documento = json.loads(conteudo, object_pairs_hook=pares_unicos, parse_constant=rejeitar_constante)
+            documento = json.loads(conteudo, object_pairs_hook=pares_unicos, parse_constant=rejeitar_constante,
+                                   parse_float=numero_json_finito)
             verificacoes = comparar_rastreabilidade_sensibilidade(documento)
             if opcoes['implantacao']:
                 from inventario.infraestrutura.identidade_implantacao import comparar_identidade_implantacao, identidade_implantacao

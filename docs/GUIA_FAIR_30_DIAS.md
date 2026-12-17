@@ -64,6 +64,8 @@ O comando confere a consistência declarada de modelo, semente e número de
 simulações entre o envelope e o resultado. Não exibe as premissas e retorna erro em indicadores ausentes ou
 divergentes, inclusive em registros anteriores à coleta. Ele não autentica o
 arquivo nem a imagem e não garante que um recálculo terá o mesmo resultado.
+Campos duplicados, constantes não finitas e valores com expoente fora da
+representação finita do processo também são recusados.
 
 Na comparação, é possível informar uma intervenção e, opcionalmente, seu custo adicional estimado nos mesmos 30 dias. Para subtrair o custo, informe sua fonte e confirme que ele não aparece nas parcelas das duas análises. O resultado é uma diferença entre médias simuladas menos o custo declarado: não comprova eficácia, lucro ou retorno. A intervenção e o custo são temporários e não ficam gravados; consulte [o relatório](RELATORIO_COMPARACAO_INTERVENCOES.md).
 

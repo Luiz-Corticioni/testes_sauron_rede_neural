@@ -3,6 +3,7 @@ import csv
 import hashlib
 import io
 import json
+import math
 import re
 from datetime import datetime, timezone
 
@@ -36,6 +37,13 @@ def pares_unicos(pares):
 
 def rejeitar_constante(_valor):
     raise ValueError("JSON contém número não finito.")
+
+
+def numero_json_finito(valor):
+    numero = float(valor)
+    if not math.isfinite(numero):
+        raise ValueError("Número JSON fora da representação finita suportada.")
+    return numero
 
 
 def json_local(conteudo):

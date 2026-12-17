@@ -608,7 +608,7 @@ class CenáriosFinanceiros(BancoTeste):
             legado.pop('tipo_analise')
             caminho.write_text(json.dumps(legado), encoding='utf-8')
             call_command('verificar_ambiente_sensibilidade', str(caminho), stdout=StringIO())
-            for sufixo in (', "ambiente": {}}', ', "extra": NaN}',
+            for sufixo in (', "ambiente": {}}', ', "extra": NaN}', ', "extra": 1e400}',
                            ', "extra": {"x": 1, "x": 2}}'):
                 with self.subTest(sufixo=sufixo):
                     caminho.write_text(original[:-1] + sufixo, encoding='utf-8')
