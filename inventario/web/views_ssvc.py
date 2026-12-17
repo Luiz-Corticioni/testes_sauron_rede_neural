@@ -49,18 +49,20 @@ def painel(request, pk):
             return redirect("ssvc_incidencia", pk=inc.pk)
     registros = inc.avaliacoes_ssvc.select_related("por")
     contexto = paginar(registros, request)
+    from inventario.aplicacao.cobertura import LEITURA as LEITURA_COBERTURA
+    from inventario.aplicacao.documentos import LEITURA as LEITURA_DOCUMENTOS
+    restritos = {
+        'Componente vinculado': ('inventario.view_software',),
+        'Componentes declarados e fontes': LEITURA_DOCUMENTOS,
+        'Declarações VEX': LEITURA_DOCUMENTOS,
+        'Relações do ativo': ('inventario.view_relacaoativos',),
+        'Perímetros e revisões de cobertura': LEITURA_COBERTURA,
+    }
     for registro in contexto["pagina"]:
         registro.situacao_atual = situacao(registro, assinatura)
         registro.grupos_alterados = grupos_contexto_alterados(registro.contexto, contexto_corrente) if registro.contexto_sha256 != assinatura else []
-        restritos = {
-            'Componente vinculado': ('inventario.view_software',),
-            'Componentes declarados e fontes': ('inventario.view_software', 'inventario.view_documentoinventario', 'inventario.view_achadocomponente'),
-            'Declarações VEX': ('inventario.view_software', 'inventario.view_documentoinventario', 'inventario.view_declaracaovex'),
-            'Relações do ativo': ('inventario.view_relacaoativos',),
-            'Perímetros e revisões de cobertura': ('inventario.view_perimetrorelacoes', 'inventario.view_revisaocobertura'),
-            'Outros campos do contexto': ('inventario.view_relacaoativos', 'inventario.view_software', 'inventario.view_documentoinventario', 'inventario.view_achadocomponente', 'inventario.view_documentoinventario', 'inventario.view_declaracaovex', 'inventario.view_perimetrorelacoes', 'inventario.view_revisaocobertura'),
-        }
-        visiveis = [grupo for grupo in registro.grupos_alterados if request.user.has_perms(restritos.get(grupo, ()))]
+        visiveis = [grupo for grupo in registro.grupos_alterados if grupo != 'Outros campos do contexto'
+                    and request.user.has_perms(restritos.get(grupo, ()))]
         if len(visiveis) != len(registro.grupos_alterados):
             visiveis.append('Outros elementos de contexto não detalhados')
         registro.grupos_alterados = visiveis

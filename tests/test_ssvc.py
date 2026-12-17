@@ -198,6 +198,20 @@ class FluxoSSVC(BancoTesteComBackup):
         self.assertContains(resposta, 'Outros elementos de contexto não detalhados')
         self.assertNotContains(resposta, 'Relações do ativo')
 
+    def test_leitor_de_documentos_ve_categoria_de_vex_sem_permissoes_inexistentes(self):
+        registro = self.registrar()
+        atual = {**registro.contexto, 'declaracoes_vex': [{'status': 'affected'}]}
+        self.usuario.is_superuser = self.usuario.is_staff = False
+        self.usuario.save()
+        from inventario.aplicacao.documentos import LEITURA
+        self.usuario.user_permissions.set(Permission.objects.filter(content_type__app_label='inventario',
+            codename__in=[p.split('.')[1] for p in LEITURA]))
+        self.autenticar(self.usuario)
+        with patch('inventario.web.views_ssvc.contexto_atual', return_value=(atual, 'assinatura-diferente')):
+            resposta = self.client.get(self.url)
+        self.assertContains(resposta, 'Declarações VEX')
+        self.assertNotContains(resposta, 'Outros elementos de contexto não detalhados')
+
     def test_kev_nao_pode_ser_rebaixado_por_resposta_ou_epss(self):
         self.assertTrue(self.v.kev)
         r = self.client.post(self.url, self.dados(exploitation='none'))
