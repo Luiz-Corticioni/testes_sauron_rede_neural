@@ -64,6 +64,7 @@ class IdentificadoresScannerTeste(BancoTeste):
             relatorio, arquivo = self.gravar_doc(doc)
             resultado = consultar(self.usuario, relatorio, 0, arquivo, self.i)
             self.assertEqual(resultado['estado'], 'ambiguo')
+            self.assertEqual(len(resultado['motivos_ambiguidade']), 1)
             self.assertNotIn('segredo', str(resultado['purls']))
         self.assertEqual(comparar({'purls': 'invalido'}, ''), 'indisponivel')
 
@@ -108,6 +109,8 @@ class IdentificadoresScannerTeste(BancoTeste):
         self.assertEqual(len(meta['purls']), 8)
         self.assertTrue(meta['excedidas'])
         self.assertEqual(consultar(self.usuario, relatorio, 0, arquivo_hash, self.i)['estado'], 'ambiguo')
+        self.assertIn('Limite de PURLs distintas excedido',
+                      consultar(self.usuario, relatorio, 0, arquivo_hash, self.i)['motivos_ambiguidade'])
 
     def test_achado_em_dois_alvos_com_purl_ausente_nao_e_identidade_exata(self):
         doc = self.doc | {'Results': [
@@ -117,6 +120,10 @@ class IdentificadoresScannerTeste(BancoTeste):
         relatorio, arquivo_hash = self.gravar_doc(doc)
         resultado = consultar(self.usuario, relatorio, 0, arquivo_hash, self.i)
         self.assertEqual(resultado['estado'], 'ambiguo')
+        self.assertEqual(resultado['motivos_ambiguidade'], ['Ocorrências sem PURL'])
+        resposta = self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0]), {'arquivo': arquivo_hash})
+        self.assertContains(resposta, 'Ocorrências sem PURL')
+        self.assertNotContains(resposta, 'PURLs distintas no mesmo achado')
         self.assertEqual(IdentificadoresArquivoScanner.objects.get().dados['achados']['0']['ausentes'], 1)
 
     def test_identificadores_nao_se_misturam_entre_achados(self):

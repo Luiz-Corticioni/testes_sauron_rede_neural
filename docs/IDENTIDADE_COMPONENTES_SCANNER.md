@@ -25,6 +25,8 @@ o resultado é indisponível, não ausência de componente. Arquivos Trivy ou OS
 com chaves JSON duplicadas ou números não finitos são recusados na prévia e na
 importação. Registros antigos aceitos antes dessa validação não são alterados
 retroativamente; seus metadados podem permanecer indisponíveis ou incompatíveis.
+A revisão lista os motivos observados da ambiguidade, como PURLs diferentes ou
+ocorrências sem identificador, sem deduzir uma correspondência a partir deles.
 
 Os dados ficam ligados ao hash do arquivo recebido, não somente à assinatura
 normalizada do relatório. Assim, arquivos com o mesmo resultado normalizado

@@ -35,6 +35,17 @@ def consultar(usuario, relatorio, indice, sha256, incidencia=None):
         cadastro = incidencia.software.purl or ''
     estado = comparar(registro, cadastro)
     resultado.update(estado=estado, cadastro=cadastro)
+    if estado == 'ambiguo':
+        motivos = []
+        if len(registro['purls']) > 1:
+            motivos.append('PURLs distintas no mesmo achado')
+        if registro['ausentes']:
+            motivos.append('Ocorrências sem PURL')
+        if registro['nao_suportadas']:
+            motivos.append('Ocorrências com PURL fora do perfil suportado')
+        if registro['excedidas']:
+            motivos.append('Limite de PURLs distintas excedido')
+        resultado['motivos_ambiguidade'] = motivos
     if isinstance(registro, dict) and isinstance(registro.get('purls'), list) and len(registro['purls']) <= 8:
         if all(isinstance(p, str) and len(p) <= 512 for p in registro['purls']):
             resultado['purls'] = registro['purls']
