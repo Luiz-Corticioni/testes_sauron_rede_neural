@@ -603,6 +603,13 @@ class CenáriosFinanceiros(BancoTeste):
             call_command('verificar_ambiente_sensibilidade', str(caminho), stdout=saida)
             self.assertIn('funcoes: compatível', saida.getvalue())
             self.assertNotIn('origem sensível', saida.getvalue())
+            original = caminho.read_text(encoding='utf-8')
+            for sufixo in (', "ambiente": {}}', ', "extra": NaN}',
+                           ', "extra": {"x": 1, "x": 2}}'):
+                with self.subTest(sufixo=sufixo):
+                    caminho.write_text(original[:-1] + sufixo, encoding='utf-8')
+                    with self.assertRaises(CommandError):
+                        call_command('verificar_ambiente_sensibilidade', str(caminho), stdout=StringIO())
             from inventario.infraestrutura.identidade_implantacao import identidade_implantacao
             declaracoes = {'SAURON_REVISAO_DECLARADA': 'a' * 40,
                            'SAURON_IMAGEM_SHA256_DECLARADO': 'sha256:' + 'b' * 64}

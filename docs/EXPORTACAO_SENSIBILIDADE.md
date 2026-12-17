@@ -55,7 +55,9 @@ python manage.py verificar_ambiente_sensibilidade /caminho/analise.json
 ```
 
 O comando lê o arquivo sem exibir suas premissas e retorna erro se algum
-indicador divergir ou estiver indisponível. Análises anteriores ao identificador
+indicador divergir ou estiver indisponível. Ele também rejeita campos JSON
+duplicados e constantes não finitas explícitas, inclusive em objetos aninhados.
+Análises anteriores ao identificador
 versionado de funções não podem ser verificadas por esse método. Compatibilidade dos campos
 verificados não autentica o JSON ou a imagem, nem prova que o recálculo terá o
 mesmo resultado; conserve também o artefato original e as dependências.
