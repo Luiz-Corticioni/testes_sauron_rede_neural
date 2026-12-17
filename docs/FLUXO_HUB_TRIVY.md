@@ -32,7 +32,8 @@ A avaliação humana permanece necessária e a comparação não modifica incid�
    de ativos do perímetro atual. A seleção exige as permissões de leitura do
    serviço e da fila, não muda a ordenação nem prova impacto no serviço. A fila
    também aceita o identificador do serviço no formulário; filtros inválidos ou
-   sem autorização não exibem o inventário completo por engano.
+   sem autorização não exibem o inventário completo por engano e apresentam
+   aviso genérico, sem confirmar se o serviço existe.
    Um teste sintético compara a quantidade de consultas para uma e 21
    incidências na página, sem avaliações SSVC ou decisões de scanner. Ele não
    mede latência, concorrência ou carga real.

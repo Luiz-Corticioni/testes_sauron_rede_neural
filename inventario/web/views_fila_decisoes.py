@@ -51,7 +51,7 @@ def fila(request):
                 'id', 'nome', 'criticidade', 'perimetro_id').first()
         if servico_selecionado is None:
             qs = qs.none()
-            servico_invalido = pode_filtrar_servico
+            servico_invalido = True
         else:
             membros = MembroPerimetro.objects.filter(perimetro_id=servico_selecionado.perimetro_id).values('ativo_id')
             qs = qs.filter(ativo_id__in=membros)

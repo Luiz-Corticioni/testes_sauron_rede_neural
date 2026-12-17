@@ -89,7 +89,7 @@ class FilaEComparacaoWeb(BancoTeste):
         for invalido in ('invalido', '999999999999999999', '9999999999999999999', '-1'):
             with self.subTest(servico=invalido):
                 pagina = self.client.get('/fila-decisoes/', {'servico': invalido})
-                self.assertContains(pagina, 'Serviço não encontrado ou identificador inválido')
+                self.assertContains(pagina, 'Não foi possível aplicar o filtro de serviço')
                 self.assertEqual(pagina.context['pagina'].paginator.count, 0)
         leitor = get_user_model().objects.create_user('leitor-fila-servico')
         leitor.user_permissions.set(Permission.objects.filter(content_type__app_label='inventario',
@@ -97,6 +97,7 @@ class FilaEComparacaoWeb(BancoTeste):
         self.autenticar(leitor)
         pagina = self.client.get('/fila-decisoes/', {'servico': servico.pk})
         self.assertNotContains(pagina, 'Serviço crítico sintético')
+        self.assertContains(pagina, 'Não foi possível aplicar o filtro de serviço')
         self.assertEqual(pagina.context['pagina'].paginator.count, 0)
         leitor.user_permissions.add(*Permission.objects.filter(content_type__app_label='inventario',
             codename__in=[p.split('.')[1] for p in (*LEITURA, 'inventario.view_serviconegocio')]))
