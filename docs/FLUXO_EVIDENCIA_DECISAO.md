@@ -53,6 +53,13 @@ SSVC para conferir o contexto atual, evidências e necessidade de reavaliação.
 O resumo é acessível a quem já pode consultar a incidência, o ativo e a
 vulnerabilidade, sem mostrar a justificativa nem a remediação na fila. A
 avaliação SSVC não altera automaticamente a ordem ou o estado da incidência.
+A página SSVC indica os grupos do contexto que diferem do registro histórico,
+sem apresentar novos valores no resumo. Inclusões e remoções também são
+diferenças; registros antigos podem não conter todos os campos atuais. O resumo
+agrupa categorias restritas quando faltam permissões para suas áreas. Ele não
+identifica a causa da mudança nem comprova que o contexto não mudou entre
+requisições. Os próprios dados históricos continuam disponíveis nessa página
+às contas já autorizadas a consultar a avaliação.
 A fila compara também os campos básicos registrados de incidência, ativo,
 vulnerabilidade e data EPSS com os valores atuais, indicando divergência ou
 dados antigos insuficientes. A ausência de divergência nesses campos não cobre

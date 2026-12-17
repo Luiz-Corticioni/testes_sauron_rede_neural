@@ -9,12 +9,20 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.test import Client, SimpleTestCase, override_settings
 from django.utils import timezone
 from inventario.dominio.ssvc import avaliar, politica, PONTOS
-from inventario.aplicacao.ssvc import contexto_atual, registrar_avaliacao, situacao
+from inventario.aplicacao.ssvc import contexto_atual, registrar_avaliacao, situacao, grupos_contexto_alterados
 from inventario.models import AvaliacaoSSVC, RegistroAuditoria
 from .base import BancoTesteComBackup
 
 
 class TabelaSSVC(SimpleTestCase):
+    def test_grupos_contexto_detectam_adicao_remocao_e_campo_desconhecido(self):
+        anterior = {'ativo': {'id': 1}, 'relacoes_do_ativo_sha256': 'antigo', 'campo_futuro': 1}
+        atual = {'ativo': {'id': 2}, 'declaracoes_vex': [{'status': 'affected'}], 'campo_futuro': 2}
+        self.assertEqual(grupos_contexto_alterados(anterior, atual), [
+            'Ativo', 'Declarações VEX', 'Relações do ativo', 'Outros campos do contexto'])
+        self.assertEqual(grupos_contexto_alterados(atual, atual), [])
+        self.assertEqual(grupos_contexto_alterados(None, atual), [])
+
     def test_72_combinacoes_conferem_com_referencia_oficial_congelada(self):
         caminho = Path(__file__).parent/'fixtures/ssvc_deployer_referencia.csv'
         with caminho.open(encoding='utf-8-sig') as f:
@@ -163,6 +171,32 @@ class FluxoSSVC(BancoTesteComBackup):
         self.assertIn('alterado', situacao(registro, 'outra-assinatura'))
         registro.refresh_from_db()
         self.assertEqual(registro.resultado, original)
+
+    def test_historico_exibe_grupo_alterado_sem_novo_valor(self):
+        registro = self.registrar()
+        self.assertNotContains(self.client.get(self.url), 'Grupos do contexto com diferenças')
+        self.a.zona_rede = 'zona-confidencial-atual'
+        self.a.save()
+        resposta = self.client.get(self.url)
+        self.assertContains(resposta, 'Reavaliar: contexto alterado')
+        self.assertContains(resposta, 'Grupos do contexto com diferenças:')
+        self.assertContains(resposta, 'Ativo')
+        self.assertNotContains(resposta, 'zona-confidencial-atual')
+        registro.refresh_from_db()
+        self.assertNotEqual(registro.contexto['ativo']['zona_rede'], self.a.zona_rede)
+
+    def test_leitor_sem_permissao_nao_recebe_categoria_restrita(self):
+        registro = self.registrar()
+        atual = {**registro.contexto, 'relacoes_do_ativo_sha256': 'novo'}
+        self.usuario.is_superuser = self.usuario.is_staff = False
+        self.usuario.save()
+        self.usuario.user_permissions.set(Permission.objects.filter(content_type__app_label='inventario',
+            codename__in=['view_incidencia', 'view_ativo', 'view_vulnerabilidade']))
+        self.autenticar(self.usuario)
+        with patch('inventario.web.views_ssvc.contexto_atual', return_value=(atual, 'assinatura-diferente')):
+            resposta = self.client.get(self.url)
+        self.assertContains(resposta, 'Outros elementos de contexto não detalhados')
+        self.assertNotContains(resposta, 'Relações do ativo')
 
     def test_kev_nao_pode_ser_rebaixado_por_resposta_ou_epss(self):
         self.assertTrue(self.v.kev)

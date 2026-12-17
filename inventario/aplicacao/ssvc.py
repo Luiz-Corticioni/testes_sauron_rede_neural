@@ -47,6 +47,32 @@ def comparar_contexto_basico(inc, anterior):
     return 'nao_verificado' if incompleto else 'sem_alteracao_detectada'
 
 
+def grupos_contexto_alterados(anterior, atual):
+    """Descreve apenas grupos, sem expor valores ou interpretar as diferenças."""
+    if not isinstance(anterior, dict) or not isinstance(atual, dict):
+        return []
+    grupos = (
+        ('politica_sha256', 'Política SSVC'),
+        ('incidencia', 'Incidência'),
+        ('ativo', 'Ativo'),
+        ('vulnerabilidade', 'Vulnerabilidade'),
+        ('epss_data', 'Data EPSS'),
+        ('componente', 'Componente vinculado'),
+        ('componentes_declarados', 'Componentes declarados e fontes'),
+        ('declaracoes_vex', 'Declarações VEX'),
+        ('relacoes_do_ativo_sha256', 'Relações do ativo'),
+        ('cobertura_declarada_sha256', 'Perímetros e revisões de cobertura'),
+    )
+    ausente = object()
+    alterados = [rotulo for chave, rotulo in grupos
+                 if anterior.get(chave, ausente) != atual.get(chave, ausente)]
+    conhecidas = {chave for chave, _ in grupos}
+    if any(anterior.get(k, ausente) != atual.get(k, ausente)
+           for k in (anterior.keys() | atual.keys()) - conhecidas):
+        alterados.append('Outros campos do contexto')
+    return alterados
+
+
 def contexto_atual(inc):
     # Somente campos relevantes: sem copiar contatos, senhas ou dados pessoais.
     v, a, s = inc.vulnerabilidade, inc.ativo, inc.software

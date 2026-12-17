@@ -4,7 +4,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
-from inventario.aplicacao.ssvc import contexto_atual, registrar_avaliacao, situacao, elegivel
+from inventario.aplicacao.ssvc import contexto_atual, registrar_avaliacao, situacao, elegivel, grupos_contexto_alterados
 from inventario.dominio.ssvc import PONTOS, politica
 from inventario.models import Incidencia
 from inventario.web.paginacao import paginar
@@ -33,7 +33,7 @@ class FormSSVC(forms.Form):
 @require_http_methods(["GET", "POST"])
 def painel(request, pk):
     inc = get_object_or_404(Incidencia.objects.select_related("ativo", "vulnerabilidade", "software"), pk=pk)
-    _, assinatura = contexto_atual(inc)
+    contexto_corrente, assinatura = contexto_atual(inc)
     pode = request.user.has_perm("inventario.change_incidencia")
     if request.method == "POST" and not pode:
         raise PermissionDenied
@@ -51,4 +51,17 @@ def painel(request, pk):
     contexto = paginar(registros, request)
     for registro in contexto["pagina"]:
         registro.situacao_atual = situacao(registro, assinatura)
+        registro.grupos_alterados = grupos_contexto_alterados(registro.contexto, contexto_corrente) if registro.contexto_sha256 != assinatura else []
+        restritos = {
+            'Componente vinculado': ('inventario.view_software',),
+            'Componentes declarados e fontes': ('inventario.view_software', 'inventario.view_documentoinventario', 'inventario.view_achadocomponente'),
+            'Declarações VEX': ('inventario.view_software', 'inventario.view_documentoinventario', 'inventario.view_declaracaovex'),
+            'Relações do ativo': ('inventario.view_relacaoativos',),
+            'Perímetros e revisões de cobertura': ('inventario.view_perimetrorelacoes', 'inventario.view_revisaocobertura'),
+            'Outros campos do contexto': ('inventario.view_relacaoativos', 'inventario.view_software', 'inventario.view_documentoinventario', 'inventario.view_achadocomponente', 'inventario.view_documentoinventario', 'inventario.view_declaracaovex', 'inventario.view_perimetrorelacoes', 'inventario.view_revisaocobertura'),
+        }
+        visiveis = [grupo for grupo in registro.grupos_alterados if request.user.has_perms(restritos.get(grupo, ()))]
+        if len(visiveis) != len(registro.grupos_alterados):
+            visiveis.append('Outros elementos de contexto não detalhados')
+        registro.grupos_alterados = visiveis
     return render(request, "inventario/ssvc.html", {**contexto, "inc": inc, "form": form, "pode_avaliar": pode and elegivel(inc), "elegivel": elegivel(inc), "politica": politica()[0]})
