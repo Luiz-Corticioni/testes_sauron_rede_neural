@@ -81,6 +81,9 @@ também tiverem permissões de serviços e cobertura, veem até 50 vínculos dos
 ativos confirmados exibidos aos perímetros atuais de serviços. São vínculos
 declarados, não uma prova de impacto; a composição pode ter mudado desde o
 alerta. Uma rejeição posterior deixa de incluir o ativo nessa lista de serviços.
+Se a mesma observação tiver confirmações para mais de um dos ativos exibidos,
+a ficha pede revisão da identidade. O aviso não declara qual associação está
+correta e não cobre ativos que estejam fora do limite exibido.
 
 Decisões e justificativas são eliminadas após o prazo de retenção, contado de
 sua criação, em lotes. A observação pode expirar antes da decisão; nesse caso,

@@ -148,6 +148,7 @@ def detalhe(request, pk):
     resposta = render(request, "inventario/observacoes_detalhe.html", {"observacao": observacao, "form": form,
         "pode_revisar": pode_revisar, "pode_reconciliar": observacao.formato == 'wazuh' and observacao.tipo == 'ALERTA' and request.user.has_perms(PERMISSOES_RECONCILIACAO),
         "decisoes_ativos": decisoes, "decisoes_limitadas": decisoes_limitadas,
+        "observacao_multiplos_ativos": bool(decisoes and sum(item.resultado == 'CONFIRMADA' for item in decisoes) > 1),
         "servicos_associados": servicos, "servicos_limitados": servicos_limitados,
         "revisoes": observacao.revisoes.filter(criada_em__gt=corte_retencao()).select_related("autor", "relacao")[:100]})
     resposta["Cache-Control"] = "no-store"

@@ -101,6 +101,16 @@ class ReconciliacaoAtivo(BancoTeste):
         self.assertNotContains(pagina, 'Agente diferente')
         self.assertEqual(len(pagina.context['anteriores']), 1)
 
+    def test_detalhe_adverte_multiplas_confirmacoes_da_mesma_observacao(self):
+        obs = self.alerta('agente.mesma-observacao')
+        registrar(obs.pk, self.a.pk, 'CONFIRMADA', 'Primeiro ativo', self.usuario)
+        registrar(obs.pk, self.b.pk, 'CONFIRMADA', 'Segundo ativo', self.usuario)
+        url = reverse('observacao_detalhe', args=[obs.pk])
+        pagina = self.client.get(url)
+        self.assertContains(pagina, 'Esta observação tem confirmações para mais de um ativo exibido')
+        registrar(obs.pk, self.b.pk, 'REJEITADA', 'Revisão posterior', self.usuario)
+        self.assertNotContains(self.client.get(url), 'Esta observação tem confirmações para mais de um ativo exibido')
+
     def test_recusa_alerta_antigo_ativo_inativo_e_dados_invalidos(self):
         obs = self.alerta('evento.1')
         antiga = self.alerta('evento.2', idade=91)
