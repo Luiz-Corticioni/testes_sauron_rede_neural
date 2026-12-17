@@ -31,6 +31,12 @@ class DecisaoAchadoScannerTeste(BancoTeste):
         kwargs.setdefault('arquivo_sha256', self.hash_arquivo)
         return decidir(*args, **kwargs)
 
+    def contexto_web(self, arquivo=None, incidencia=None):
+        url = reverse('scanner_revisao', args=[self.relatorio.pk, 0])
+        resposta = self.client.get(url, {'arquivo': self.hash_arquivo if arquivo is None else arquivo,
+                                         'incidencia': self.i.pk if incidencia is None else incidencia})
+        return resposta.context['decisao_form'].initial['contexto_identidade']
+
     def test_decisao_liga_revisao_e_incidencia_sem_alterar_estado(self):
         antes = Incidencia.objects.get(pk=self.i.pk).status
         registro = self.decidir(self.usuario, self.revisao.pk, self.i.pk, False, 'TRATAR', 'Encaminhar à equipe')
@@ -108,11 +114,13 @@ class DecisaoAchadoScannerTeste(BancoTeste):
         url = reverse('scanner_revisao', args=[self.relatorio.pk, 0])
         self.assertEqual(self.client.get(url).context['decisao_form'].initial['arquivo_sha256'], '')
         dados = {'acao': 'decidir', 'revisao_id': self.revisao.pk, 'incidencia_id': self.i.pk,
-                 'decisao': 'TRATAR', 'justificativa': 'Revisar arquivo', 'confirmar': 'on'}
+                 'decisao': 'TRATAR', 'justificativa': 'Revisar arquivo', 'confirmar': 'on',
+                 'contexto_identidade': self.contexto_web(arquivo='')}
         pagina = self.client.post(url, dados)
         self.assertContains(pagina, 'Selecione o hash de um arquivo registrado')
         self.assertFalse(DecisaoAchadoScanner.objects.exists())
-        self.assertEqual(self.client.post(url, dados | {'arquivo_sha256': self.hash_arquivo}).status_code, 302)
+        self.assertEqual(self.client.post(url, dados | {'arquivo_sha256': self.hash_arquivo,
+            'contexto_identidade': self.contexto_web()}).status_code, 302)
         self.assertEqual(DecisaoAchadoScanner.objects.get().arquivo.sha256_arquivo, self.hash_arquivo)
 
     def test_selecao_paginada_de_arquivo_retorna_a_revisao_sem_gravar(self):
@@ -133,7 +141,7 @@ class DecisaoAchadoScannerTeste(BancoTeste):
         self.assertNotContains(self.client.get(arquivos, {'achado': '9' * 5000}), 'Escolher este arquivo')
         self.assertEqual(self.client.post(url, {'acao': 'decidir', 'revisao_id': self.revisao.pk,
             'incidencia_id': self.i.pk, 'decisao': 'TRATAR', 'justificativa': 'Arquivo revisado',
-            'arquivo_sha256': self.hash_arquivo, 'confirmar': 'on'}).status_code, 302)
+            'arquivo_sha256': self.hash_arquivo, 'confirmar': 'on', 'contexto_identidade': self.contexto_web()}).status_code, 302)
         self.assertEqual(DecisaoAchadoScanner.objects.get().arquivo.sha256_arquivo, self.hash_arquivo)
 
     def test_selecao_de_arquivo_nao_concede_permissao_de_revisao(self):
@@ -158,7 +166,8 @@ class DecisaoAchadoScannerTeste(BancoTeste):
     def test_fluxo_web_vincula_exibe_na_investigacao_e_indica_revisao_posterior(self):
         url = reverse('scanner_revisao', args=[self.relatorio.pk, 0])
         dados = {'acao': 'decidir', 'revisao_id': self.revisao.pk, 'incidencia_id': self.i.pk,
-                 'decisao': 'TRATAR', 'justificativa': 'Componente exige análise', 'arquivo_sha256': self.hash_arquivo, 'confirmar': 'on'}
+                 'decisao': 'TRATAR', 'justificativa': 'Componente exige análise', 'arquivo_sha256': self.hash_arquivo, 'confirmar': 'on',
+                 'contexto_identidade': self.contexto_web()}
         self.assertContains(self.client.get(url), 'Decisão de triagem vinculada à evidência')
         self.assertEqual(self.client.post(url, dados).status_code, 302)
         registro = DecisaoAchadoScanner.objects.get()
@@ -174,11 +183,63 @@ class DecisaoAchadoScannerTeste(BancoTeste):
         self.assertEqual(self.client.post(url, dados).status_code, 200)
         self.assertEqual(DecisaoAchadoScanner.objects.count(), 1)
 
+    def test_web_recusa_contexto_alterado_e_permite_revisar_novamente(self):
+        from inventario.models import Software
+        software = Software.objects.create(ativo=self.a, nome='lib', versao='1', fornecedor='Equipe', purl='pkg:pypi/lib@1')
+        self.i.software = software
+        self.i.save()
+        url = reverse('scanner_revisao', args=[self.relatorio.pk, 0])
+        dados = {'acao': 'decidir', 'revisao_id': self.revisao.pk, 'incidencia_id': self.i.pk,
+                 'decisao': 'TRATAR', 'justificativa': 'Revisar componente', 'arquivo_sha256': self.hash_arquivo,
+                 'confirmar': 'on', 'contexto_identidade': self.contexto_web()}
+        Software.objects.filter(pk=software.pk).update(purl='pkg:generic/lib@1')
+        resposta = self.client.post(url, dados)
+        self.assertContains(resposta, 'A identidade ou a seleção mudou')
+        self.assertFalse(DecisaoAchadoScanner.objects.exists())
+        novo_token = resposta.context['decisao_form'].data['contexto_identidade']
+        self.assertEqual(self.client.post(url, dados | {'contexto_identidade': novo_token}).status_code, 302)
+
+    def test_web_recusa_token_modificado_e_arquivo_diferente(self):
+        url = reverse('scanner_revisao', args=[self.relatorio.pk, 0])
+        outro = ArquivoRelatorioScanner.objects.create(relatorio=self.relatorio, sha256_arquivo='a' * 64,
+                                                       recebido_por=self.usuario)
+        dados = {'acao': 'decidir', 'revisao_id': self.revisao.pk, 'incidencia_id': self.i.pk,
+                 'decisao': 'TRATAR', 'justificativa': 'Verificar arquivo', 'arquivo_sha256': self.hash_arquivo,
+                 'confirmar': 'on', 'contexto_identidade': self.contexto_web()}
+        self.assertContains(self.client.post(url, dados | {'contexto_identidade': 'invalido'}), 'Confira novamente a identidade')
+        self.assertContains(self.client.post(url, dados | {'arquivo_sha256': outro.sha256_arquivo}), 'A identidade ou a seleção mudou')
+        self.assertFalse(DecisaoAchadoScanner.objects.exists())
+
+    def test_web_recusa_troca_de_incidencia_e_contexto_expirado(self):
+        vulnerabilidade = Vulnerabilidade.objects.create(id='VUL-LEGADA', descricao='Legado', categoria='RCE', cvss=5)
+        Vulnerabilidade.objects.filter(pk=vulnerabilidade.pk).update(cve_id='cve-2021-44228')
+        outra = Incidencia.objects.create(id='INC-LEGADA', ativo=self.a, vulnerabilidade=vulnerabilidade)
+        url = reverse('scanner_revisao', args=[self.relatorio.pk, 0])
+        dados = {'acao': 'decidir', 'revisao_id': self.revisao.pk, 'incidencia_id': self.i.pk,
+                 'decisao': 'TRATAR', 'justificativa': 'Revisar incidência', 'arquivo_sha256': self.hash_arquivo,
+                 'confirmar': 'on', 'contexto_identidade': self.contexto_web()}
+        self.assertContains(self.client.post(url, dados | {'incidencia_id': outra.pk}), 'A identidade ou a seleção mudou')
+        from django.core import signing
+        with patch('django.core.signing.time.time', return_value=signing.time.time() + 1801):
+            self.assertContains(self.client.post(url, dados), 'Confira novamente a identidade')
+        self.assertFalse(DecisaoAchadoScanner.objects.exists())
+
+    def test_web_nao_aceita_contexto_assinado_para_outro_usuario(self):
+        url = reverse('scanner_revisao', args=[self.relatorio.pk, 0])
+        dados = {'acao': 'decidir', 'revisao_id': self.revisao.pk, 'incidencia_id': self.i.pk,
+                 'decisao': 'TRATAR', 'justificativa': 'Revisar', 'arquivo_sha256': self.hash_arquivo,
+                 'confirmar': 'on', 'contexto_identidade': self.contexto_web()}
+        outro = get_user_model().objects.create_superuser('outra-revisora', 'outra@example.org', 'senha-teste-123')
+        self.autenticar(outro)
+        self.assertContains(self.client.post(url, dados), 'A identidade ou a seleção mudou')
+        self.assertFalse(DecisaoAchadoScanner.objects.exists())
+
     def test_web_cria_sugestao_e_exige_confirmacao(self):
         self.i.delete()
         url = reverse('scanner_revisao', args=[self.relatorio.pk, 0])
         dados = {'acao': 'decidir', 'revisao_id': self.revisao.pk, 'incidencia_id': '',
-                 'criar_sugestao': 'on', 'decisao': 'TRATAR', 'justificativa': 'Validar', 'arquivo_sha256': self.hash_arquivo}
+                 'criar_sugestao': 'on', 'decisao': 'TRATAR', 'justificativa': 'Validar', 'arquivo_sha256': self.hash_arquivo,
+                 'contexto_identidade': self.contexto_web(incidencia='')}
         self.assertEqual(self.client.post(url, dados).status_code, 200)
         self.assertFalse(DecisaoAchadoScanner.objects.exists())
         self.assertEqual(self.client.post(url, dados | {'confirmar': 'on'}).status_code, 302)

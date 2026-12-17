@@ -1,10 +1,49 @@
 """Consulta contextual por arquivo; PURL declarada não comprova instalação."""
 import re
 
+from django.core import signing
+from django.core.exceptions import ValidationError
+
 from inventario.aplicacao.autorizacao import exigir
 from inventario.aplicacao.documentos import LEITURA
 from inventario.dominio.identificadores_scanner import VERSAO, comparar
 from inventario.models import IdentificadoresArquivoScanner
+
+
+def _fotografia(usuario, relatorio, indice, revisao_id, sha256, incidencia, identidade):
+    achado = relatorio.achados[indice] if isinstance(relatorio.achados, list) and 0 <= indice < len(relatorio.achados) else {}
+    achado = achado if isinstance(achado, dict) else {}
+    return {'usuario': usuario.pk, 'relatorio': relatorio.pk, 'indice': indice,
+            'revisao': revisao_id, 'arquivo': sha256.strip().lower(),
+            'ativo_relatorio': relatorio.ativo_id,
+            'achado': {k: achado.get(k) for k in ('cve', 'pacote', 'versao')},
+            'incidencia': incidencia.pk if incidencia else '',
+            'software': incidencia.software_id if incidencia else None,
+            'ativo': incidencia.ativo_id if incidencia else None,
+            'vulnerabilidade': incidencia.vulnerabilidade_id if incidencia else None,
+            'cve': incidencia.vulnerabilidade.cve_id if incidencia else None,
+            'versao_afetada': incidencia.versao_afetada if incidencia else None,
+            'nome_software': incidencia.software.nome if incidencia and incidencia.software_id else None,
+            'versao_software': incidencia.software.versao if incidencia and incidencia.software_id else None,
+            'ativo_software': incidencia.software.ativo_id if incidencia and incidencia.software_id else None,
+            'estado': identidade['estado'], 'purls': identidade['purls'],
+            'cadastro': identidade['cadastro'],
+            'motivos': identidade.get('motivos_ambiguidade', [])}
+
+
+def assinar_contexto(usuario, relatorio, indice, revisao_id, sha256, incidencia, identidade):
+    return signing.dumps(_fotografia(usuario, relatorio, indice, revisao_id, sha256, incidencia, identidade),
+                         salt='scanner.identidade.decisao.v1', compress=True)
+
+
+def verificar_contexto(token, usuario, relatorio, indice, revisao_id, sha256, incidencia):
+    try:
+        salvo = signing.loads(token, salt='scanner.identidade.decisao.v1', max_age=1800)
+    except (signing.BadSignature, TypeError):
+        raise ValidationError('Confira novamente a identidade do arquivo e da incidência antes de decidir.') from None
+    atual = consultar(usuario, relatorio, indice, sha256, incidencia)
+    if salvo != _fotografia(usuario, relatorio, indice, revisao_id, sha256, incidencia, atual):
+        raise ValidationError('A identidade ou a seleção mudou; confira novamente antes de decidir.')
 
 
 def consultar(usuario, relatorio, indice, sha256, incidencia=None):

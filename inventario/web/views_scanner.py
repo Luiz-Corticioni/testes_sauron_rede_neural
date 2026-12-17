@@ -167,6 +167,7 @@ class RevisaoForm(forms.Form):
 
 class DecisaoForm(forms.Form):
     revisao_id = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+    contexto_identidade = forms.CharField(max_length=16384, widget=forms.HiddenInput)
     arquivo_sha256 = forms.CharField(max_length=64, required=False, label='SHA-256 do arquivo revisado',
         help_text='Obrigatório quando há arquivos registrados; copie da procedência do relatório.')
     incidencia_id = forms.ChoiceField(required=False, label='Incidência existente')
@@ -203,12 +204,15 @@ def revisao(request, pk, indice):
     else:
         incidencia_id = request.GET.get('incidencia', incidencias[0].pk if len(incidencias) == 1 else '')
     incidencia_explorada = next((i for i in incidencias if i.pk == incidencia_id), None)
-    from inventario.aplicacao.identidade_scanner import consultar
+    from inventario.aplicacao.identidade_scanner import assinar_contexto, consultar
     identidade = consultar(request.user, relatorio, indice, hash_explorado, incidencia_explorada)
+    contexto_identidade = assinar_contexto(request.user, relatorio, indice, ultima.pk if ultima else None,
+                                          hash_explorado, incidencia_explorada, identidade)
     form = RevisaoForm(request.POST if request.method == 'POST' and acao == 'revisar' else None)
     decisao_form = DecisaoForm(request.POST if request.method == 'POST' and acao == 'decidir' else None,
                                incidencias=incidencias, initial={'revisao_id': ultima.pk if ultima else None,
-                                   'arquivo_sha256': hash_explorado, 'incidencia_id': incidencia_explorada.pk if incidencia_explorada else ''})
+                                   'arquivo_sha256': hash_explorado, 'incidencia_id': incidencia_explorada.pk if incidencia_explorada else '',
+                                   'contexto_identidade': contexto_identidade})
     if request.method == 'POST' and acao == 'revisar' and form.is_valid():
         revisar(pk, indice, form.cleaned_data['classificacao'], form.cleaned_data['justificativa'], request.user)
         messages.success(request, 'Revisão registrada. Nenhuma incidência foi alterada.')
@@ -221,12 +225,17 @@ def revisao(request, pk, indice):
         else:
             try:
                 registro = decidir(request.user, dados['revisao_id'], dados['incidencia_id'],
-                                   dados['criar_sugestao'], dados['decisao'], dados['justificativa'], dados['arquivo_sha256'])
+                                   dados['criar_sugestao'], dados['decisao'], dados['justificativa'], dados['arquivo_sha256'],
+                                   contexto_identidade=dados['contexto_identidade'])
             except (ValidationError, Incidencia.DoesNotExist, Ativo.DoesNotExist) as erro:
                 decisao_form.add_error(None, erro if isinstance(erro, ValidationError) else 'Ativo ou incidência não encontrado.')
             else:
                 messages.success(request, f'Decisão vinculada à incidência {registro.incidencia_id}; revise seu tratamento separadamente.')
                 return redirect('scanner_revisao', pk=pk, indice=indice)
+    if decisao_form.is_bound:
+        dados_renderizados = decisao_form.data.copy()
+        dados_renderizados['contexto_identidade'] = contexto_identidade
+        decisao_form.data = dados_renderizados
     decisoes = DecisaoAchadoScanner.objects.filter(revisao__relatorio=relatorio, revisao__indice=indice).select_related('autor', 'incidencia', 'revisao', 'arquivo')[:21]
     decisoes = list(decisoes)
     resposta = render(request, "inventario/scanner_revisao.html", {"form": form, "relatorio": relatorio,

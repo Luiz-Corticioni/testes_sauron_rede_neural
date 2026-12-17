@@ -43,9 +43,14 @@ arquivo, seu hash é pré-selecionado. O sistema compara a PURL preservada com a
 PURL do software já vinculado à incidência candidata, quando ambas existem e a
 identidade do arquivo é inequívoca. Com várias incidências candidatas, selecione
 explicitamente qual comparar. A tela identifica a incidência utilizada; se a
-escolha for alterada no formulário
-de decisão, refaça a comparação antes de confirmar. Uma seleção inválida não
-produz comparação com outra incidência. A lista está limitada a 20 candidatas.
+escolha ou arquivo for alterado no formulário de decisão, a confirmação é
+recusada e a página pede nova conferência. A web também verifica mudanças nos
+identificadores, componente e CVE antes de gravar, sob a trava de escrita. O
+contexto assinado expira em 30 minutos e é vinculado ao usuário e à revisão;
+isso não prova que a pessoa leu ou compreendeu a comparação. O serviço Python
+continua acessível a outros chamadores autorizados sem esse contexto opcional.
+Uma seleção inválida não produz comparação com outra incidência. A lista está
+limitada a 20 candidatas.
 Uma igualdade é textual após normalização; ela não comprova instalação, origem,
 autenticidade, alcance do scan ou aplicabilidade da CVE. Uma diferença não
 comprova que são produtos distintos.

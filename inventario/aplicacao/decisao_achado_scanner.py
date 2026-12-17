@@ -21,7 +21,7 @@ def contexto_divergente(registro, incidencia, relatorio):
 
 
 @transaction.atomic
-def decidir(usuario, revisao_id, incidencia_id, criar_sugestao, decisao, justificativa, arquivo_sha256=''):
+def decidir(usuario, revisao_id, incidencia_id, criar_sugestao, decisao, justificativa, arquivo_sha256='', contexto_identidade=None):
     travar_escrita()
     usuario = autorizar(usuario)
     revisao = RevisaoAchadoScanner.objects.select_related('relatorio').get(pk=revisao_id)
@@ -53,6 +53,11 @@ def decidir(usuario, revisao_id, incidencia_id, criar_sugestao, decisao, justifi
     cve = achado.get('cve', '') if isinstance(achado, dict) else ''
     if not isinstance(cve, str) or not cve:
         raise ValidationError('O achado não contém uma CVE utilizável.')
+    if contexto_identidade is not None:
+        from inventario.aplicacao.identidade_scanner import verificar_contexto
+        candidata = (Incidencia.objects.select_related('vulnerabilidade', 'software').get(pk=incidencia_id)
+                     if incidencia_id else None)
+        verificar_contexto(contexto_identidade, usuario, relatorio, revisao.indice, revisao.pk, arquivo_sha256, candidata)
     with usar_usuario(usuario):
         if criar_sugestao:
             if revisao.classificacao != 'APLICAVEL' or decisao != 'TRATAR':

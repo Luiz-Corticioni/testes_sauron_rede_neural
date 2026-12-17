@@ -100,9 +100,10 @@ class FluxoTrivyReal(BancoTeste):
             responsavel='Equipe fictícia', impacto_interrupcao='Não estimado', criticidade=4,
             perimetro=perimetro, criado_por=self.usuario)
         hash_arquivo = atual.arquivos_origem.get().sha256_arquivo
+        contexto = self.client.get(revisar, {'arquivo': hash_arquivo, 'incidencia': incidencia.pk}).context['decisao_form'].initial['contexto_identidade']
         resposta = self.client.post(revisar, {'acao': 'decidir', 'revisao_id': revisao.pk,
             'incidencia_id': incidencia.pk, 'decisao': 'INVESTIGAR', 'justificativa': 'Revisar aplicabilidade',
-            'arquivo_sha256': hash_arquivo, 'confirmar': 'on'})
+            'arquivo_sha256': hash_arquivo, 'confirmar': 'on', 'contexto_identidade': contexto})
         self.assertEqual(resposta.status_code, 302)
         decisao = DecisaoAchadoScanner.objects.get(revisao=revisao, incidencia=incidencia)
         self.assertEqual(decisao.arquivo.sha256_arquivo, HASHES_ESPERADOS[1])
