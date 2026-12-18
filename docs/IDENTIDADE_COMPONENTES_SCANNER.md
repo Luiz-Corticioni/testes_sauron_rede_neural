@@ -54,6 +54,14 @@ limitada a 20 candidatas.
 Uma igualdade é textual após normalização; ela não comprova instalação, origem,
 autenticidade, alcance do scan ou aplicabilidade da CVE. Uma diferença não
 comprova que são produtos distintos.
+Na mesma página, a seção de SBOMs mostra até 20 referências de documentos já
+vinculados ao software da incidência e ao mesmo ativo. Indica quando há uma
+declaração da CVE vinculada naquele cadastro; ausência não prova que a CVE ou o
+componente não existam. O CPE cadastrado é exibido apenas como contexto, sem
+comparação automática com o scanner ou conversão para PURL. No OSV, nome,
+ecossistema e versão também não são convertidos em PURL. Vínculos e documentos
+são declarações, não comprovação de instalação. Mudanças na lista exibida ou no
+CPE exigem nova conferência no fluxo web antes de registrar a decisão.
 Decisões continuam humanas e registram o hash escolhido separadamente.
 
 As PURLs e seus metadados são dados declarados, potencialmente sensíveis, e

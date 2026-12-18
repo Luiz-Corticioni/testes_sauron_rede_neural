@@ -208,6 +208,25 @@ class DecisaoAchadoScannerTeste(BancoTeste):
         novo_token = resposta.context['decisao_form'].data['contexto_identidade']
         self.assertEqual(self.client.post(url, dados | {'contexto_identidade': novo_token}).status_code, 302)
 
+    def test_web_recusa_decisao_quando_sbom_vinculada_muda(self):
+        from inventario.aplicacao.documentos import importar
+        from inventario.models import Software
+        from tests.test_documentos_componentes import sbom
+        software = Software.objects.create(ativo=self.a, nome='lib', versao='1', fornecedor='Equipe', purl='pkg:pypi/lib@1')
+        self.i.software = software
+        self.i.save()
+        url = reverse('scanner_revisao', args=[self.relatorio.pk, 0])
+        dados = {'acao': 'decidir', 'revisao_id': self.revisao.pk, 'incidencia_id': self.i.pk,
+                 'decisao': 'TRATAR', 'justificativa': 'Revisar SBOM', 'arquivo_sha256': self.hash_arquivo,
+                 'confirmar': 'on', 'contexto_identidade': self.contexto_web()}
+        documento = sbom()
+        documento['components'][0].update(name='lib', version='1', purl='pkg:pypi/lib@1')
+        importar(self.a.pk, json.dumps(documento).encode(), self.usuario, 'escopo SBOM', 'origem', aplicar=True)
+        resposta = self.client.post(url, dados)
+        self.assertContains(resposta, 'A identidade ou a seleção mudou')
+        self.assertContains(resposta, 'declaração desta CVE vinculada ao componente')
+        self.assertFalse(DecisaoAchadoScanner.objects.exists())
+
     def test_web_recusa_token_modificado_e_arquivo_diferente(self):
         url = reverse('scanner_revisao', args=[self.relatorio.pk, 0])
         outro = ArquivoRelatorioScanner.objects.create(relatorio=self.relatorio, sha256_arquivo='a' * 64,

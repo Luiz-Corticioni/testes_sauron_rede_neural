@@ -80,6 +80,85 @@ class IdentificadoresScannerTeste(BancoTeste):
         self.assertContains(post, 'PURL declarada difere da cadastrada')
         self.assertNotContains(post, 'PURL declarada coincide exatamente')
 
+    def test_revisao_apresenta_sbom_vinculada_sem_presumir_instalacao(self):
+        from inventario.aplicacao.documentos import importar
+        from tests.test_documentos_componentes import sbom
+        documento = sbom()
+        documento['components'][0].update(name='lib', version='1', purl='pkg:pypi/lib@1')
+        resumo = importar(self.a.pk, json.dumps(documento).encode(), self.usuario, 'escopo SBOM', 'Origem SBOM', aplicar=True)
+        self.i.software = Software.objects.get(ativo=self.a, purl='pkg:pypi/lib@1')
+        self.i.save()
+        self.item['PkgIdentifier'] = {'PURL': 'pkg:pypi/lib@1'}
+        relatorio, arquivo = self.gravar_doc(self.doc)
+        identidade = consultar(self.usuario, relatorio, 0, arquivo, self.i)
+        self.assertEqual(identidade['estado'], 'igual')
+        self.assertEqual(len(identidade['sboms']['itens']), 1)
+        self.assertTrue(identidade['sboms']['itens'][0]['declara_cve'])
+        resposta = self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0]), {'arquivo': arquivo})
+        self.assertContains(resposta, reverse('documento', args=[resumo['documento']]))
+        self.assertContains(resposta, 'declaração desta CVE vinculada ao componente')
+        self.assertContains(resposta, 'Vínculos declarados não comprovam instalação')
+
+    def test_sbom_de_outro_ativo_nao_e_exibida_como_evidencia(self):
+        from inventario.aplicacao.documentos import importar
+        from tests.test_documentos_componentes import sbom
+        documento = sbom()
+        documento['components'][0].update(name='lib', version='1', purl='pkg:pypi/lib@1')
+        importar(self.b.pk, json.dumps(documento).encode(), self.usuario, 'outro escopo', 'origem', aplicar=True)
+        self.i.software = Software.objects.create(ativo=self.a, nome='lib', versao='1', fornecedor='Equipe', purl='pkg:pypi/lib@1')
+        self.i.save()
+        relatorio, arquivo = self.gravar_doc(self.doc)
+        self.assertEqual(consultar(self.usuario, relatorio, 0, arquivo, self.i)['sboms']['itens'], [])
+
+    def test_sbom_sem_achado_nao_e_apresentada_como_declaracao_de_cve(self):
+        from inventario.aplicacao.documentos import importar
+        from tests.test_documentos_componentes import sbom
+        documento = sbom()
+        documento['components'][0].update(name='lib', version='1', purl='pkg:pypi/lib@1')
+        documento['vulnerabilities'] = []
+        importar(self.a.pk, json.dumps(documento).encode(), self.usuario, 'escopo', 'origem', aplicar=True)
+        self.i.software = Software.objects.get(ativo=self.a, purl='pkg:pypi/lib@1')
+        self.i.save()
+        relatorio, arquivo = self.gravar_doc(self.doc)
+        item = consultar(self.usuario, relatorio, 0, arquivo, self.i)['sboms']['itens'][0]
+        self.assertFalse(item['declara_cve'])
+
+    def test_osv_mostra_sbom_sem_inventar_correspondencia_purl(self):
+        from inventario.aplicacao.documentos import importar
+        from tests.test_documentos_componentes import sbom
+        documento = sbom()
+        documento['components'][0].update(name='lib', version='1', purl='pkg:pypi/lib@1')
+        importar(self.a.pk, json.dumps(documento).encode(), self.usuario, 'escopo', 'origem', aplicar=True)
+        self.i.software = Software.objects.get(ativo=self.a, purl='pkg:pypi/lib@1')
+        self.i.save()
+        bruto = json.dumps({'results': [{'packages': [{'package': {'name': 'lib', 'version': '1', 'ecosystem': 'PyPI'},
+            'vulnerabilities': [{'id': 'CVE-2021-44228', 'aliases': []}]}]}]}).encode()
+        relatorio, _ = gravar(self.a.pk, 'osv', 'origem', bruto, self.usuario,
+                              formato='osv', observado_em='2026-11-01T12:00:00Z')
+        arquivo = relatorio.arquivos_origem.get().sha256_arquivo
+        identidade = consultar(self.usuario, relatorio, 0, arquivo, self.i)
+        self.assertEqual(identidade['estado'], 'nao_coletado')
+        self.assertEqual(identidade['purls'], [])
+        self.assertTrue(identidade['sboms']['itens'][0]['declara_cve'])
+        resposta = self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0]))
+        self.assertContains(resposta, 'O perfil OSV ainda não extrai PURL')
+        self.assertContains(resposta, 'declaração desta CVE vinculada ao componente')
+        self.assertNotContains(resposta, 'PURL declarada coincide exatamente')
+
+    def test_sboms_vinculadas_sao_limitadas_e_indicam_lista_parcial(self):
+        from inventario.models import DocumentoInventario, ItemSBOM
+        self.i.software = Software.objects.create(ativo=self.a, nome='lib', versao='1', fornecedor='Equipe', purl='pkg:pypi/lib@1')
+        self.i.save()
+        for numero in range(21):
+            documento = DocumentoInventario.objects.create(ativo=self.a, tipo='SBOM', versao=1,
+                escopo='escopo', origem='laboratório', sha256=f'{numero:064x}', conteudo='{}', importado_por=self.usuario)
+            ItemSBOM.objects.create(documento=documento, referencia='lib', software=self.i.software)
+        relatorio, arquivo = self.gravar_doc(self.doc)
+        resultado = consultar(self.usuario, relatorio, 0, arquivo, self.i)['sboms']
+        self.assertEqual(len(resultado['itens']), 20)
+        self.assertTrue(resultado['limitado'])
+        self.assertContains(self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0])), 'a lista é parcial')
+
     def test_ocorrencias_ausentes_multiplas_e_nao_suportadas_sao_ambiguas(self):
         with_purl = self.item | {'PkgIdentifier': {'PURL': 'pkg:pypi/lib@1'}}
         outros = [self.item, self.item | {'PkgIdentifier': {'PURL': 'pkg:generic/lib@1'}},

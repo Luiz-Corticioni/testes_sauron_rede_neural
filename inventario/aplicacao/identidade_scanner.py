@@ -1,4 +1,6 @@
 """Consulta contextual por arquivo; PURL declarada não comprova instalação."""
+import hashlib
+import json
 import re
 
 from django.core import signing
@@ -7,7 +9,29 @@ from django.core.exceptions import ValidationError
 from inventario.aplicacao.autorizacao import exigir
 from inventario.aplicacao.documentos import LEITURA
 from inventario.dominio.identificadores_scanner import VERSAO, comparar
-from inventario.models import IdentificadoresArquivoScanner
+from inventario.models import AchadoComponente, IdentificadoresArquivoScanner, ItemSBOM
+
+
+def _sboms_vinculadas(relatorio, indice, incidencia):
+    resultado = {'itens': [], 'limitado': False}
+    achado = relatorio.achados[indice] if type(indice) is int and isinstance(relatorio.achados, list) and 0 <= indice < len(relatorio.achados) else None
+    cve = achado.get('cve') if isinstance(achado, dict) else None
+    if (not incidencia or not incidencia.software_id or incidencia.ativo_id != relatorio.ativo_id
+            or incidencia.software.ativo_id != relatorio.ativo_id or not isinstance(cve, str)
+            or not incidencia.vulnerabilidade.cve_id or incidencia.vulnerabilidade.cve_id.upper() != cve.upper()):
+        return resultado
+    itens = list(ItemSBOM.objects.filter(software_id=incidencia.software_id,
+        documento__ativo_id=relatorio.ativo_id, documento__tipo='SBOM').order_by('-documento_id', 'pk')
+        .values('documento_id', 'documento__sha256', 'documento__escopo', 'referencia')[:21])
+    resultado['limitado'] = len(itens) > 20
+    itens = itens[:20]
+    documentos = {item['documento_id'] for item in itens}
+    fontes_cve = set(AchadoComponente.objects.filter(software_id=incidencia.software_id, cve_id__iexact=cve,
+        fontes__id__in=documentos).values_list('fontes__id', flat=True))
+    resultado['itens'] = [{'documento': item['documento_id'], 'sha256': item['documento__sha256'],
+                           'escopo': item['documento__escopo'], 'referencia': item['referencia'],
+                           'declara_cve': item['documento_id'] in fontes_cve} for item in itens]
+    return resultado
 
 
 def _fotografia(usuario, relatorio, indice, revisao_id, sha256, incidencia, identidade):
@@ -25,10 +49,12 @@ def _fotografia(usuario, relatorio, indice, revisao_id, sha256, incidencia, iden
             'versao_afetada': incidencia.versao_afetada if incidencia else None,
             'nome_software': incidencia.software.nome if incidencia and incidencia.software_id else None,
             'versao_software': incidencia.software.versao if incidencia and incidencia.software_id else None,
+            'cpe_software': incidencia.software.cpe23 if incidencia and incidencia.software_id else None,
             'ativo_software': incidencia.software.ativo_id if incidencia and incidencia.software_id else None,
             'estado': identidade['estado'], 'purls': identidade['purls'],
             'cadastro': identidade['cadastro'],
-            'motivos': identidade.get('motivos_ambiguidade', [])}
+            'motivos': identidade.get('motivos_ambiguidade', []),
+            'sbom_sha256': hashlib.sha256(json.dumps(identidade['sboms'], sort_keys=True, ensure_ascii=False).encode()).hexdigest()}
 
 
 def assinar_contexto(usuario, relatorio, indice, revisao_id, sha256, incidencia, identidade):
@@ -48,7 +74,11 @@ def verificar_contexto(token, usuario, relatorio, indice, revisao_id, sha256, in
 
 def consultar(usuario, relatorio, indice, sha256, incidencia=None):
     exigir(usuario, *LEITURA)
-    resultado = {'estado': 'sem_arquivo', 'arquivo': None, 'purls': [], 'cadastro': ''}
+    resultado = {'estado': 'sem_arquivo', 'arquivo': None, 'purls': [], 'cadastro': '',
+                 'sboms': _sboms_vinculadas(relatorio, indice, incidencia),
+                 'cpe_cadastrado': (incidencia.software.cpe23 if incidencia and incidencia.software_id
+                                    and incidencia.ativo_id == relatorio.ativo_id
+                                    and incidencia.software.ativo_id == relatorio.ativo_id else '')}
     if type(indice) is not int or indice < 0:
         return resultado
     if not isinstance(sha256, str) or not re.fullmatch(r'[0-9a-f]{64}', sha256.lower()):
