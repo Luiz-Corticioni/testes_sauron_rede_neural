@@ -48,6 +48,22 @@ auditada; não há cópia histórica separada do resultado anterior. A comparaç
 NuGet exige texto idêntico, ainda que o ecossistema trate nomes sem distinção de
 caixa; essa restrição pode gerar resultados indisponíveis, nunca igualdade forçada.
 
+O perfil `sauron.grype-purl/1` aceita JSON Grype com lista `matches`,
+`vulnerability.id` diretamente no formato CVE e `artifact.name/version/purl`.
+A PURL é opcional e respeita os mesmos limites de versão, qualificadores e
+subcaminho do Trivy. IDs indiretos, incluindo GHSA e eventuais CVEs em objetos
+relacionados, são ignorados e contabilizados, sem inferir aliases. A data é
+declarada por quem importa; o perfil não preserva os alvos nem itens suprimidos
+e não permite comparação histórica de relatórios Grype. A importação é offline,
+não executa o scanner, e a igualdade de PURL não confirma aplicabilidade ou
+instalação. A compatibilidade está limitada a esse formato, não às possíveis
+versões e estruturas futuras de Grype. Referência: [exemplo de saída Grype](https://github.com/anchore/grype/issues/1378).
+O ensaio opcional `tests.test_scanner_grype.GrypeFixtureOficialTeste` usa a
+[fixture pública do projeto Grype fixada neste commit](https://github.com/anchore/grype/blob/6b0f2cddd74bdd45a7381c2466465ecccfacb768/grype/presenter/json/testdata/snapshot/TestJsonImgsPresenter.golden),
+com SHA-256 `d58dcfae420582f83169fd930021692f9dc1553b74dff99a82028334f0eb5b24`.
+Defina `SAURON_GRYPE_FIXTURE` com o caminho local para executá-lo. Trata-se de
+fixture do fabricante, não de uma varredura real nem de homologação abrangente.
+
 ## Como usar
 
 Abra o relatório, escolha **Revisar** no achado e, em **Identidade declarada por

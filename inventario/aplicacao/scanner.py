@@ -27,7 +27,7 @@ def registrar_falha(formato, etapa, usuario):
             usuario = autorizar(usuario)
             with usar_usuario(usuario):
                 registrar_evento('FALHA_SCANNER', 'ImportacaoScanner', 'lote', {
-                    'formato': formato if formato in ('trivy', 'osv') else 'desconhecido',
+                    'formato': formato if formato in ('trivy', 'osv', 'grype') else 'desconhecido',
                     'etapa': etapa if etapa in ('formulario', 'previa', 'gravacao') else 'desconhecida',
                     'erro': 'ARQUIVO_OU_CONTEXTO_INVALIDO' if etapa in ('formulario', 'previa') else 'IMPORTACAO_NAO_CONCLUIDA',
                 })
@@ -108,6 +108,9 @@ def extrair_relatorio(conteudo, formato='trivy', observado_em=''):
     elif formato == 'osv':
         from inventario.aplicacao.scanner_osv import extrair_osv
         resultado = extrair_osv(conteudo, observado_em)
+    elif formato == 'grype':
+        from inventario.aplicacao.scanner_grype import extrair_grype
+        resultado = extrair_grype(conteudo, observado_em)
     else:
         raise ValidationError('Formato de scanner não suportado.')
     return ResultadoExtracaoScanner(*resultado)
@@ -140,6 +143,12 @@ def _gravar(ativo_id, escopo, origem, conteudo, usuario, formato='trivy', observ
         origem = f'OSV-Scanner: {origem}'
         if len(origem) > 200:
             raise ValidationError('A origem é muito longa; use até 187 caracteres para OSV-Scanner.')
+    if formato == 'grype':
+        from inventario.aplicacao.scanner_grype import extrair_purls_grype
+        identificadores = extrair_purls_grype(conteudo, achados)
+        origem = f'Grype: {origem}'
+        if len(origem) > 200:
+            raise ValidationError('A origem é muito longa; use até 193 caracteres para Grype.')
     travar_escrita()
     usuario = autorizar(usuario)
     ativo = Ativo.objects.get(pk=ativo_id)
@@ -158,11 +167,12 @@ def _gravar(ativo_id, escopo, origem, conteudo, usuario, formato='trivy', observ
         arquivo, arquivo_novo = ArquivoRelatorioScanner.objects.get_or_create(relatorio=relatorio,
             sha256_arquivo=hashlib.sha256(conteudo).hexdigest(), defaults={'recebido_por': usuario})
         identificadores_novos = False
-        if formato in ('trivy', 'osv'):
+        if formato in ('trivy', 'osv', 'grype'):
+            from inventario.aplicacao.scanner_grype import VERSAO_PURL_GRYPE
             from inventario.aplicacao.scanner_osv import VERSAO_PURL_OSV, VERSOES_PURL_OSV_ANTERIORES
             from inventario.dominio.identificadores_scanner import VERSAO
             metadados, identificadores_novos = IdentificadoresArquivoScanner.objects.get_or_create(arquivo=arquivo,
-                defaults={'dados': identificadores, 'versao': VERSAO if formato == 'trivy' else VERSAO_PURL_OSV})
+                defaults={'dados': identificadores, 'versao': {'trivy': VERSAO, 'osv': VERSAO_PURL_OSV, 'grype': VERSAO_PURL_GRYPE}[formato]})
             atualizados = formato == 'osv' and not identificadores_novos and metadados.versao in VERSOES_PURL_OSV_ANTERIORES
             if atualizados:
                 metadados.versao, metadados.dados = VERSAO_PURL_OSV, identificadores

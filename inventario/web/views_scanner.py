@@ -19,9 +19,9 @@ class ScannerForm(forms.Form):
     ativo = forms.ModelChoiceField(queryset=Ativo.objects.all())
     escopo = forms.CharField(max_length=200, label="Escopo examinado")
     origem = forms.CharField(max_length=200, label="Origem do relatório")
-    formato = forms.ChoiceField(choices=[('trivy', 'Trivy JSON'), ('osv', 'OSV-Scanner JSON')], required=False, initial='trivy')
-    observado_em = forms.CharField(required=False, max_length=40, label='Data observada (OSV)',
-        help_text='Para OSV, declare a data da varredura com fuso, por exemplo 2026-11-18T10:30:00-03:00. Para Trivy, usa-se a data do arquivo.')
+    formato = forms.ChoiceField(choices=[('trivy', 'Trivy JSON'), ('osv', 'OSV-Scanner JSON'), ('grype', 'Grype JSON')], required=False, initial='trivy')
+    observado_em = forms.CharField(required=False, max_length=40, label='Data observada (OSV ou Grype)',
+        help_text='Para OSV e Grype, declare a data da varredura com fuso, por exemplo 2026-11-18T10:30:00-03:00. Para Trivy, usa-se a data do arquivo.')
     arquivo = forms.FileField(label="Relatório JSON (até 2 MB)")
     confirmacao = forms.CharField(required=False, widget=forms.HiddenInput)
 

@@ -129,7 +129,9 @@ def consultar(usuario, relatorio, indice, sha256, incidencia=None):
         return resultado
     resultado.update(arquivo=arquivo, estado='nao_coletado')
     from inventario.aplicacao.scanner_osv import VERSAO_PURL_OSV, VERSOES_PURL_OSV_ANTERIORES
-    versoes = (VERSAO_PURL_OSV, *VERSOES_PURL_OSV_ANTERIORES) if relatorio.formato == 'osv' else (VERSAO,)
+    from inventario.aplicacao.scanner_grype import VERSAO_PURL_GRYPE
+    versoes = ((VERSAO_PURL_OSV, *VERSOES_PURL_OSV_ANTERIORES) if relatorio.formato == 'osv'
+               else (VERSAO_PURL_GRYPE,) if relatorio.formato == 'grype' else (VERSAO,))
     metadados = IdentificadoresArquivoScanner.objects.filter(arquivo=arquivo, versao__in=versoes).first()
     if not metadados or not isinstance(metadados.dados, dict):
         return resultado

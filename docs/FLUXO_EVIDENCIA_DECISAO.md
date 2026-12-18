@@ -1,6 +1,6 @@
 # Da evidência de scanner à decisão de triagem
 
-Este fluxo atende ao perfil de importação offline Trivy/OSV já disponível. As
+Este fluxo atende aos perfis offline Trivy, OSV e Grype delimitados. As
 permissões de documentos e scanner se aplicam; a importação não executa scanner.
 O registro é uma decisão humana de triagem, não uma confirmação de exploração
 nem uma alteração automática do estado de tratamento da incidência.
@@ -9,8 +9,9 @@ nem uma alteração automática do estado de tratamento da incidência.
    a prévia e reenvie o mesmo arquivo para confirmar. O sistema guarda o hash
    dos bytes e a identidade normalizada do resultado, não o arquivo original.
 2. Abra o relatório e o achado. Compare CVE, pacote, versão e contexto. A tela
-   permite comparar a PURL declarada por arquivo Trivy com a do cadastro quando
-   compatíveis e inequívocas; OSV, CPE e perfis não suportados não são comparados.
+   permite comparar PURLs declaradas por arquivo Trivy, OSV ou Grype com o
+   cadastro quando compatíveis e inequívocas, dentro dos perfis restritos. CPE
+   da SBOM é comparado apenas textualmente com o cadastro, não com o scanner.
    Consulte [os limites de identidade](IDENTIDADE_COMPONENTES_SCANNER.md). A
    origem e o hash não autenticam o arquivo; consulte os documentos do ativo.
 3. Registre uma revisão aplicável, não aplicável ou inconclusiva, com justificativa.

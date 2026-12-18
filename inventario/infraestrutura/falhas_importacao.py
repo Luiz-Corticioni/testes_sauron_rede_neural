@@ -9,7 +9,7 @@ from inventario.dominio.observacoes import FORMATOS
 from inventario.infraestrutura.arquivos import salvar_json_atomico, trava_arquivo
 
 LOGGER = logging.getLogger(__name__)
-FORMATOS_POR_FLUXO = {'scanner': ('trivy', 'osv'), 'observacoes': FORMATOS}
+FORMATOS_POR_FLUXO = {'scanner': ('trivy', 'osv', 'grype'), 'observacoes': FORMATOS}
 ETAPAS = ('formulario', 'previa', 'gravacao', 'desconhecida')
 
 
