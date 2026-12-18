@@ -12,6 +12,43 @@ from inventario.dominio.identificadores_scanner import VERSAO, comparar
 from inventario.models import AchadoComponente, IdentificadoresArquivoScanner, ItemSBOM
 
 
+def _cpes_sbom(conteudo, sha256):
+    from inventario.dominio.observacoes import numero_json_finito, pares_unicos, rejeitar_constante
+    try:
+        if (not isinstance(conteudo, str) or len(conteudo) > 2 * 1024 * 1024
+                or not isinstance(sha256, str) or hashlib.sha256(conteudo.encode('utf-8')).hexdigest() != sha256):
+            return {}
+        documento = json.loads(conteudo, object_pairs_hook=pares_unicos,
+                               parse_constant=rejeitar_constante, parse_float=numero_json_finito)
+        componentes = documento.get('components') if isinstance(documento, dict) else None
+        if not isinstance(componentes, list) or len(componentes) > 300:
+            return {}
+        resultado = {}
+        for componente in componentes:
+            if not isinstance(componente, dict) or not isinstance(componente.get('bom-ref'), str):
+                return {}
+            referencia = componente['bom-ref']
+            if referencia in resultado:
+                return {}
+            resultado[referencia] = componente.get('cpe')
+        return resultado
+    except (ValueError, TypeError, RecursionError):
+        return {}
+
+
+def _comparar_cpe_sbom(declarado, cadastrado):
+    """Compara apenas texto, sem interpretar regras de correspondência CPE."""
+    from inventario.dominio.classificacao import validar_cpe
+    try:
+        if not all(isinstance(c, str) and 0 < len(c) <= 512 for c in (declarado, cadastrado)):
+            return 'indisponivel'
+        validar_cpe(declarado)
+        validar_cpe(cadastrado)
+        return 'texto_igual' if declarado == cadastrado else 'texto_diferente'
+    except (ValueError, TypeError, RecursionError):
+        return 'indisponivel'
+
+
 def _sboms_vinculadas(relatorio, indice, incidencia):
     resultado = {'itens': [], 'limitado': False}
     achado = relatorio.achados[indice] if type(indice) is int and isinstance(relatorio.achados, list) and 0 <= indice < len(relatorio.achados) else None
@@ -26,10 +63,14 @@ def _sboms_vinculadas(relatorio, indice, incidencia):
     resultado['limitado'] = len(itens) > 20
     itens = itens[:20]
     documentos = {item['documento_id'] for item in itens}
+    from inventario.models import DocumentoInventario
+    cpes = {pk: _cpes_sbom(conteudo, sha256) for pk, conteudo, sha256 in
+            DocumentoInventario.objects.filter(pk__in=documentos).values_list('pk', 'conteudo', 'sha256')}
     fontes_cve = set(AchadoComponente.objects.filter(software_id=incidencia.software_id, cve_id__iexact=cve,
         fontes__id__in=documentos).values_list('fontes__id', flat=True))
     resultado['itens'] = [{'documento': item['documento_id'], 'sha256': item['documento__sha256'],
                            'escopo': item['documento__escopo'], 'referencia': item['referencia'],
+                           'cpe': _comparar_cpe_sbom(cpes.get(item['documento_id'], {}).get(item['referencia']), incidencia.software.cpe23),
                            'declara_cve': item['documento_id'] in fontes_cve} for item in itens]
     return resultado
 

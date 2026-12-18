@@ -123,6 +123,37 @@ class IdentificadoresScannerTeste(BancoTeste):
         item = consultar(self.usuario, relatorio, 0, arquivo, self.i)['sboms']['itens'][0]
         self.assertFalse(item['declara_cve'])
 
+    def test_cpe_da_sbom_e_comparado_como_texto_sem_inferir_equivalencia(self):
+        from inventario.aplicacao.documentos import importar
+        from inventario.models import DocumentoInventario
+        from tests.test_documentos_componentes import sbom
+        documento = sbom()
+        cpe = 'cpe:2.3:a:example:lib:1:*:*:*:*:*:*:*'
+        documento['components'][0].update(name='lib', version='1', purl='pkg:pypi/lib@1', cpe=cpe)
+        resumo = importar(self.a.pk, json.dumps(documento).encode(), self.usuario, 'escopo', 'origem', aplicar=True)
+        self.i.software = Software.objects.get(ativo=self.a, purl='pkg:pypi/lib@1')
+        self.i.save()
+        relatorio, arquivo = self.gravar_doc(self.doc)
+        self.assertEqual(consultar(self.usuario, relatorio, 0, arquivo, self.i)['sboms']['itens'][0]['cpe'], 'texto_igual')
+        resposta = self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0]))
+        self.assertContains(resposta, 'texto idêntico ao cadastro')
+        self.assertContains(resposta, 'não implementa as regras semânticas')
+        Software.objects.filter(pk=self.i.software_id).update(cpe23='cpe:2.3:a:example:lib:2:*:*:*:*:*:*:*')
+        self.i.refresh_from_db()
+        self.assertEqual(consultar(self.usuario, relatorio, 0, arquivo, self.i)['sboms']['itens'][0]['cpe'], 'texto_diferente')
+        documento['components'][0]['cpe'] = 'cpe:2.3:a:example:lib:2:*:*:*:*:*:*:*'
+        DocumentoInventario.objects.filter(pk=resumo['documento']).update(conteudo=json.dumps(documento))
+        self.assertEqual(consultar(self.usuario, relatorio, 0, arquivo, self.i)['sboms']['itens'][0]['cpe'], 'indisponivel')
+
+    def test_cpe_da_sbom_rejeita_json_ambiguo_ou_referencias_repetidas(self):
+        from inventario.aplicacao.identidade_scanner import _cpes_sbom
+        exemplos = ['{"components":[],"components":[]}',
+                    '{"components":[{"bom-ref":"x","cpe":"a"},{"bom-ref":"x","cpe":"b"}]}',
+                    '{"components":[],"extra":1e400}']
+        for texto in exemplos:
+            with self.subTest(texto=texto):
+                self.assertEqual(_cpes_sbom(texto, hashlib.sha256(texto.encode()).hexdigest()), {})
+
     def test_osv_mostra_sbom_sem_inventar_correspondencia_purl(self):
         from inventario.aplicacao.documentos import importar
         from tests.test_documentos_componentes import sbom

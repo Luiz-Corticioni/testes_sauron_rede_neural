@@ -70,8 +70,13 @@ comprova que são produtos distintos.
 Na mesma página, a seção de SBOMs mostra até 20 referências de documentos já
 vinculados ao software da incidência e ao mesmo ativo. Indica quando há uma
 declaração da CVE vinculada naquele cadastro; ausência não prova que a CVE ou o
-componente não existam. O CPE cadastrado é exibido apenas como contexto, sem
-comparação automática com o scanner ou conversão para PURL. No OSV, nome,
+componente não existam. O CPE declarado no componente da SBOM é comparado
+textualmente com o cadastro após uma verificação básica de formato. Se o dado
+faltar, a estrutura não puder ser lida ou o conteúdo armazenado divergir do
+hash registrado, o resultado é indisponível. O hash não autentica a origem. Texto
+diferente não prova produtos diferentes; igualdade textual não valida o produto
+ou sua instalação. Isso não implementa as regras de [CPE Name Matching do NIST](https://csrc.nist.gov/pubs/ir/7696/final),
+nem compara automaticamente o CPE com o scanner ou o converte para PURL. No OSV, nome,
 ecossistema e versão não são convertidos em PURL. Vínculos e documentos
 são declarações, não comprovação de instalação. Mudanças na lista exibida ou no
 CPE exigem nova conferência no fluxo web antes de registrar a decisão.
