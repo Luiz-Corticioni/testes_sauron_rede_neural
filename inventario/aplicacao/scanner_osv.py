@@ -8,7 +8,26 @@ from django.utils import timezone
 from inventario.aplicacao.scanner import LIMITE
 from inventario.dominio.observacoes import numero_json_finito, pares_unicos, rejeitar_constante
 
-VERSAO_PURL_OSV = 'sauron.osv-purl/1'
+VERSAO_PURL_OSV_ANTERIOR = 'sauron.osv-purl/1'
+VERSAO_PURL_OSV = 'sauron.osv-purl/2'
+
+
+def identidade_purl_osv_coerente(ecossistema, nome, obj):
+    if ecossistema == 'PyPI':
+        return (bool(re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?', nome))
+                and obj.type == 'pypi' and not obj.namespace
+                and re.sub(r'[-_.]+', '-', obj.name).lower() == re.sub(r'[-_.]+', '-', nome).lower())
+    if ecossistema == 'npm':
+        parte = r'[a-z0-9][a-z0-9._~-]*'
+        if re.fullmatch(parte, nome):
+            return obj.type == 'npm' and not obj.namespace and obj.name == nome
+        if re.fullmatch(r'@' + parte + '/' + parte, nome):
+            escopo, pacote = nome.split('/', 1)
+            return obj.type == 'npm' and obj.namespace == escopo and obj.name == pacote
+    if ecossistema == 'Maven' and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*:[A-Za-z0-9][A-Za-z0-9_.-]*', nome):
+        grupo, artefato = nome.split(':', 1)
+        return obj.type == 'maven' and obj.namespace == grupo and obj.name == artefato
+    return False
 
 
 def rotulo_pacote(ecossistema, nome):
@@ -74,7 +93,7 @@ def extrair_osv(conteudo, observado_em):
 
 
 def extrair_purls_osv(conteudo, achados):
-    """Chamar após extrair_osv; preserva apenas PURLs PyPI explícitas e coerentes."""
+    """Chamar após extrair_osv; preserva PURLs explícitas no perfil suportado."""
     from packageurl import PackageURL
     from inventario.dominio.identificadores_scanner import MAX_PURLS, purl_suportada
 
@@ -104,10 +123,7 @@ def extrair_purls_osv(conteudo, achados):
                     try:
                         purl = purl_suportada(valor, versao)
                         obj = PackageURL.from_string(purl)
-                        nome_normalizado = re.sub(r'[-_.]+', '-', nome).lower()
-                        if (ecossistema != 'PyPI' or not re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?', nome)
-                                or obj.type != 'pypi' or obj.namespace
-                                or re.sub(r'[-_.]+', '-', obj.name).lower() != nome_normalizado):
+                        if not identidade_purl_osv_coerente(ecossistema, nome, obj):
                             raise ValueError('PURL e pacote fora do perfil ou divergentes.')
                     except (ValueError, TypeError):
                         registro['nao_suportadas'] += 1

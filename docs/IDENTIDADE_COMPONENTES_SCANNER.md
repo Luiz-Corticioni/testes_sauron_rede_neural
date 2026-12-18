@@ -33,13 +33,17 @@ normalizada do relatório. Assim, arquivos com o mesmo resultado normalizado
 podem ter PURLs diferentes. A assinatura, os achados e decisões já existentes
 não são reescritos. Arquivos antigos sem metadados podem ser reimportados com
 os mesmos bytes para análise; a operação é auditada. O perfil
-`sauron.osv-purl/1` também preserva PURLs explicitamente declaradas em
-`results[].packages[].package.purl`: aceita apenas PyPI, nome coerente com a
-normalização de nomes PyPI e versão exata igual à do pacote, além das mesmas
+`sauron.osv-purl/2` também preserva PURLs explicitamente declaradas em
+`results[].packages[].package.purl`: aceita PyPI, npm com ou sem escopo e Maven
+Central (`Maven`, sem sufixo de repositório), com nomes e namespaces coerentes e
+versão exata igual à do pacote, além das mesmas
 restrições de subcaminho e qualificadores. Outros ecossistemas, nomes ou versões
 divergentes são marcados como não suportados; não se fabrica PURL a partir de
 nome e ecossistema. Arquivos OSV antigos precisam ser reimportados com os mesmos
 bytes para adquirir metadados, sem alterar a assinatura ou as decisões antigas.
+O perfil anterior `/1` continua consultável. Ao reimportar os mesmos bytes, seus
+metadados são substituídos pelo perfil `/2` e a atualização é auditada; eles não
+preservam uma cópia histórica separada do resultado `/1`.
 
 ## Como usar
 

@@ -87,9 +87,9 @@ def consultar(usuario, relatorio, indice, sha256, incidencia=None):
     if not arquivo:
         return resultado
     resultado.update(arquivo=arquivo, estado='nao_coletado')
-    from inventario.aplicacao.scanner_osv import VERSAO_PURL_OSV
-    versao = VERSAO_PURL_OSV if relatorio.formato == 'osv' else VERSAO
-    metadados = IdentificadoresArquivoScanner.objects.filter(arquivo=arquivo, versao=versao).first()
+    from inventario.aplicacao.scanner_osv import VERSAO_PURL_OSV, VERSAO_PURL_OSV_ANTERIOR
+    versoes = (VERSAO_PURL_OSV, VERSAO_PURL_OSV_ANTERIOR) if relatorio.formato == 'osv' else (VERSAO,)
+    metadados = IdentificadoresArquivoScanner.objects.filter(arquivo=arquivo, versao__in=versoes).first()
     if not metadados or not isinstance(metadados.dados, dict):
         return resultado
     if metadados.dados.get('estado') != 'analisado' or not isinstance(metadados.dados.get('achados'), dict):

@@ -310,14 +310,101 @@ class IdentificadoresScannerTeste(BancoTeste):
             return {'package': {'name': nome, 'version': '1', 'ecosystem': ecossistema, 'purl': purl},
                     'vulnerabilities': [{'id': 'CVE-2021-44228', 'aliases': []}]}
         doc = {'results': [{'packages': [registro('Meu_Pacote', 'PyPI', 'pkg:pypi/meu-pacote@1'),
-                                         registro('lib', 'npm', 'pkg:npm/lib@1')]}]}
+                                         registro('example.org/lib', 'Go', 'pkg:golang/example.org/lib@1')]}]}
         bruto = json.dumps(doc).encode()
         _, achados, _, _ = extrair_osv(bruto, '2026-11-01T12:00:00Z')
         registros = extrair_purls_osv(bruto, achados)['achados']
         por_pacote = {item['pacote']: registros[str(indice)] for indice, item in enumerate(achados)}
         self.assertEqual(por_pacote['PyPI:Meu_Pacote']['purls'], ['pkg:pypi/meu-pacote@1'])
-        self.assertEqual(por_pacote['npm:lib']['nao_suportadas'], 1)
-        self.assertEqual(por_pacote['npm:lib']['purls'], [])
+        self.assertEqual(por_pacote['Go:example.org/lib']['nao_suportadas'], 1)
+        self.assertEqual(por_pacote['Go:example.org/lib']['purls'], [])
+
+    def test_osv_maven_exige_group_e_artifact_id_coerentes(self):
+        from inventario.aplicacao.scanner_osv import extrair_osv, extrair_purls_osv
+        def analisar(nome, purl, ecossistema='Maven'):
+            doc = {'results': [{'packages': [{'package': {'name': nome, 'version': '1', 'ecosystem': ecossistema, 'purl': purl},
+                'vulnerabilities': [{'id': 'CVE-2021-44228', 'aliases': []}]}]}]}
+            bruto = json.dumps(doc).encode()
+            _, achados, _, _ = extrair_osv(bruto, '2026-11-01T12:00:00Z')
+            return extrair_purls_osv(bruto, achados)['achados']['0']
+        self.assertEqual(analisar('org.example:lib', 'pkg:maven/org.example/lib@1')['purls'], ['pkg:maven/org.example/lib@1'])
+        for nome, purl, ecossistema in [('org.example:lib', 'pkg:maven/org.outro/lib@1', 'Maven'),
+                                        ('org.example:lib', 'pkg:maven/org.example/other@1', 'Maven'),
+                                        ('Org.example:lib', 'pkg:maven/org.example/lib@1', 'Maven'),
+                                        ('org.example:lib', 'pkg:maven/org.example/lib@1', 'Maven:https://outro.example')]:
+            with self.subTest(nome=nome, purl=purl, ecossistema=ecossistema):
+                self.assertEqual(analisar(nome, purl, ecossistema)['nao_suportadas'], 1)
+
+    def test_osv_npm_com_e_sem_escopo_exige_identidade_coerente(self):
+        from inventario.aplicacao.scanner_osv import extrair_osv, extrair_purls_osv
+        def analisar(nome, purl):
+            doc = {'results': [{'packages': [{'package': {'name': nome, 'version': '1', 'ecosystem': 'npm', 'purl': purl},
+                'vulnerabilities': [{'id': 'CVE-2021-44228', 'aliases': []}]}]}]}
+            bruto = json.dumps(doc).encode()
+            _, achados, _, _ = extrair_osv(bruto, '2026-11-01T12:00:00Z')
+            return extrair_purls_osv(bruto, achados)['achados']['0']
+        for nome, purl in [('lib', 'pkg:npm/lib@1'), ('@scope/lib', 'pkg:npm/%40scope/lib@1')]:
+            with self.subTest(nome=nome):
+                self.assertEqual(analisar(nome, purl)['purls'], [purl])
+        for nome, purl in [('@scope/lib', 'pkg:npm/%40outro/lib@1'), ('@scope/lib', 'pkg:npm/lib@1'),
+                           ('lib', 'pkg:npm/%40scope/lib@1'), ('Lib', 'pkg:npm/lib@1')]:
+            with self.subTest(nome=nome, purl=purl):
+                self.assertEqual(analisar(nome, purl)['nao_suportadas'], 1)
+
+    def test_osv_npm_explicito_se_concilia_com_sbom_vinculada(self):
+        from inventario.aplicacao.documentos import importar
+        from tests.test_documentos_componentes import sbom
+        documento = sbom()
+        documento['components'][0].update(name='@scope/lib', version='1', purl='pkg:npm/%40scope/lib@1')
+        importar(self.a.pk, json.dumps(documento).encode(), self.usuario, 'escopo', 'origem', aplicar=True)
+        self.i.software = Software.objects.get(ativo=self.a, purl='pkg:npm/%40scope/lib@1')
+        self.i.save()
+        doc = {'results': [{'packages': [{'package': {'name': '@scope/lib', 'version': '1', 'ecosystem': 'npm',
+                                                      'purl': 'pkg:npm/%40scope/lib@1'},
+            'vulnerabilities': [{'id': 'GHSA-id', 'aliases': ['CVE-2021-44228']}]}]}]}
+        bruto = json.dumps(doc).encode()
+        relatorio, _ = gravar(self.a.pk, 'osv', 'origem', bruto, self.usuario, formato='osv', observado_em='2026-11-01T12:00:00Z')
+        resultado = consultar(self.usuario, relatorio, 0, hashlib.sha256(bruto).hexdigest(), self.i)
+        self.assertEqual(resultado['estado'], 'igual')
+        self.assertTrue(resultado['sboms']['itens'][0]['declara_cve'])
+
+    def test_reimportacao_atualiza_perfil_osv_v1_com_auditoria(self):
+        from inventario.aplicacao.scanner_osv import VERSAO_PURL_OSV, VERSAO_PURL_OSV_ANTERIOR
+        from inventario.models import RegistroAuditoria
+        doc = {'results': [{'packages': [{'package': {'name': '@scope/lib', 'version': '1', 'ecosystem': 'npm',
+                                                      'purl': 'pkg:npm/%40scope/lib@1'},
+            'vulnerabilities': [{'id': 'CVE-2021-44228', 'aliases': []}]}]}]}
+        bruto = json.dumps(doc).encode()
+        relatorio, _ = gravar(self.a.pk, 'osv', 'origem', bruto, self.usuario, formato='osv', observado_em='2026-11-01T12:00:00Z')
+        meta = IdentificadoresArquivoScanner.objects.get()
+        dados_antigos = {'estado': 'analisado', 'achados': {'0': {'purls': [], 'ausentes': 0, 'nao_suportadas': 1, 'excedidas': False}}}
+        IdentificadoresArquivoScanner.objects.filter(pk=meta.pk).update(versao=VERSAO_PURL_OSV_ANTERIOR, dados=dados_antigos)
+        self.assertEqual(consultar(self.usuario, relatorio, 0, meta.arquivo.sha256_arquivo, self.i)['estado'], 'indisponivel')
+        with patch('inventario.aplicacao.scanner.registrar_evento', side_effect=RuntimeError('falha')):
+            with self.assertRaises(RuntimeError):
+                gravar(self.a.pk, 'osv', 'origem', bruto, self.usuario, formato='osv', observado_em='2026-11-01T12:00:00Z')
+        meta.refresh_from_db()
+        self.assertEqual(meta.versao, VERSAO_PURL_OSV_ANTERIOR)
+        gravar(self.a.pk, 'osv', 'origem', bruto, self.usuario, formato='osv', observado_em='2026-11-01T12:00:00Z')
+        meta.refresh_from_db()
+        self.assertEqual(meta.versao, VERSAO_PURL_OSV)
+        self.assertEqual(meta.dados['achados']['0']['purls'], ['pkg:npm/%40scope/lib@1'])
+        self.assertTrue(RegistroAuditoria.objects.filter(acao='IMPORTAR_SCANNER', detalhes__identificadores_atualizados=True).exists())
+        gravar(self.a.pk, 'osv', 'origem', bruto, self.usuario, formato='osv', observado_em='2026-11-01T12:00:00Z')
+        self.assertEqual(IdentificadoresArquivoScanner.objects.count(), 1)
+        self.assertEqual(RegistroAuditoria.objects.filter(acao='IMPORTAR_SCANNER', detalhes__identificadores_atualizados=True).count(), 1)
+
+    def test_reimportacao_nao_sobrescreve_perfil_osv_desconhecido(self):
+        doc = {'results': [{'packages': [{'package': {'name': 'lib', 'version': '1', 'ecosystem': 'PyPI', 'purl': 'pkg:pypi/lib@1'},
+            'vulnerabilities': [{'id': 'CVE-2021-44228', 'aliases': []}]}]}]}
+        bruto = json.dumps(doc).encode()
+        relatorio, _ = gravar(self.a.pk, 'osv', 'origem', bruto, self.usuario, formato='osv', observado_em='2026-11-01T12:00:00Z')
+        meta = IdentificadoresArquivoScanner.objects.get()
+        IdentificadoresArquivoScanner.objects.filter(pk=meta.pk).update(versao='osv.futuro/9', dados={'outro': 'formato'})
+        gravar(self.a.pk, 'osv', 'origem', bruto, self.usuario, formato='osv', observado_em='2026-11-01T12:00:00Z')
+        meta.refresh_from_db()
+        self.assertEqual((meta.versao, meta.dados), ('osv.futuro/9', {'outro': 'formato'}))
+        self.assertEqual(consultar(self.usuario, relatorio, 0, meta.arquivo.sha256_arquivo, self.i)['estado'], 'nao_coletado')
 
     def test_osv_reimportado_invalida_contexto_historico_da_decisao(self):
         from inventario.aplicacao.scanner import revisar

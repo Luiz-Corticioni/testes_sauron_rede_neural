@@ -159,12 +159,19 @@ def _gravar(ativo_id, escopo, origem, conteudo, usuario, formato='trivy', observ
             sha256_arquivo=hashlib.sha256(conteudo).hexdigest(), defaults={'recebido_por': usuario})
         identificadores_novos = False
         if formato in ('trivy', 'osv'):
-            from inventario.aplicacao.scanner_osv import VERSAO_PURL_OSV
+            from inventario.aplicacao.scanner_osv import VERSAO_PURL_OSV, VERSAO_PURL_OSV_ANTERIOR
             from inventario.dominio.identificadores_scanner import VERSAO
-            _, identificadores_novos = IdentificadoresArquivoScanner.objects.get_or_create(arquivo=arquivo,
+            metadados, identificadores_novos = IdentificadoresArquivoScanner.objects.get_or_create(arquivo=arquivo,
                 defaults={'dados': identificadores, 'versao': VERSAO if formato == 'trivy' else VERSAO_PURL_OSV})
+            atualizados = formato == 'osv' and not identificadores_novos and metadados.versao == VERSAO_PURL_OSV_ANTERIOR
+            if atualizados:
+                metadados.versao, metadados.dados = VERSAO_PURL_OSV, identificadores
+                metadados.save(update_fields=['versao', 'dados'])
+        else:
+            atualizados = False
         registrar_evento("IMPORTAR_SCANNER", "RelatorioScanner", relatorio.pk, {"novo": novo, "achados": len(achados),
-            "ignorados": ignorados, "arquivo_novo": arquivo_novo, 'identificadores_novos': identificadores_novos})
+            "ignorados": ignorados, "arquivo_novo": arquivo_novo, 'identificadores_novos': identificadores_novos,
+            'identificadores_atualizados': atualizados})
     return relatorio, novo
 
 
