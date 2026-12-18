@@ -159,11 +159,11 @@ def _gravar(ativo_id, escopo, origem, conteudo, usuario, formato='trivy', observ
             sha256_arquivo=hashlib.sha256(conteudo).hexdigest(), defaults={'recebido_por': usuario})
         identificadores_novos = False
         if formato in ('trivy', 'osv'):
-            from inventario.aplicacao.scanner_osv import VERSAO_PURL_OSV, VERSAO_PURL_OSV_ANTERIOR
+            from inventario.aplicacao.scanner_osv import VERSAO_PURL_OSV, VERSOES_PURL_OSV_ANTERIORES
             from inventario.dominio.identificadores_scanner import VERSAO
             metadados, identificadores_novos = IdentificadoresArquivoScanner.objects.get_or_create(arquivo=arquivo,
                 defaults={'dados': identificadores, 'versao': VERSAO if formato == 'trivy' else VERSAO_PURL_OSV})
-            atualizados = formato == 'osv' and not identificadores_novos and metadados.versao == VERSAO_PURL_OSV_ANTERIOR
+            atualizados = formato == 'osv' and not identificadores_novos and metadados.versao in VERSOES_PURL_OSV_ANTERIORES
             if atualizados:
                 metadados.versao, metadados.dados = VERSAO_PURL_OSV, identificadores
                 metadados.save(update_fields=['versao', 'dados'])

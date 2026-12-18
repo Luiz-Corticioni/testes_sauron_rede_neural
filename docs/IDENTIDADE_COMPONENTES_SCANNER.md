@@ -33,17 +33,20 @@ normalizada do relatório. Assim, arquivos com o mesmo resultado normalizado
 podem ter PURLs diferentes. A assinatura, os achados e decisões já existentes
 não são reescritos. Arquivos antigos sem metadados podem ser reimportados com
 os mesmos bytes para análise; a operação é auditada. O perfil
-`sauron.osv-purl/2` também preserva PURLs explicitamente declaradas em
-`results[].packages[].package.purl`: aceita PyPI, npm com ou sem escopo e Maven
-Central (`Maven`, sem sufixo de repositório), com nomes e namespaces coerentes e
+`sauron.osv-purl/3` também preserva PURLs explicitamente declaradas em
+`results[].packages[].package.purl`: aceita perfis restritos de PyPI, npm com ou
+sem escopo, Maven Central (`Maven`, sem sufixo de repositório), Go com caminho
+minúsculo, crates.io, NuGet e RubyGems. Exige nomes e namespaces coerentes e
 versão exata igual à do pacote, além das mesmas
 restrições de subcaminho e qualificadores. Outros ecossistemas, nomes ou versões
 divergentes são marcados como não suportados; não se fabrica PURL a partir de
 nome e ecossistema. Arquivos OSV antigos precisam ser reimportados com os mesmos
 bytes para adquirir metadados, sem alterar a assinatura ou as decisões antigas.
-O perfil anterior `/1` continua consultável. Ao reimportar os mesmos bytes, seus
-metadados são substituídos pelo perfil `/2` e a atualização é auditada; eles não
-preservam uma cópia histórica separada do resultado `/1`.
+Os perfis anteriores `/1` e `/2` continuam consultáveis. Ao reimportar os mesmos
+bytes, seus metadados são substituídos pelo perfil `/3` e a atualização é
+auditada; não há cópia histórica separada do resultado anterior. A comparação
+NuGet exige texto idêntico, ainda que o ecossistema trate nomes sem distinção de
+caixa; essa restrição pode gerar resultados indisponíveis, nunca igualdade forçada.
 
 ## Como usar
 

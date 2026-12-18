@@ -310,14 +310,51 @@ class IdentificadoresScannerTeste(BancoTeste):
             return {'package': {'name': nome, 'version': '1', 'ecosystem': ecossistema, 'purl': purl},
                     'vulnerabilities': [{'id': 'CVE-2021-44228', 'aliases': []}]}
         doc = {'results': [{'packages': [registro('Meu_Pacote', 'PyPI', 'pkg:pypi/meu-pacote@1'),
-                                         registro('example.org/lib', 'Go', 'pkg:golang/example.org/lib@1')]}]}
+                                         registro('vendor/lib', 'Packagist', 'pkg:composer/vendor/lib@1')]}]}
         bruto = json.dumps(doc).encode()
         _, achados, _, _ = extrair_osv(bruto, '2026-11-01T12:00:00Z')
         registros = extrair_purls_osv(bruto, achados)['achados']
         por_pacote = {item['pacote']: registros[str(indice)] for indice, item in enumerate(achados)}
         self.assertEqual(por_pacote['PyPI:Meu_Pacote']['purls'], ['pkg:pypi/meu-pacote@1'])
-        self.assertEqual(por_pacote['Go:example.org/lib']['nao_suportadas'], 1)
-        self.assertEqual(por_pacote['Go:example.org/lib']['purls'], [])
+        self.assertEqual(por_pacote['Packagist:vendor/lib']['nao_suportadas'], 1)
+        self.assertEqual(por_pacote['Packagist:vendor/lib']['purls'], [])
+
+    def test_osv_go_cargo_nuget_e_gem_exigem_identidade_coerente(self):
+        from inventario.aplicacao.scanner_osv import extrair_osv, extrair_purls_osv
+        casos = [('Go', 'example.org/a/lib', 'pkg:golang/example.org/a/lib@1', True),
+                 ('Go', 'example.org/A/lib', 'pkg:golang/example.org/a/lib@1', False),
+                 ('Go', 'example.org/a/lib', 'pkg:golang/example.org/b/lib@1', False),
+                 ('crates.io', 'serde_json', 'pkg:cargo/serde_json@1', True),
+                 ('crates.io', 'serde_json', 'pkg:cargo/serde-json@1', False),
+                 ('NuGet', 'Newtonsoft.Json', 'pkg:nuget/Newtonsoft.Json@1', True),
+                 ('NuGet', 'Newtonsoft.Json', 'pkg:nuget/newtonsoft.json@1', False),
+                 ('RubyGems', 'rails', 'pkg:gem/rails@1', True),
+                 ('RubyGems', 'rails', 'pkg:gem/outro@1', False)]
+        for ecossistema, nome, purl, aceito in casos:
+            with self.subTest(ecossistema=ecossistema, nome=nome, purl=purl):
+                doc = {'results': [{'packages': [{'package': {'name': nome, 'version': '1', 'ecosystem': ecossistema, 'purl': purl},
+                    'vulnerabilities': [{'id': 'CVE-2021-44228', 'aliases': []}]}]}]}
+                bruto = json.dumps(doc).encode()
+                _, achados, _, _ = extrair_osv(bruto, '2026-11-01T12:00:00Z')
+                registro = extrair_purls_osv(bruto, achados)['achados']['0']
+                self.assertEqual(bool(registro['purls']), aceito)
+                self.assertEqual(bool(registro['nao_suportadas']), not aceito)
+
+    def test_reimportacao_osv_atualiza_perfil_v2(self):
+        from inventario.aplicacao.scanner_osv import VERSAO_PURL_OSV
+        doc = {'results': [{'packages': [{'package': {'name': 'serde_json', 'version': '1', 'ecosystem': 'crates.io',
+                                                      'purl': 'pkg:cargo/serde_json@1'},
+            'vulnerabilities': [{'id': 'CVE-2021-44228', 'aliases': []}]}]}]}
+        bruto = json.dumps(doc).encode()
+        relatorio, _ = gravar(self.a.pk, 'osv', 'origem', bruto, self.usuario, formato='osv', observado_em='2026-11-01T12:00:00Z')
+        meta = IdentificadoresArquivoScanner.objects.get()
+        antigos = {'estado': 'analisado', 'achados': {'0': {'purls': [], 'ausentes': 0, 'nao_suportadas': 1, 'excedidas': False}}}
+        IdentificadoresArquivoScanner.objects.filter(pk=meta.pk).update(versao='sauron.osv-purl/2', dados=antigos)
+        self.assertEqual(consultar(self.usuario, relatorio, 0, meta.arquivo.sha256_arquivo, self.i)['estado'], 'indisponivel')
+        gravar(self.a.pk, 'osv', 'origem', bruto, self.usuario, formato='osv', observado_em='2026-11-01T12:00:00Z')
+        meta.refresh_from_db()
+        self.assertEqual(meta.versao, VERSAO_PURL_OSV)
+        self.assertEqual(meta.dados['achados']['0']['purls'], ['pkg:cargo/serde_json@1'])
 
     def test_osv_maven_exige_group_e_artifact_id_coerentes(self):
         from inventario.aplicacao.scanner_osv import extrair_osv, extrair_purls_osv

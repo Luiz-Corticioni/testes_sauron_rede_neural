@@ -9,7 +9,8 @@ from inventario.aplicacao.scanner import LIMITE
 from inventario.dominio.observacoes import numero_json_finito, pares_unicos, rejeitar_constante
 
 VERSAO_PURL_OSV_ANTERIOR = 'sauron.osv-purl/1'
-VERSAO_PURL_OSV = 'sauron.osv-purl/2'
+VERSOES_PURL_OSV_ANTERIORES = (VERSAO_PURL_OSV_ANTERIOR, 'sauron.osv-purl/2')
+VERSAO_PURL_OSV = 'sauron.osv-purl/3'
 
 
 def identidade_purl_osv_coerente(ecossistema, nome, obj):
@@ -27,6 +28,13 @@ def identidade_purl_osv_coerente(ecossistema, nome, obj):
     if ecossistema == 'Maven' and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*:[A-Za-z0-9][A-Za-z0-9_.-]*', nome):
         grupo, artefato = nome.split(':', 1)
         return obj.type == 'maven' and obj.namespace == grupo and obj.name == artefato
+    if ecossistema == 'Go' and re.fullmatch(r'[a-z0-9][a-z0-9.-]*/[a-z0-9._~/-]+', nome):
+        return obj.type == 'golang' and bool(obj.namespace) and f'{obj.namespace}/{obj.name}' == nome
+    if ecossistema == 'crates.io' and re.fullmatch(r'[a-z0-9][a-z0-9_-]*', nome):
+        return obj.type == 'cargo' and not obj.namespace and obj.name == nome
+    if ecossistema in ('NuGet', 'RubyGems') and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', nome):
+        tipo = 'nuget' if ecossistema == 'NuGet' else 'gem'
+        return obj.type == tipo and not obj.namespace and obj.name == nome
     return False
 
 
