@@ -178,6 +178,7 @@ class IdentificadoresScannerTeste(BancoTeste):
 
     def test_sboms_vinculadas_sao_limitadas_e_indicam_lista_parcial(self):
         from inventario.models import DocumentoInventario, ItemSBOM
+        from inventario.aplicacao.identidade_scanner import _cpes_sbom
         self.i.software = Software.objects.create(ativo=self.a, nome='lib', versao='1', fornecedor='Equipe', purl='pkg:pypi/lib@1')
         self.i.save()
         for numero in range(21):
@@ -185,10 +186,14 @@ class IdentificadoresScannerTeste(BancoTeste):
                 escopo='escopo', origem='laboratório', sha256=f'{numero:064x}', conteudo='{}', importado_por=self.usuario)
             ItemSBOM.objects.create(documento=documento, referencia='lib', software=self.i.software)
         relatorio, arquivo = self.gravar_doc(self.doc)
-        resultado = consultar(self.usuario, relatorio, 0, arquivo, self.i)['sboms']
+        with patch('inventario.aplicacao.identidade_scanner._cpes_sbom', wraps=_cpes_sbom) as comparar:
+            resultado = consultar(self.usuario, relatorio, 0, arquivo, self.i)['sboms']
+        self.assertEqual(comparar.call_count, 5)
         self.assertEqual(len(resultado['itens']), 20)
         self.assertTrue(resultado['limitado'])
+        self.assertTrue(resultado['cpe_limitado'])
         self.assertContains(self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0])), 'a lista é parcial')
+        self.assertContains(self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0])), 'CPE consultado em até cinco documentos')
 
     def test_ocorrencias_ausentes_multiplas_e_nao_suportadas_sao_ambiguas(self):
         with_purl = self.item | {'PkgIdentifier': {'PURL': 'pkg:pypi/lib@1'}}

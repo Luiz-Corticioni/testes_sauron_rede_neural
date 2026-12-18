@@ -96,6 +96,8 @@ nem compara automaticamente o CPE com o scanner ou o converte para PURL. No OSV,
 ecossistema e versão não são convertidos em PURL. Vínculos e documentos
 são declarações, não comprovação de instalação. Mudanças na lista exibida ou no
 CPE exigem nova conferência no fluxo web antes de registrar a decisão.
+A leitura de conteúdo para a comparação CPE limita-se aos cinco documentos mais
+recentes entre os vínculos exibidos; os demais são indicados como não verificados.
 Decisões continuam humanas e registram o hash escolhido separadamente.
 
 As PURLs e seus metadados são dados declarados, potencialmente sensíveis, e

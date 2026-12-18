@@ -11,6 +11,8 @@ from inventario.aplicacao.documentos import LEITURA
 from inventario.dominio.identificadores_scanner import VERSAO, comparar
 from inventario.models import AchadoComponente, IdentificadoresArquivoScanner, ItemSBOM
 
+MAX_DOCUMENTOS_CPE = 5
+
 
 def _cpes_sbom(conteudo, sha256):
     from inventario.dominio.observacoes import numero_json_finito, pares_unicos, rejeitar_constante
@@ -50,7 +52,7 @@ def _comparar_cpe_sbom(declarado, cadastrado):
 
 
 def _sboms_vinculadas(relatorio, indice, incidencia):
-    resultado = {'itens': [], 'limitado': False}
+    resultado = {'itens': [], 'limitado': False, 'cpe_limitado': False}
     achado = relatorio.achados[indice] if type(indice) is int and isinstance(relatorio.achados, list) and 0 <= indice < len(relatorio.achados) else None
     cve = achado.get('cve') if isinstance(achado, dict) else None
     if (not incidencia or not incidencia.software_id or incidencia.ativo_id != relatorio.ativo_id
@@ -62,10 +64,12 @@ def _sboms_vinculadas(relatorio, indice, incidencia):
         .values('documento_id', 'documento__sha256', 'documento__escopo', 'referencia')[:21])
     resultado['limitado'] = len(itens) > 20
     itens = itens[:20]
-    documentos = {item['documento_id'] for item in itens}
+    documentos_ordenados = list(dict.fromkeys(item['documento_id'] for item in itens))
+    documentos = set(documentos_ordenados)
+    resultado['cpe_limitado'] = len(documentos_ordenados) > MAX_DOCUMENTOS_CPE
     from inventario.models import DocumentoInventario
     cpes = {pk: _cpes_sbom(conteudo, sha256) for pk, conteudo, sha256 in
-            DocumentoInventario.objects.filter(pk__in=documentos).values_list('pk', 'conteudo', 'sha256')}
+            DocumentoInventario.objects.filter(pk__in=documentos_ordenados[:MAX_DOCUMENTOS_CPE]).values_list('pk', 'conteudo', 'sha256')}
     fontes_cve = set(AchadoComponente.objects.filter(software_id=incidencia.software_id, cve_id__iexact=cve,
         fontes__id__in=documentos).values_list('fontes__id', flat=True))
     resultado['itens'] = [{'documento': item['documento_id'], 'sha256': item['documento__sha256'],
