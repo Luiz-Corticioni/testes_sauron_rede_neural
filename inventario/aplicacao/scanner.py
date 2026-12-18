@@ -135,6 +135,8 @@ def _gravar(ativo_id, escopo, origem, conteudo, usuario, formato='trivy', observ
         from inventario.dominio.identificadores_scanner import extrair_trivy
         identificadores = extrair_trivy(conteudo, achados)
     if formato == 'osv':
+        from inventario.aplicacao.scanner_osv import extrair_purls_osv
+        identificadores = extrair_purls_osv(conteudo, achados)
         origem = f'OSV-Scanner: {origem}'
         if len(origem) > 200:
             raise ValidationError('A origem é muito longa; use até 187 caracteres para OSV-Scanner.')
@@ -156,9 +158,11 @@ def _gravar(ativo_id, escopo, origem, conteudo, usuario, formato='trivy', observ
         arquivo, arquivo_novo = ArquivoRelatorioScanner.objects.get_or_create(relatorio=relatorio,
             sha256_arquivo=hashlib.sha256(conteudo).hexdigest(), defaults={'recebido_por': usuario})
         identificadores_novos = False
-        if formato == 'trivy':
+        if formato in ('trivy', 'osv'):
+            from inventario.aplicacao.scanner_osv import VERSAO_PURL_OSV
+            from inventario.dominio.identificadores_scanner import VERSAO
             _, identificadores_novos = IdentificadoresArquivoScanner.objects.get_or_create(arquivo=arquivo,
-                defaults={'dados': identificadores})
+                defaults={'dados': identificadores, 'versao': VERSAO if formato == 'trivy' else VERSAO_PURL_OSV})
         registrar_evento("IMPORTAR_SCANNER", "RelatorioScanner", relatorio.pk, {"novo": novo, "achados": len(achados),
             "ignorados": ignorados, "arquivo_novo": arquivo_novo, 'identificadores_novos': identificadores_novos})
     return relatorio, novo

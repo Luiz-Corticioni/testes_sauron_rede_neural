@@ -137,11 +137,11 @@ class IdentificadoresScannerTeste(BancoTeste):
                               formato='osv', observado_em='2026-11-01T12:00:00Z')
         arquivo = relatorio.arquivos_origem.get().sha256_arquivo
         identidade = consultar(self.usuario, relatorio, 0, arquivo, self.i)
-        self.assertEqual(identidade['estado'], 'nao_coletado')
+        self.assertEqual(identidade['estado'], 'indisponivel')
         self.assertEqual(identidade['purls'], [])
         self.assertTrue(identidade['sboms']['itens'][0]['declara_cve'])
         resposta = self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0]))
-        self.assertContains(resposta, 'O perfil OSV ainda não extrai PURL')
+        self.assertContains(resposta, 'Nenhuma PURL utilizável')
         self.assertContains(resposta, 'declaração desta CVE vinculada ao componente')
         self.assertNotContains(resposta, 'PURL declarada coincide exatamente')
 
@@ -241,19 +241,138 @@ class IdentificadoresScannerTeste(BancoTeste):
             esperado = 'pkg:pypi/lib@1' if achado['cve'] == 'CVE-2021-44228' else 'pkg:pypi/outro@2'
             self.assertEqual(meta[str(indice)]['purls'], [esperado])
 
-    def test_osv_nao_fabrica_identificador_nem_promete_reprocessamento(self):
+    def test_osv_nao_fabrica_identificador_e_reimporta_metadados_legados(self):
         bruto = json.dumps({'results': [{'packages': [{'package': {'name': 'lib', 'version': '1', 'ecosystem': 'PyPI'},
             'vulnerabilities': [{'id': 'CVE-2021-44228', 'aliases': []}]}]}]}).encode()
         relatorio, _ = gravar(self.a.pk, 'osv', 'origem', bruto, self.usuario,
                               formato='osv', observado_em='2026-11-01T12:00:00Z')
         arquivo = relatorio.arquivos_origem.get()
-        self.assertFalse(IdentificadoresArquivoScanner.objects.filter(arquivo=arquivo).exists())
+        IdentificadoresArquivoScanner.objects.filter(arquivo=arquivo).delete()
         self.assertContains(self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0])),
-                            'O perfil OSV ainda não extrai PURL')
+                            'podem ser reimportados com os mesmos bytes')
+        gravar(self.a.pk, 'osv', 'origem', bruto, self.usuario,
+               formato='osv', observado_em='2026-11-01T12:00:00Z')
+        self.assertEqual(consultar(self.usuario, relatorio, 0, arquivo.sha256_arquivo, self.i)['estado'], 'indisponivel')
+
+    def test_osv_purl_explicita_por_arquivo_com_alias_e_nome_coerente(self):
+        self.i.software = Software.objects.create(ativo=self.a, nome='lib', versao='1', fornecedor='Equipe', purl='pkg:pypi/lib@1')
+        self.i.save()
+        pacote = {'name': 'lib', 'version': '1', 'ecosystem': 'PyPI', 'purl': 'pkg:pypi/lib@1'}
+        doc = {'results': [{'packages': [{'package': pacote,
+            'vulnerabilities': [{'id': 'GHSA-exemplo', 'aliases': ['CVE-2021-44228']}]}]}]}
+        bruto = json.dumps(doc).encode()
+        relatorio, _ = gravar(self.a.pk, 'osv', 'origem', bruto, self.usuario,
+                              formato='osv', observado_em='2026-11-01T12:00:00Z')
+        arquivo = hashlib.sha256(bruto).hexdigest()
+        resultado = consultar(self.usuario, relatorio, 0, arquivo, self.i)
+        self.assertEqual(resultado['estado'], 'igual')
+        self.assertEqual(resultado['purls'], ['pkg:pypi/lib@1'])
+        self.assertContains(self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0])), 'PURL declarada coincide exatamente')
+        pacote['purl'] = 'pkg:pypi/lib@1?arch=x86_64'
+        outro = json.dumps(doc).encode()
+        mesmo, novo = gravar(self.a.pk, 'osv', 'origem', outro, self.usuario,
+                              formato='osv', observado_em='2026-11-01T12:00:00Z')
+        self.assertFalse(novo)
+        self.assertEqual(mesmo.pk, relatorio.pk)
+        self.assertEqual(consultar(self.usuario, relatorio, 0, hashlib.sha256(outro).hexdigest(), self.i)['estado'], 'diferente')
+        self.assertEqual(consultar(self.usuario, relatorio, 0, arquivo, self.i)['estado'], 'igual')
+
+    def test_osv_purl_divergente_ou_nao_suportada_nao_e_igualdade(self):
+        from inventario.aplicacao.scanner_osv import extrair_osv, extrair_purls_osv
+        base = {'name': 'lib', 'version': '1', 'ecosystem': 'PyPI'}
+        for purl in ('pkg:pypi/outro@1', 'pkg:pypi/lib@2', 'pkg:npm/lib@1',
+                     'pkg:pypi/lib@1?vcs_url=segredo', 'pkg:pypi/lib@1#privado'):
+            with self.subTest(purl=purl):
+                doc = {'results': [{'packages': [{'package': base | {'purl': purl},
+                    'vulnerabilities': [{'id': 'CVE-2021-44228', 'aliases': []}]}]}]}
+                bruto = json.dumps(doc).encode()
+                _, achados, _, _ = extrair_osv(bruto, '2026-11-01T12:00:00Z')
+                registro = extrair_purls_osv(bruto, achados)['achados']['0']
+                self.assertEqual(registro['nao_suportadas'], 1)
+                self.assertEqual(registro['purls'], [])
+                self.assertNotIn('segredo', str(registro))
+
+    def test_osv_purl_mista_com_ausencia_fica_ambigua(self):
+        pacote = {'name': 'lib', 'version': '1', 'ecosystem': 'PyPI'}
+        vuln = [{'id': 'CVE-2021-44228', 'aliases': []}]
+        doc = {'results': [{'packages': [{'package': pacote | {'purl': 'pkg:pypi/lib@1'}, 'vulnerabilities': vuln},
+                                         {'package': pacote, 'vulnerabilities': vuln}]}]}
+        bruto = json.dumps(doc).encode()
+        relatorio, _ = gravar(self.a.pk, 'osv', 'origem', bruto, self.usuario,
+                              formato='osv', observado_em='2026-11-01T12:00:00Z')
+        resultado = consultar(self.usuario, relatorio, 0, hashlib.sha256(bruto).hexdigest(), self.i)
+        self.assertEqual(resultado['estado'], 'ambiguo')
+        self.assertIn('Ocorrências sem PURL', resultado['motivos_ambiguidade'])
+
+    def test_osv_normaliza_nome_pypi_e_outros_ecossistemas_nao_sao_inferidos(self):
+        from inventario.aplicacao.scanner_osv import extrair_osv, extrair_purls_osv
+        def registro(nome, ecossistema, purl):
+            return {'package': {'name': nome, 'version': '1', 'ecosystem': ecossistema, 'purl': purl},
+                    'vulnerabilities': [{'id': 'CVE-2021-44228', 'aliases': []}]}
+        doc = {'results': [{'packages': [registro('Meu_Pacote', 'PyPI', 'pkg:pypi/meu-pacote@1'),
+                                         registro('lib', 'npm', 'pkg:npm/lib@1')]}]}
+        bruto = json.dumps(doc).encode()
+        _, achados, _, _ = extrair_osv(bruto, '2026-11-01T12:00:00Z')
+        registros = extrair_purls_osv(bruto, achados)['achados']
+        por_pacote = {item['pacote']: registros[str(indice)] for indice, item in enumerate(achados)}
+        self.assertEqual(por_pacote['PyPI:Meu_Pacote']['purls'], ['pkg:pypi/meu-pacote@1'])
+        self.assertEqual(por_pacote['npm:lib']['nao_suportadas'], 1)
+        self.assertEqual(por_pacote['npm:lib']['purls'], [])
+
+    def test_osv_reimportado_invalida_contexto_historico_da_decisao(self):
+        from inventario.aplicacao.scanner import revisar
+        self.i.software = Software.objects.create(ativo=self.a, nome='lib', versao='1', fornecedor='Equipe', purl='pkg:pypi/lib@1')
+        self.i.save()
+        doc = {'results': [{'packages': [{'package': {'name': 'lib', 'version': '1', 'ecosystem': 'PyPI', 'purl': 'pkg:pypi/lib@1'},
+            'vulnerabilities': [{'id': 'CVE-2021-44228', 'aliases': []}]}]}]}
+        bruto = json.dumps(doc).encode()
+        relatorio, _ = gravar(self.a.pk, 'osv', 'origem', bruto, self.usuario,
+                              formato='osv', observado_em='2026-11-01T12:00:00Z')
+        arquivo = relatorio.arquivos_origem.get()
+        IdentificadoresArquivoScanner.objects.filter(arquivo=arquivo).delete()
+        revisar(relatorio.pk, 0, 'APLICAVEL', 'Analisar componente', self.usuario)
+        url = reverse('scanner_revisao', args=[relatorio.pk, 0])
+        pagina = self.client.get(url)
+        token = pagina.context['decisao_form'].initial['contexto_identidade']
+        gravar(self.a.pk, 'osv', 'origem', bruto, self.usuario,
+               formato='osv', observado_em='2026-11-01T12:00:00Z')
+        resposta = self.client.post(url, {'acao': 'decidir', 'revisao_id': relatorio.revisoes.first().pk,
+            'incidencia_id': self.i.pk, 'decisao': 'TRATAR', 'justificativa': 'Analisar',
+            'arquivo_sha256': arquivo.sha256_arquivo, 'confirmar': 'on', 'contexto_identidade': token})
+        self.assertContains(resposta, 'A identidade ou a seleção mudou')
+        self.assertContains(resposta, 'PURL declarada coincide exatamente')
 
 
 @skipUnless(connection.vendor == 'postgresql', 'Exige PostgreSQL descartável para concorrência real.')
 class ConcorrenciaIdentificadores(BancoTesteComBackup):
+    def test_importacoes_osv_concorrentes_preservam_um_perfil_por_arquivo(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        from django.db import close_old_connections, connections
+        from inventario.aplicacao.scanner_osv import VERSAO_PURL_OSV
+        doc = {'results': [{'packages': [{'package': {'name': 'lib', 'version': '1', 'ecosystem': 'PyPI', 'purl': 'pkg:pypi/lib@1'},
+            'vulnerabilities': [{'id': 'CVE-2021-44228', 'aliases': []}]}]}]}
+        bruto, espera = json.dumps(doc).encode(), Barrier(2)
+
+        def tentativa(_):
+            close_old_connections()
+            try:
+                usuario = get_user_model().objects.get(pk=self.usuario.pk)
+                espera.wait(timeout=10)
+                relatorio, novo = gravar(self.a.pk, 'escopo', 'origem', bruto, usuario,
+                                          formato='osv', observado_em='2026-11-01T12:00:00Z')
+                return relatorio.pk, novo
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            resultados = list(executor.map(tentativa, range(2)))
+        self.assertEqual(resultados[0][0], resultados[1][0])
+        self.assertEqual(sorted(novo for _, novo in resultados), [False, True])
+        metadados = IdentificadoresArquivoScanner.objects.get()
+        self.assertEqual(metadados.versao, VERSAO_PURL_OSV)
+        self.assertEqual(metadados.dados['achados']['0']['purls'], ['pkg:pypi/lib@1'])
+
     def test_importacoes_concorrentes_preservam_uma_identidade_por_arquivo(self):
         from concurrent.futures import ThreadPoolExecutor
         from threading import Barrier

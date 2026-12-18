@@ -8,6 +8,8 @@ from django.utils import timezone
 from inventario.aplicacao.scanner import LIMITE
 from inventario.dominio.observacoes import numero_json_finito, pares_unicos, rejeitar_constante
 
+VERSAO_PURL_OSV = 'sauron.osv-purl/1'
+
 
 def rotulo_pacote(ecossistema, nome):
     # Escape do separador torna pares distintos de ecossistema/nome inequívocos.
@@ -69,3 +71,52 @@ def extrair_osv(conteudo, observado_em):
         return data, dados, ignorados, assinatura
     except (UnicodeDecodeError, ValueError, TypeError, RecursionError) as erro:
         raise ValidationError('Relatório JSON inválido.') from erro
+
+
+def extrair_purls_osv(conteudo, achados):
+    """Chamar após extrair_osv; preserva apenas PURLs PyPI explícitas e coerentes."""
+    from packageurl import PackageURL
+    from inventario.dominio.identificadores_scanner import MAX_PURLS, purl_suportada
+
+    doc = json.loads(conteudo.decode('utf-8'), object_pairs_hook=pares_unicos,
+                     parse_constant=rejeitar_constante, parse_float=numero_json_finito)
+    indices = {(a['cve'], a['pacote'], a['versao']): i for i, a in enumerate(achados)}
+    resultado = {}
+    for grupo in doc['results']:
+        for entrada in grupo['packages']:
+            pacote = entrada['package']
+            nome, versao, ecossistema = pacote.get('name'), pacote.get('version'), pacote.get('ecosystem')
+            if not all(isinstance(v, str) and 0 < len(v) <= 200 for v in (nome, versao, ecossistema)):
+                continue
+            rotulo = rotulo_pacote(ecossistema, nome)
+            for vulnerabilidade in entrada.get('vulnerabilities', []):
+                ids = {v for v in [vulnerabilidade['id'], *vulnerabilidade.get('aliases', [])]
+                       if re.fullmatch(r'CVE-[0-9]{4}-[0-9]{4,21}', v)}
+                for cve in ids:
+                    indice = indices.get((cve, rotulo, versao))
+                    if indice is None:
+                        continue
+                    registro = resultado.setdefault(str(indice), {'purls': [], 'ausentes': 0, 'nao_suportadas': 0, 'excedidas': False})
+                    valor = pacote.get('purl')
+                    if valor is None or valor == '':
+                        registro['ausentes'] += 1
+                        continue
+                    try:
+                        purl = purl_suportada(valor, versao)
+                        obj = PackageURL.from_string(purl)
+                        nome_normalizado = re.sub(r'[-_.]+', '-', nome).lower()
+                        if (ecossistema != 'PyPI' or not re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?', nome)
+                                or obj.type != 'pypi' or obj.namespace
+                                or re.sub(r'[-_.]+', '-', obj.name).lower() != nome_normalizado):
+                            raise ValueError('PURL e pacote fora do perfil ou divergentes.')
+                    except (ValueError, TypeError):
+                        registro['nao_suportadas'] += 1
+                        continue
+                    if purl not in registro['purls']:
+                        if len(registro['purls']) >= MAX_PURLS:
+                            registro['excedidas'] = True
+                        else:
+                            registro['purls'].append(purl)
+    for registro in resultado.values():
+        registro['purls'].sort()
+    return {'estado': 'analisado', 'achados': resultado}

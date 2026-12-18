@@ -32,8 +32,14 @@ Os dados ficam ligados ao hash do arquivo recebido, não somente à assinatura
 normalizada do relatório. Assim, arquivos com o mesmo resultado normalizado
 podem ter PURLs diferentes. A assinatura, os achados e decisões já existentes
 não são reescritos. Arquivos antigos sem metadados podem ser reimportados com
-os mesmos bytes para análise; a operação é auditada. O perfil OSV não extrai
-PURL e não fabrica uma a partir de nome e ecossistema.
+os mesmos bytes para análise; a operação é auditada. O perfil
+`sauron.osv-purl/1` também preserva PURLs explicitamente declaradas em
+`results[].packages[].package.purl`: aceita apenas PyPI, nome coerente com a
+normalização de nomes PyPI e versão exata igual à do pacote, além das mesmas
+restrições de subcaminho e qualificadores. Outros ecossistemas, nomes ou versões
+divergentes são marcados como não suportados; não se fabrica PURL a partir de
+nome e ecossistema. Arquivos OSV antigos precisam ser reimportados com os mesmos
+bytes para adquirir metadados, sem alterar a assinatura ou as decisões antigas.
 
 ## Como usar
 
@@ -59,7 +65,7 @@ vinculados ao software da incidência e ao mesmo ativo. Indica quando há uma
 declaração da CVE vinculada naquele cadastro; ausência não prova que a CVE ou o
 componente não existam. O CPE cadastrado é exibido apenas como contexto, sem
 comparação automática com o scanner ou conversão para PURL. No OSV, nome,
-ecossistema e versão também não são convertidos em PURL. Vínculos e documentos
+ecossistema e versão não são convertidos em PURL. Vínculos e documentos
 são declarações, não comprovação de instalação. Mudanças na lista exibida ou no
 CPE exigem nova conferência no fluxo web antes de registrar a decisão.
 Decisões continuam humanas e registram o hash escolhido separadamente.
