@@ -74,9 +74,12 @@ class PercursoHubMultiperfil(BancoTeste):
         self.assertEqual(self.client.post(url_revisao, {'classificacao': 'APLICAVEL',
             'justificativa': 'Conferência humana no laboratório'}).status_code, 302)
         revisao = relatorio.revisoes.get()
+        pagina = self.client.get(url_revisao, {'arquivo': hashlib.sha256(conteudo).hexdigest(), 'incidencia': self.i.pk})
+        contexto = pagina.context['decisao_form'].initial['contexto_identidade']
         self.assertEqual(self.client.post(url_revisao, {'acao': 'decidir', 'revisao_id': revisao.pk,
             'arquivo_sha256': hashlib.sha256(conteudo).hexdigest(), 'incidencia_id': self.i.pk,
-            'decisao': 'TRATAR', 'justificativa': 'Encaminhar para investigação', 'confirmar': 'on'}).status_code, 302)
+            'decisao': 'TRATAR', 'justificativa': 'Encaminhar para investigação', 'confirmar': 'on',
+            'contexto_identidade': contexto}).status_code, 302)
 
         self.autenticar(operador)
         fila = self.client.get(reverse('fila_decisoes'))
