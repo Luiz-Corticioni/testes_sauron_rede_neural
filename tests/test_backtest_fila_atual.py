@@ -50,6 +50,10 @@ class BacktestFilaAtual(TestCase):
         self.assertEqual(len(resultado['codigo_em_disco_antes']['inventario/dominio/observacoes.py']), 64)
         self.assertEqual(resultado['codigo_em_disco_antes']['inventario/dominio/observacoes.py'],
                          resultado['codigo_em_disco_depois']['inventario/dominio/observacoes.py'])
+        for caminho in ('requirements.txt', 'sauron_web/settings.py', 'inventario/models/incidencias.py',
+                        'inventario/models/ativos.py', 'inventario/models/vulnerabilidades.py'):
+            self.assertEqual(len(resultado['codigo_em_disco_antes'][caminho]), 64)
+            self.assertEqual(resultado['codigo_em_disco_antes'][caminho], resultado['codigo_em_disco_depois'][caminho])
         self.assertEqual(len(resultado['entrada_sha256']), 64)
 
     def test_sem_eventos_e_fronteira_local_do_prazo(self):

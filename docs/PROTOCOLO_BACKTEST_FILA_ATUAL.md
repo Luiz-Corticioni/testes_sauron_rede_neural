@@ -94,7 +94,10 @@ Python, Django e política declarada; hashes não autenticam fontes ou código
 carregado, não cobrem todo o ambiente e a versão declarada da política não é
 verificada contra um registro histórico. O código atual é executado sobre a
 fotografia. Os arquivos observados incluem o módulo de validação JSON, lido
-após o processamento da entrada e antes da reconstrução. Essa leitura não
+após o processamento da entrada e antes da reconstrução. A lista também inclui
+os arquivos de modelos de ativo, vulnerabilidade e incidência, configuração e
+`requirements.txt`. O hash do arquivo de dependências indica o conteúdo em disco,
+não garante que as versões instaladas correspondam a ele. Essa leitura não
 abrange todos os arquivos ou dependências do processo. A fotografia e os hashes
 não provam qual código estava carregado nem que ele rodava na data histórica.
 Um teste compara a

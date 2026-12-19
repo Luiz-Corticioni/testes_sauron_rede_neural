@@ -21,7 +21,9 @@ def executar(dados, orcamento, seed):
     codigos = ('scripts/backtest_fila_atual.py', 'inventario/dominio/snapshot_fila.py',
                'inventario/dominio/observacoes.py',
                'inventario/aplicacao/fila_decisoes.py', 'inventario/aplicacao/epss.py',
-               'inventario/infraestrutura/ambiente_descartavel.py')
+               'inventario/infraestrutura/ambiente_descartavel.py', 'requirements.txt',
+               'sauron_web/settings.py', 'inventario/models/incidencias.py',
+               'inventario/models/ativos.py', 'inventario/models/vulnerabilidades.py')
     raiz = Path(__file__).resolve().parents[1]
     antes = {nome: hashlib.sha256((raiz / nome).read_bytes()).hexdigest() for nome in codigos}
     with TemporaryDirectory(prefix='alethion-backtest-fila-') as pasta, ExitStack() as recursos:
