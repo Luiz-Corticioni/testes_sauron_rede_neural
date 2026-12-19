@@ -2,6 +2,7 @@
 from datetime import timedelta
 import hashlib
 import json
+import re
 from django.core.exceptions import ValidationError
 from inventario.aplicacao.autorizacao import exigir
 from django.db import transaction
@@ -45,6 +46,15 @@ def comparar_contexto_basico(inc, anterior):
         elif anterior[grupo] != valor:
             return 'alterado'
     return 'nao_verificado' if incompleto else 'sem_alteracao_detectada'
+
+
+def comparar_politica(anterior, assinatura_atual):
+    """Compara apenas a política carregada no processo, sem inferir contexto completo."""
+    assinatura_anterior = anterior.get('politica_sha256') if isinstance(anterior, dict) else None
+    if not all(isinstance(valor, str) and re.fullmatch(r'[0-9a-f]{64}', valor)
+               for valor in (assinatura_anterior, assinatura_atual)):
+        return 'nao_verificada'
+    return 'igual' if assinatura_anterior == assinatura_atual else 'alterada'
 
 
 def grupos_contexto_alterados(anterior, atual):

@@ -129,6 +129,35 @@ class FluxoSSVC(BancoTesteComBackup):
         self.assertContains(resposta, 'campos básicos não puderam ser verificados')
         self.assertNotContains(resposta, 'sem mudança detectada nos campos básicos')
 
+    def test_fila_sinaliza_politica_ssvc_alterada_ou_indisponivel(self):
+        registro = self.registrar()
+        resposta = self.client.get('/fila-decisoes/', {'q': self.i.pk})
+        self.assertContains(resposta, 'política SSVC sem mudança detectada')
+        from inventario.dominio.ssvc import politica
+        dados, tabela, _ = politica()
+        with patch('inventario.dominio.ssvc.politica', return_value=(dados, tabela, 'f' * 64)) as consulta:
+            resposta = self.client.get('/fila-decisoes/', {'q': self.i.pk})
+        consulta.assert_called_once_with()
+        self.assertContains(resposta, 'política SSVC mudou; reavalie')
+        self.assertContains(resposta, 'contexto completo não verificado na fila')
+        with patch('inventario.dominio.ssvc.politica', side_effect=OSError('indisponível')):
+            resposta = self.client.get('/fila-decisoes/', {'q': self.i.pk})
+        self.assertContains(resposta, 'política SSVC não pôde ser verificada')
+        contexto = registro.contexto.copy()
+        contexto.pop('politica_sha256')
+        AvaliacaoSSVC.objects.filter(pk=registro.pk).update(contexto=contexto)
+        resposta = self.client.get('/fila-decisoes/', {'q': self.i.pk})
+        self.assertContains(resposta, 'política SSVC não pôde ser verificada')
+
+    def test_comparacao_politica_nao_consulta_banco_e_recusa_hashes_invalidos(self):
+        from inventario.aplicacao.ssvc import comparar_politica
+        with self.assertNumQueries(0):
+            self.assertEqual(comparar_politica({'politica_sha256': 'a' * 64}, 'a' * 64), 'igual')
+            self.assertEqual(comparar_politica({'politica_sha256': 'a' * 64}, 'b' * 64), 'alterada')
+            for contexto, atual in ((None, 'a' * 64), ({'politica_sha256': 'x' * 64}, 'a' * 64),
+                                    ({'politica_sha256': 'a' * 64}, None)):
+                self.assertEqual(comparar_politica(contexto, atual), 'nao_verificada')
+
     def test_comparacao_basica_nao_consulta_banco_com_relacoes_carregadas(self):
         from inventario.aplicacao.ssvc import comparar_contexto_basico
         from inventario.models import Incidencia

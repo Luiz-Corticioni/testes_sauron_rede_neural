@@ -75,17 +75,25 @@ def fila(request):
                        .filter(Q(ultima_classificacao__isnull=True) | Q(ultima_classificacao="INCONCLUSIVA"))[:20])
     itens = [explicar(i) for i in pagina]
     from inventario.models import AvaliacaoSSVC
-    from inventario.aplicacao.ssvc import comparar_contexto_basico
+    from inventario.aplicacao.ssvc import comparar_contexto_basico, comparar_politica
     ultima_ssvc = AvaliacaoSSVC.objects.filter(incidencia_id=OuterRef('incidencia_id')).order_by('-criada_em', '-pk')
     avaliacoes = AvaliacaoSSVC.objects.filter(incidencia_id__in=[item['incidencia'].pk for item in itens],
         pk=Subquery(ultima_ssvc.values('pk')[:1])).only('incidencia_id', 'resultado', 'revisar_em', 'criada_em', 'contexto')
     ssvc_por_incidencia = {avaliacao.incidencia_id: avaliacao for avaliacao in avaliacoes}
+    assinatura_ssvc = None
+    if ssvc_por_incidencia:
+        from inventario.dominio.ssvc import politica as politica_ssvc
+        try:
+            assinatura_ssvc = politica_ssvc()[2]
+        except (OSError, ValueError, KeyError, TypeError, IndexError):
+            pass
     hoje = timezone.localdate()
     for item in itens:
         avaliacao = ssvc_por_incidencia.get(item['incidencia'].pk)
         item['ssvc'] = avaliacao
         item['ssvc_prazo_vencido'] = bool(avaliacao and avaliacao.revisar_em <= hoje)
         item['ssvc_contexto_basico'] = comparar_contexto_basico(item['incidencia'], avaliacao.contexto) if avaliacao else None
+        item['ssvc_politica'] = comparar_politica(avaliacao.contexto, assinatura_ssvc) if avaliacao else None
     if request.user.has_perms(LEITURA_DOCUMENTOS):
         from inventario.models import DecisaoAchadoScanner, RelatorioScanner, RevisaoAchadoScanner
         from inventario.aplicacao.decisao_achado_scanner import contexto_divergente

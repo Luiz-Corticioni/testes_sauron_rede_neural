@@ -25,10 +25,14 @@ teste e não certificam versões posteriores.
   nem preserva as dependências. Análises anteriores não recebem dados novos.
 - A simulação financeira de interrupção e suas análises de sensibilidade indicam grupos de proveniência
   declarados e ausentes. A declaração não comprova qualidade ou revisão da fonte.
-- A fila sinaliza alterações nos campos básicos do contexto SSVC sem comparar
-  relações, perímetros, VEX ou política; o contexto completo continua na tela
-  própria. O novo comparador não consulta o banco quando os objetos já estão
-  carregados; isso não equivale a um ensaio de carga da página.
+- A fila sinaliza alterações nos campos básicos e na assinatura da política
+  SSVC carregada pelo processo. Uma assinatura ausente ou inválida é indicada
+  como não verificada. Relações, perímetros e VEX não são comparados na fila;
+  o contexto completo continua na tela própria. A política é mantida em cache
+  por processo, portanto uma alteração do arquivo não é percebida até uma nova
+  carga do processo. A comparação não autentica a política nem demonstra
+  consistência entre workers. Os comparadores não consultam o banco para cada
+  item já carregado; isso não equivale a um ensaio de carga da página.
 
 ## Limites dos laboratórios
 
