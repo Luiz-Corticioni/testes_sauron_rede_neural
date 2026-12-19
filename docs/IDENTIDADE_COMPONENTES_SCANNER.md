@@ -120,3 +120,9 @@ referenciado. Não há política automática de expiração desses registros.
 A atualização exige backup e migração `0059_identificadoresarquivoscanner`.
 Os testes locais não substituem validação com exportações autorizadas de
 versões reais dos scanners e dos pacotes usados no ambiente.
+
+Diretriz de interface: a página de detalhes do scanner deve apontar os perfis
+de PURL Trivy, OSV e Grype e distinguir a comparação textual de CPE entre SBOM
+e cadastro de uma comparação semântica ou com o scanner. A incidência é
+agregada por ativo e CVE e pode reunir vários componentes; a comparação com o
+software vinculado não dispensa a revisão dos demais.

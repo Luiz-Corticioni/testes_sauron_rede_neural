@@ -25,6 +25,10 @@ class ContextoAchadoScannerTeste(BancoTeste):
         self.assertContains(pagina, self.i.pk)
         self.assertContains(pagina, self.i.get_status_display())
         self.assertContains(pagina, 'Não confirma que pacote ou versão correspondem')
+        self.assertContains(pagina, 'PURLs explícitas de Trivy, OSV e Grype')
+        self.assertContains(pagina, 'CPE da SBOM e o CPE cadastrado apenas como texto')
+        self.assertContains(pagina, 'Uma incidência pode reunir evidências de vários componentes')
+        self.assertNotContains(pagina, 'o perfil OSV e CPE não são comparados')
         self.assertEqual(Incidencia.objects.get(pk=self.i.pk).status, antes)
 
     def test_outro_ativo_nao_herda_candidato_e_permissao_e_obrigatoria(self):
