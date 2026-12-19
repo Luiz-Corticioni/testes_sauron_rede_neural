@@ -9,9 +9,32 @@ from django.core.exceptions import ValidationError
 from inventario.aplicacao.autorizacao import exigir
 from inventario.aplicacao.documentos import LEITURA
 from inventario.dominio.identificadores_scanner import VERSAO, comparar
-from inventario.models import IdentificadoresArquivoScanner, ItemSBOM
+from inventario.models import AchadoComponente, IdentificadoresArquivoScanner, ItemSBOM
 
 MAX_DOCUMENTOS_CPE = 5
+MAX_COMPONENTES = 20
+
+
+def _componentes_vinculados(relatorio, indice, incidencia):
+    resultado = {'itens': [], 'limitado': False}
+    if (not incidencia or incidencia.ativo_id != relatorio.ativo_id or type(indice) is not int
+            or not isinstance(relatorio.achados, list) or not 0 <= indice < len(relatorio.achados)):
+        return resultado
+    achado = relatorio.achados[indice]
+    cve = achado.get('cve') if isinstance(achado, dict) else None
+    if (not isinstance(cve, str) or not incidencia.vulnerabilidade.cve_id
+            or incidencia.vulnerabilidade.cve_id.upper() != cve.upper()):
+        return resultado
+    itens = list(AchadoComponente.objects.filter(incidencia_id=incidencia.pk,
+        software__ativo_id=relatorio.ativo_id, cve_id__iexact=cve).order_by('software_id', 'pk')
+        .values('pk', 'software_id', 'software__nome', 'software__versao', 'software__purl')[:MAX_COMPONENTES + 1])
+    resultado['limitado'] = len(itens) > MAX_COMPONENTES
+    resultado['itens'] = [{'achado': item['pk'], 'software': item['software_id'],
+                           'nome': item['software__nome'], 'versao': item['software__versao'],
+                           'purl': item['software__purl'] or '',
+                           'principal': item['software_id'] == incidencia.software_id,
+                           'comparacao': 'indisponivel'} for item in itens[:MAX_COMPONENTES]]
+    return resultado
 
 
 def _cpes_sbom(conteudo, sha256):
@@ -93,6 +116,7 @@ def _fotografia(usuario, relatorio, indice, revisao_id, sha256, incidencia, iden
             'estado': identidade['estado'], 'purls': identidade['purls'],
             'cadastro': identidade['cadastro'],
             'motivos': identidade.get('motivos_ambiguidade', []),
+            'componentes_sha256': hashlib.sha256(json.dumps(identidade['componentes'], sort_keys=True, ensure_ascii=False).encode()).hexdigest(),
             'sbom_sha256': hashlib.sha256(json.dumps(identidade['sboms'], sort_keys=True, ensure_ascii=False).encode()).hexdigest()}
 
 
@@ -115,6 +139,7 @@ def consultar(usuario, relatorio, indice, sha256, incidencia=None):
     exigir(usuario, *LEITURA)
     resultado = {'estado': 'sem_arquivo', 'arquivo': None, 'purls': [], 'cadastro': '',
                  'sboms': _sboms_vinculadas(relatorio, indice, incidencia),
+                 'componentes': _componentes_vinculados(relatorio, indice, incidencia),
                  'cpe_cadastrado': (incidencia.software.cpe23 if incidencia and incidencia.software_id
                                     and incidencia.ativo_id == relatorio.ativo_id
                                     and incidencia.software.ativo_id == relatorio.ativo_id else '')}
@@ -137,6 +162,8 @@ def consultar(usuario, relatorio, indice, sha256, incidencia=None):
         resultado['estado'] = 'incompativel'
         return resultado
     registro = metadados.dados['achados'].get(str(indice))
+    for componente in resultado['componentes']['itens']:
+        componente['comparacao'] = comparar(registro, componente['purl'])
     cadastro = ''
     achado = relatorio.achados[indice] if isinstance(relatorio.achados, list) and 0 <= indice < len(relatorio.achados) else None
     cve = achado.get('cve') if isinstance(achado, dict) else None

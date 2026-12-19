@@ -27,6 +27,73 @@ class IdentificadoresScannerTeste(BancoTeste):
         relatorio, _ = gravar(self.a.pk, 'escopo', 'origem', conteudo, self.usuario)
         return relatorio, hashlib.sha256(conteudo).hexdigest()
 
+    def test_revisao_exibe_componentes_da_mesma_incidencia_e_invalida_contexto_alterado(self):
+        from inventario.aplicacao.identidade_scanner import assinar_contexto, verificar_contexto
+        from inventario.models import AchadoComponente
+        primeiro = Software.objects.create(ativo=self.a, nome='lib', versao='1', fornecedor='Equipe', purl='pkg:pypi/lib@1')
+        segundo = Software.objects.create(ativo=self.a, nome='outra', versao='1', fornecedor='Equipe', purl='pkg:pypi/outra@1')
+        externo = Software.objects.create(ativo=self.b, nome='externo', versao='1', fornecedor='Equipe')
+        self.i.software = primeiro
+        self.i.save()
+        AchadoComponente.objects.create(incidencia=self.i, software=primeiro, cve_id=self.v.cve_id)
+        outro_achado = AchadoComponente.objects.create(incidencia=self.i, software=segundo, cve_id=self.v.cve_id)
+        AchadoComponente.objects.create(incidencia=self.i, software=externo, cve_id=self.v.cve_id)
+        self.item['PkgIdentifier'] = {'PURL': 'pkg:pypi/lib@1'}
+        relatorio, arquivo = self.gravar_doc(self.doc)
+        identidade = consultar(self.usuario, relatorio, 0, arquivo, self.i)
+        itens = {item['nome']: item for item in identidade['componentes']['itens']}
+        self.assertEqual(set(itens), {'lib', 'outra'})
+        self.assertEqual(itens['lib']['comparacao'], 'igual')
+        self.assertEqual(itens['outra']['comparacao'], 'diferente')
+        resposta = self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0]))
+        self.assertContains(resposta, 'outros componentes ligados à incidência')
+        self.assertContains(resposta, 'pkg:pypi/outra@1')
+        self.assertNotContains(resposta, 'externo')
+        token = assinar_contexto(self.usuario, relatorio, 0, 1, arquivo, self.i, identidade)
+        outro_achado.incidencia = None
+        outro_achado.save()
+        with self.assertRaises(ValidationError):
+            verificar_contexto(token, self.usuario, relatorio, 0, 1, arquivo, self.i)
+
+    def test_componentes_vinculados_sao_limitados_e_comparacao_exige_arquivo(self):
+        from inventario.models import AchadoComponente
+        for numero in range(21):
+            software = Software.objects.create(ativo=self.a, nome=f'lib-{numero}', versao='1', fornecedor='Equipe')
+            AchadoComponente.objects.create(incidencia=self.i, software=software, cve_id=self.v.cve_id)
+        relatorio, _ = self.gravar_doc(self.doc)
+        resultado = consultar(self.usuario, relatorio, 0, '', self.i)['componentes']
+        self.assertEqual(len(resultado['itens']), 20)
+        self.assertTrue(resultado['limitado'])
+        self.assertTrue(all(item['comparacao'] == 'indisponivel' for item in resultado['itens']))
+        resposta = self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0]))
+        self.assertContains(resposta, 'Exibidos até 20 componentes; a lista é parcial')
+
+    def test_componentes_vinculados_sao_resultado_da_importacao_real_de_sbom(self):
+        from inventario.aplicacao.documentos import importar
+        from tests.test_documentos_componentes import sbom
+        documento = sbom()
+        documento['components'][0].update(name='lib', version='1', purl='pkg:pypi/lib@1')
+        importar(self.a.pk, json.dumps(documento).encode(), self.usuario, 'escopo', 'origem', aplicar=True)
+        documento['version'] = 2
+        documento['components'][0].update(version='2', purl='pkg:pypi/lib@2')
+        importar(self.a.pk, json.dumps(documento).encode(), self.usuario, 'escopo', 'origem', aplicar=True)
+        self.item['PkgIdentifier'] = {'PURL': 'pkg:pypi/lib@1'}
+        relatorio, arquivo = self.gravar_doc(self.doc)
+        itens = consultar(self.usuario, relatorio, 0, arquivo, self.i)['componentes']['itens']
+        self.assertEqual({(i['versao'], i['comparacao']) for i in itens}, {('1', 'igual'), ('2', 'diferente')})
+        self.i.refresh_from_db()
+        self.assertIsNone(self.i.software_id)
+
+    def test_purl_ambigua_nao_produz_igualdade_por_componente(self):
+        from inventario.models import AchadoComponente
+        software = Software.objects.create(ativo=self.a, nome='lib', versao='1', fornecedor='Equipe', purl='pkg:pypi/lib@1')
+        AchadoComponente.objects.create(incidencia=self.i, software=software, cve_id=self.v.cve_id)
+        self.item['PkgIdentifier'] = {'PURL': 'pkg:pypi/lib@1'}
+        self.doc['Results'][0]['Vulnerabilities'].append(self.item | {'PkgIdentifier': {'PURL': 'pkg:generic/lib@1'}})
+        relatorio, arquivo = self.gravar_doc(self.doc)
+        componente = consultar(self.usuario, relatorio, 0, arquivo, self.i)['componentes']['itens'][0]
+        self.assertEqual(componente['comparacao'], 'ambiguo')
+
     def test_perfil_suporta_purl_exata_e_rejeita_qualificadores_de_url(self):
         self.assertEqual(IdentificadoresArquivoScanner._meta.get_field('versao').get_default(), VERSAO)
         self.assertEqual(purl_suportada('pkg:pypi/lib@1', '1'), 'pkg:pypi/lib@1')

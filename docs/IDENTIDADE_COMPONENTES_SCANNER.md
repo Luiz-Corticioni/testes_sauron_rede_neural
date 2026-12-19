@@ -80,6 +80,14 @@ isso não prova que a pessoa leu ou compreendeu a comparação. O serviço Pytho
 continua acessível a outros chamadores autorizados sem esse contexto opcional.
 Uma seleção inválida não produz comparação com outra incidência. A lista está
 limitada a 20 candidatas.
+Para uma incidência selecionada, a revisão também lista até 20 componentes
+ligados a ela por achados de documentos da mesma CVE e do mesmo ativo. A PURL
+de cada componente é comparada com as PURLs do arquivo escolhido, sujeita às
+mesmas regras de ambiguidade. A lista é parcial quando o limite é excedido;
+componentes sem esse vínculo não são descobertos por nome ou PURL. O resultado
+exibido integra o contexto assinado da decisão: mudanças na lista apresentada
+exigem nova conferência. Vínculos adicionais além do limite não são comparados
+nem entram nesse contexto. Isso não altera a incidência nem comprova instalação.
 Uma igualdade é textual após normalização; ela não comprova instalação, origem,
 autenticidade, alcance do scan ou aplicabilidade da CVE. Uma diferença não
 comprova que são produtos distintos.
