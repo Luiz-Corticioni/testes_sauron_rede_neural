@@ -21,6 +21,36 @@ CONFIG = dict(
 
 @override_settings(**CONFIG)
 class VerificacaoEmail(BancoTeste):
+    def test_email_bloqueado_ou_sem_dispositivo_nao_calcula_hash_de_senha(self):
+        from inventario.aplicacao.mfa_email import verificar_codigo
+        from inventario.models import DispositivoEmail
+        u = self.criar()
+        dispositivo = DispositivoEmail.objects.get(user=u)
+        dispositivo.bloqueado_ate = timezone.now() + timedelta(minutes=5)
+        dispositivo.save(update_fields=['bloqueado_ate'])
+        with patch.object(get_user_model(), 'check_password', return_value=False) as verificar:
+            self.assertIsNone(verificar_codigo(u, 'nonce', '000000', 'errada'))
+            verificar.assert_not_called()
+        dispositivo.delete()
+        with patch.object(get_user_model(), 'check_password', return_value=False) as verificar:
+            self.assertIsNone(verificar_codigo(u, 'nonce', '000000', 'errada'))
+            verificar.assert_not_called()
+
+    def test_email_bloqueado_apos_previa_nao_e_aceito(self):
+        from inventario.aplicacao.mfa_email import verificar_codigo
+        from inventario.infraestrutura.auditoria import travar_escrita
+        from inventario.models import DispositivoEmail
+        u = self.criar()
+        dispositivo = DispositivoEmail.objects.get(user=u)
+        codigo = self.codigo()
+
+        def bloquear():
+            DispositivoEmail.objects.filter(pk=dispositivo.pk).update(bloqueado_ate=timezone.now() + timedelta(minutes=5))
+            travar_escrita()
+
+        with patch('inventario.aplicacao.mfa_email.travar_escrita', side_effect=bloquear):
+            self.assertIsNone(verificar_codigo(u, dispositivo.nonce, codigo, 'SenhaDeTeste123!'))
+
     @override_settings(EMAIL_HOST_USER="conta@example.org", EMAIL_HOST_PASSWORD="")
     def test_configuracao_smtp_rejeita_credenciais_incompletas(self):
         from inventario.aplicacao.mfa_email import configuracao_valida, ErroMFAEmail

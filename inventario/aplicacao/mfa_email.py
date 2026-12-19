@@ -173,7 +173,10 @@ def enviar_codigo(usuario, inicial=False):
 
 
 def verificar_codigo(usuario, nonce, codigo, senha):
-    credencial = get_user_model().objects.filter(pk=usuario.pk).only("password").first()
+    estado = DispositivoEmail.objects.filter(user_id=usuario.pk).values('bloqueado_ate').first()
+    if not estado or (estado['bloqueado_ate'] and timezone.now() < estado['bloqueado_ate']):
+        return None
+    credencial = get_user_model().objects.filter(pk=usuario.pk, is_active=True).only("password").first()
     senha_valida = bool(credencial and credencial.check_password(senha))
     with transaction.atomic():
         travar_escrita()

@@ -57,3 +57,30 @@ teste `tests.test_politica_acesso.PoliticaAcesso.test_sessao_email_legada_sem_ma
 cobre o caso; as suítes de MFA verificam o funcionamento das verificações atuais.
 Sessões antigas de contas privilegiadas autenticadas por e-mail podem precisar
 refazer o segundo fator após a atualização.
+
+## SEG-LOGIN-003 — custo de senha com segundo fator bloqueado
+
+**Severidade:** média, com impacto potencial de disponibilidade para quem já
+possui uma sessão de primeiro fator. **Estado:** corrigido nesta etapa. **Locais:**
+[`views_mfa.py`](../inventario/web/views_mfa.py) e
+[`mfa_email.py`](../inventario/aplicacao/mfa_email.py). O código verificava a
+senha antes de identificar que o dispositivo não existia ou já estava bloqueado.
+
+**Regra de teste:** uma tentativa dirigida a fator inexistente ou bloqueado não
+deve executar a verificação custosa de senha. A elegibilidade é consultada antes
+do cálculo e o estado é conferido novamente sob transação antes de aceitar o MFA.
+Os testes `test_totp_bloqueado_ou_inexistente_nao_calcula_hash_de_senha` e
+`test_email_bloqueado_ou_sem_dispositivo_nao_calcula_hash_de_senha` cobrem os
+dois métodos. Os testes `test_totp_bloqueado_apos_previa_nao_e_aceito` e
+`test_email_bloqueado_apos_previa_nao_e_aceito` cobrem bloqueio entre a consulta
+preliminar e a transação. A verificação preliminar não impede que requisições simultâneas
+passem por ela antes do bloqueio; ela não substitui limites de infraestrutura.
+
+## SEG-LOGIN-004 — identificador TOTP Unicode inválido
+
+**Severidade:** baixa, com possibilidade de erro interno em uma requisição de
+MFA autenticada. **Estado:** corrigido nesta etapa. **Local:**
+[`views_mfa.py`](../inventario/web/views_mfa.py). Um caractere aceito por
+`isdigit()` nem sempre é aceito por `int()`. O identificador agora exige dígitos
+ASCII antes da conversão; o teste de dispositivo inexistente inclui esse caso e
+verifica resposta controlada sem cálculo de senha.

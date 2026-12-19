@@ -49,22 +49,25 @@ def verificar_mfa(request):
                 return redirect("/")
             erro = "Senha ou código de e-mail inválido, expirado ou bloqueado. Confira os dados e tente novamente."
         elif acao == "totp":
-            credencial = get_user_model().objects.filter(pk=request.user.pk, is_active=True).only("password").first()
+            identificador = request.POST.get("dispositivo", "")
+            identificador_valido = identificador.isascii() and identificador.isdigit() and len(identificador) < 19
+            candidato = dispositivos.filter(pk=int(identificador)).first() if identificador_valido else None
+            pode_verificar = bool(candidato and candidato.verify_is_allowed()[0])
+            credencial = (get_user_model().objects.filter(pk=request.user.pk, is_active=True).only("password").first()
+                          if pode_verificar else None)
             senha_valida = bool(credencial and credencial.check_password(request.POST.get("password", "")))
             with transaction.atomic():
                 # Em SQLite, obtenha a trava de escrita antes de contar tentativas.
                 from inventario.infraestrutura.auditoria import travar_escrita
 
                 travar_escrita()
-                identificador = request.POST.get("dispositivo", "")
                 device = (
                     dispositivos.select_for_update().filter(pk=int(identificador)).first()
-                    if identificador.isdigit() and len(identificador) < 19
-                    else None
+                    if identificador_valido else None
                 )
                 senha_atual = get_user_model().objects.filter(pk=request.user.pk, is_active=True).values_list("password", flat=True).first()
                 senha_valida = bool(senha_valida and senha_atual and hmac.compare_digest(senha_atual, credencial.password))
-                if device and not senha_valida and device.verify_is_allowed()[0]:
+                if device and pode_verificar and not senha_valida and device.verify_is_allowed()[0]:
                     device.throttle_increment()
                 if device and senha_valida and device.verify_token(request.POST.get("token", "")):
                     if not device.confirmed:

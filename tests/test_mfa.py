@@ -8,6 +8,40 @@ from .base import BancoTeste
 
 
 class R16(BancoTeste):
+    def test_totp_bloqueado_ou_inexistente_nao_calcula_hash_de_senha(self):
+        from unittest.mock import patch
+        from django.contrib.auth import get_user_model
+        from django_otp.plugins.otp_totp.models import TOTPDevice
+        dispositivo = TOTPDevice.objects.get(user=self.usuario)
+        dispositivo.throttling_failure_count = 3
+        dispositivo.throttling_failure_timestamp = timezone.now()
+        dispositivo.save(update_fields=['throttling_failure_count', 'throttling_failure_timestamp'])
+        for identificador in (str(dispositivo.pk), '999999999999', '²'):
+            with self.subTest(dispositivo=identificador), patch.object(get_user_model(), 'check_password', return_value=False) as verificar:
+                resposta = self.client.post('/mfa/', {'acao': 'totp', 'dispositivo': identificador,
+                                                       'password': 'errada', 'token': '000000'})
+                self.assertEqual(resposta.status_code, 200)
+                verificar.assert_not_called()
+
+    def test_totp_bloqueado_apos_previa_nao_e_aceito(self):
+        from unittest.mock import patch
+        from django_otp.oath import totp
+        from django_otp.plugins.otp_totp.models import TOTPDevice
+        from inventario.infraestrutura.auditoria import travar_escrita
+        dispositivo = TOTPDevice.objects.get(user=self.usuario)
+        token = str(totp(dispositivo.bin_key)).zfill(dispositivo.digits)
+
+        def bloquear():
+            TOTPDevice.objects.filter(pk=dispositivo.pk).update(throttling_failure_count=3,
+                                                                throttling_failure_timestamp=timezone.now())
+            travar_escrita()
+
+        with patch('inventario.infraestrutura.auditoria.travar_escrita', side_effect=bloquear):
+            resposta = self.client.post('/mfa/', {'acao': 'totp', 'dispositivo': dispositivo.pk,
+                                                   'password': 'senha-teste-123', 'token': token})
+        self.assertEqual(resposta.status_code, 200)
+        self.assertContains(resposta, 'Senha ou código do autenticador inválido')
+
     def test_chave_manual_provisionada_permite_login_totp_real(self):
         from django_otp.oath import totp
         from django_otp.plugins.otp_totp.models import TOTPDevice
