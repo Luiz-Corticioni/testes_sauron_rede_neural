@@ -44,7 +44,51 @@ class LimitesCompartilhados(BancoTeste):
         concluir(reserva, False)
         self.assertEqual(LimiteLogin.objects.get(chave=reserva['chaves'][0]).quantidade, 1)
         concluir(reserva, True)
-        self.assertFalse(LimiteLogin.objects.filter(chave=reserva['chaves'][0]).exists())
+        self.assertEqual(LimiteLogin.objects.get(chave=reserva['chaves'][0]).quantidade, 1)
+        outra = reservar('alvo', 'origem')
+        concluir(outra, True)
+        self.assertEqual(LimiteLogin.objects.get(chave=reserva['chaves'][0]).quantidade, 1)
+
+    def test_sucesso_nao_apaga_tentativas_concorrentes_e_nao_pode_ser_repetido(self):
+        sucesso = reservar('alvo', 'origem')
+        falha = reservar('alvo', 'origem')
+        concluir(falha, False)
+        concluir(sucesso, True)
+        par = LimiteLogin.objects.get(chave=sucesso['chaves'][0])
+        self.assertEqual(par.quantidade, 1)
+        self.assertIn(sucesso['usuario_hash'], LimiteLogin.objects.get(chave=sucesso['chaves'][1]).usuarios)
+        concluir(sucesso, True)
+        self.assertEqual(LimiteLogin.objects.get(chave=sucesso['chaves'][0]).quantidade, 1)
+        for _ in range(4):
+            self.assertIsNotNone(reservar('alvo', 'origem'))
+        self.assertIsNone(reservar('alvo', 'origem'))
+
+    def test_login_web_sucesso_preserva_falha_anterior(self):
+        falha = reservar('teste', '127.0.0.1')
+        concluir(falha, False)
+        with patch('inventario.seguranca.time.sleep'):
+            resposta = Client().post('/entrar/', {'username': 'teste', 'password': 'senha-teste-123'})
+        self.assertEqual(resposta.status_code, 302)
+        par = LimiteLogin.objects.get(chave=falha['chaves'][0])
+        self.assertEqual(par.quantidade, 1)
+        self.assertEqual(par.reservas_pendentes, [])
+
+    def test_reservas_legadas_permanecem_contadas_apos_atualizacao(self):
+        legado = reservar('alvo', 'origem')
+        LimiteLogin.objects.filter(chave=legado['chaves'][0]).update(reservas_pendentes=[])
+        atual = reservar('alvo', 'origem')
+        concluir(atual, True)
+        concluir(legado, True)
+        self.assertEqual(LimiteLogin.objects.get(chave=legado['chaves'][0]).quantidade, 1)
+
+    def test_sucesso_antigo_nao_altera_geracoes_independentes(self):
+        import uuid
+        reserva = reservar('alvo', 'origem')
+        LimiteLogin.objects.filter(chave=reserva['chaves'][1]).update(geracao=uuid.uuid4(), usuarios=['nova-janela'])
+        LimiteLogin.objects.filter(chave=reserva['chaves'][2]).update(geracao=uuid.uuid4(), quantidade=3)
+        concluir(reserva, True)
+        self.assertEqual(LimiteLogin.objects.get(chave=reserva['chaves'][1]).usuarios, ['nova-janela'])
+        self.assertEqual(LimiteLogin.objects.get(chave=reserva['chaves'][2]).quantidade, 3)
 
     def test_cli_respeita_mesmo_limite_persistido(self):
         from inventario.cli import SauronCLI

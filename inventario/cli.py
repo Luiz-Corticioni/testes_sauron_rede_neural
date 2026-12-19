@@ -163,12 +163,14 @@ class SauronCLI(
             time.sleep(min(2.0, .05 * 2 ** min(globais, 6)))
         autenticado = authenticate(username=usuario, password=senha)
         if not autenticado:
+            concluir(reserva, False)
             from inventario.seguranca import nome_auditavel
             registrar_evento("LOGIN_CLI_FALHOU", "Autenticacao", nome_auditavel(usuario))
             self._falha("Credenciais inválidas.")
             return False
         from inventario.seguranca_mfa import exige_mfa
         if exige_mfa(autenticado) and not self._validar_mfa_cli(autenticado, senha):
+            concluir(reserva, False)
             self._falha("Verificação em duas etapas não concluída.")
             return False
         concluir(reserva, True)

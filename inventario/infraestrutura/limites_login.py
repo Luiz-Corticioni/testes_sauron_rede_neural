@@ -5,6 +5,7 @@ PostgreSQL usa a trava transacional compartilhada já adotada pela aplicação.
 """
 from datetime import timedelta
 import hashlib
+import uuid
 from django.db import transaction
 from django.utils import timezone
 from inventario.models import LimiteLogin
@@ -28,34 +29,45 @@ def reservar(nome, origem):
         LimiteLogin.objects.filter(expira_em__lte=agora).delete()
         registros = [LimiteLogin.objects.get_or_create(chave=c, defaults={'expira_em': agora + timedelta(seconds=JANELA)})[0] for c in chaves]
         par, ip, usuario = registros
-        if par.quantidade >= LIMITE_PAR or len(ip.usuarios) >= LIMITE_IP:
+        if (not isinstance(par.reservas_pendentes, list) or not isinstance(ip.usuarios, list)
+                or par.quantidade >= LIMITE_PAR or len(ip.usuarios) >= LIMITE_IP):
             return None
+        token = uuid.uuid4().hex
         par.quantidade += 1
+        par.reservas_pendentes = [*par.reservas_pendentes, token]
         usuario.quantidade = min(usuario.quantidade + 1, 1_000_000_000)
         ip.usuarios = sorted(set(ip.usuarios) | {digest(nome)})
         for registro in registros:
             registro.save()
         return {'chaves': chaves, 'usuario_hash': digest(nome), 'falhas': par.quantidade,
-                'globais': usuario.quantidade, 'geracao': str(par.geracao)}
+                'globais': usuario.quantidade, 'geracao': str(par.geracao), 'token': token,
+                'geracao_ip': str(ip.geracao), 'geracao_usuario': str(usuario.geracao)}
 
 
 def concluir(reserva, sucesso):
-    # Falhas/erros já ficam contabilizados. Nunca depender do processo sobreviver
-    # até o fim da autenticação para registrar uma tentativa concorrente.
-    if not sucesso:
-        return
+    # A reserva já contabiliza falhas mesmo se o processo terminar antes daqui.
     with transaction.atomic():
         travar_escrita()
         par, ip, usuario = reserva['chaves']
         atual = LimiteLogin.objects.filter(chave=par).first()
-        if atual is None or str(atual.geracao) != reserva.get('geracao'):
+        if (atual is None or str(atual.geracao) != reserva.get('geracao')
+                or not isinstance(atual.reservas_pendentes, list)
+                or reserva.get('token') not in atual.reservas_pendentes):
             return  # Resposta antiga não pode limpar uma nova janela.
-        atual.delete()
+        atual.reservas_pendentes.remove(reserva['token'])
+        if not sucesso:
+            atual.save(update_fields=['reservas_pendentes'])
+            return
+        atual.quantidade = max(0, atual.quantidade - 1)
+        if atual.quantidade:
+            atual.save(update_fields=['quantidade', 'reservas_pendentes'])
+        else:
+            atual.delete()
         registro = LimiteLogin.objects.filter(chave=usuario).first()
-        if registro:
+        if registro and str(registro.geracao) == reserva.get('geracao_usuario'):
             registro.quantidade = max(0, registro.quantidade - 1)
             registro.save(update_fields=['quantidade'])
         registro = LimiteLogin.objects.filter(chave=ip).first()
-        if registro:
+        if registro and not atual.quantidade and str(registro.geracao) == reserva.get('geracao_ip'):
             registro.usuarios = [u for u in registro.usuarios if u != reserva['usuario_hash']]
             registro.save(update_fields=['usuarios'])

@@ -1,0 +1,42 @@
+# Diretrizes de regressão de segurança
+
+Cada defeito confirmado deve receber um teste que reproduza a falha antes da
+correção, verificando o resultado observável e os efeitos persistidos. Quando
+houver concorrência, execute também o caso em PostgreSQL com transações e
+conexões independentes. Casos dependentes de serviços externos ou de usuários
+devem indicar explicitamente quando usam simulação ou não foram homologados.
+
+## SEG-LOGIN-001 — conclusão concorrente de tentativas
+
+**Severidade:** média. **Estado:** corrigido nesta etapa. **Local:**
+[`concluir` em `limites_login.py`](../inventario/infraestrutura/limites_login.py).
+No commit anterior `7c2a6ba`, o sucesso removia o registro compartilhado do par;
+o teste de regressão reproduziu a remoção de uma falha simultânea.
+
+**Problema confirmado:** antes desta correção, a conclusão bem-sucedida removia
+o registro inteiro de tentativas para uma conta e origem. Uma falha concorrente
+já contabilizada podia desaparecer com ele. Isso enfraquecia o limite nessa
+janela, sem demonstrar por si só comprometimento de conta.
+
+**Regra de teste:** um sucesso só desconta sua própria reserva; falhas e outras
+reservas concorrentes permanecem contabilizadas. Repetir uma conclusão ou
+concluir uma reserva de janela antiga não altera contagens atuais. Os testes
+`tests.test_limites_compartilhados` verificam esses casos e o percurso web;
+`tests.test_postgres_concorrencia.ConcorrenciaPostgres.test_login_simultaneo_sucesso_nao_apaga_falha`
+usa duas conexões reais ao PostgreSQL. O MFA e seus limites continuam sendo
+verificados por suas próprias suítes.
+
+A correção registra identificadores efêmeros de reservas pendentes. Uma falha
+continua contabilizada até a janela expirar, mesmo que outra tentativa seja
+bem-sucedida; isso pode manter uma conta temporariamente limitada após falhas
+anteriores. A conclusão acrescenta uma transação curta ao processamento do
+login. A migração `0063_limite_login_reservas` preserva os contadores legados;
+reservas antigas sem identificador não são descontadas e expiram normalmente.
+Atualizações precisam aplicar a migração antes de iniciar a nova versão, seguindo
+o procedimento de backup e atualização já documentado. Não misture processos de
+versões antigas e novas durante a troca, pois versões antigas ainda podem usar
+o comportamento anterior.
+
+Esses testes reduzem o risco de regressão no caso coberto, mas não demonstram
+resistência a ataques distribuídos, garantias do proxy ou segurança completa do
+login. Os testes locais não substituem a homologação no servidor autorizado.

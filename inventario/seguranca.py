@@ -118,6 +118,7 @@ class LoginProtegido(LoginView):
 
     def form_invalid(self, form):
         from inventario.aplicacao.operacao import emitir_alerta
+        concluir(self.reserva, False)
         falhas = self.reserva["falhas"]
         globais = self.reserva["globais"]
         nome = nome_auditavel(self.nome)

@@ -16,6 +16,7 @@ laboratório ou demonstração e seus resultados não comprovam eventos reais.
 
 | Necessidade | Documento |
 |---|---|
+| Consultar diretrizes e regressões de segurança | [Testes de segurança](DIRETRIZES_TESTES_SEGURANCA.md) |
 | Entender os nomes e acessos das áreas do hub | [Áreas do Alethion](GUIA_MODULOS_ALETHION.md) |
 | Conhecer a pesquisa e as pendências do comparador de risco | [Comparador e pendências](COMPARADOR_RISCO_E_PENDENCIAS.md) |
 | Entender sensibilidade conjunta e suas hipóteses | [Sensibilidade global financeira](SENSIBILIDADE_GLOBAL_FINANCEIRA.md) |

@@ -29,6 +29,30 @@ class BackupEmTransacaoPostgres(TestCase):
 
 @skipUnless(connection.vendor == "postgresql", "Teste exige PostgreSQL real.")
 class ConcorrenciaPostgres(BancoTransacionalTeste):
+    def test_login_simultaneo_sucesso_nao_apaga_falha(self):
+        from inventario.infraestrutura.limites_login import reservar, concluir
+        from inventario.models import LimiteLogin
+        sucesso = reservar('conta-teste', 'origem-teste')
+        falha = reservar('conta-teste', 'origem-teste')
+        barreira = Barrier(2)
+
+        def finalizar(parametros):
+            close_old_connections()
+            try:
+                barreira.wait(timeout=15)
+                concluir(*parametros)
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            list(executor.map(finalizar, [(sucesso, True), (falha, False)]))
+        par = LimiteLogin.objects.get(chave=sucesso['chaves'][0])
+        self.assertEqual(par.quantidade, 1)
+        self.assertEqual(par.reservas_pendentes, [])
+        self.assertIn(sucesso['usuario_hash'], LimiteLogin.objects.get(chave=sucesso['chaves'][1]).usuarios)
+        concluir(sucesso, True)
+        self.assertEqual(LimiteLogin.objects.get(chave=sucesso['chaves'][0]).quantidade, 1)
+
     def test_truncate_na_auditoria_e_bloqueado(self):
         from django.db import DatabaseError
         with self.assertRaisesMessage(DatabaseError, "Auditoria imutavel"):
