@@ -1,0 +1,201 @@
+{
+  "rotulo": "componentes-politica-20261219",
+  "data_utc": "2026-12-19T18:21:10.656594+00:00",
+  "ambiente": {
+    "python": "3.12.16",
+    "django": "5.2.20",
+    "sistema": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with",
+    "cpus_logicas": 20,
+    "banco": "SQLite/WAL",
+    "debug": false,
+    "servidor": "WSGI local com threads; apenas teste",
+    "transporte": "HTTP/loopback, sem TLS",
+    "cache": "inventario.infraestrutura.cache_arquivo.CacheArquivoAtomico",
+    "usuarios": 100,
+    "administradores": 4,
+    "comuns_somente_leitura": 96,
+    "ativos": 100,
+    "vulnerabilidades": 10,
+    "incidencias": 100,
+    "dependencias": 99,
+    "senhas": "argon2, custo configurado",
+    "rede_externa": false
+  },
+  "etapas": [
+    {
+      "etapa": "login_senha_totp_gradual_mesmo_ip",
+      "fluxos": 100,
+      "concorrencia_cliente": 10,
+      "sucessos": 100,
+      "status": {
+        "302": 100
+      },
+      "duracao_s": 23.127,
+      "fluxos_s": 4.32,
+      "p50_ms": 1815.19,
+      "p95_ms": 4264.82,
+      "max_ms": 7535.88,
+      "pico": 10,
+      "sql": 8187,
+      "escritas_sessao": 300
+    },
+    {
+      "etapa": "painel_frio_100",
+      "fluxos": 100,
+      "concorrencia_cliente": 100,
+      "sucessos": 100,
+      "status": {
+        "200": 100
+      },
+      "duracao_s": 3.932,
+      "fluxos_s": 25.44,
+      "p50_ms": 2618.51,
+      "p95_ms": 3671.76,
+      "max_ms": 3724.51,
+      "pico": 100,
+      "sql": 2507,
+      "escritas_sessao": 0
+    },
+    {
+      "etapa": "painel_aquecido_100",
+      "fluxos": 100,
+      "concorrencia_cliente": 100,
+      "sucessos": 100,
+      "status": {
+        "200": 100
+      },
+      "duracao_s": 4.29,
+      "fluxos_s": 23.31,
+      "p50_ms": 3527.52,
+      "p95_ms": 3885.34,
+      "max_ms": 3930.66,
+      "pico": 100,
+      "sql": 2484,
+      "escritas_sessao": 0
+    },
+    {
+      "etapa": "api_risco_100",
+      "fluxos": 100,
+      "concorrencia_cliente": 100,
+      "sucessos": 100,
+      "status": {
+        "200": 100
+      },
+      "duracao_s": 2.573,
+      "fluxos_s": 38.87,
+      "p50_ms": 2007.62,
+      "p95_ms": 2236.09,
+      "max_ms": 2282.63,
+      "pico": 96,
+      "sql": 2084,
+      "escritas_sessao": 0
+    },
+    {
+      "etapa": "lista_ativos_100",
+      "fluxos": 100,
+      "concorrencia_cliente": 100,
+      "sucessos": 100,
+      "status": {
+        "200": 100
+      },
+      "duracao_s": 3.892,
+      "fluxos_s": 25.69,
+      "p50_ms": 3206.5,
+      "p95_ms": 3527.66,
+      "max_ms": 3550.27,
+      "pico": 100,
+      "sql": 1716,
+      "escritas_sessao": 12
+    },
+    {
+      "etapa": "isolamento_administracao_100",
+      "fluxos": 100,
+      "concorrencia_cliente": 100,
+      "sucessos": 100,
+      "status": {
+        "200": 4,
+        "403": 96
+      },
+      "duracao_s": 1.731,
+      "fluxos_s": 57.76,
+      "p50_ms": 1051.69,
+      "p95_ms": 1327.93,
+      "max_ms": 1393.71,
+      "pico": 100,
+      "sql": 1322,
+      "escritas_sessao": 17
+    },
+    {
+      "etapa": "quatro_administradores_escrevendo",
+      "fluxos": 4,
+      "concorrencia_cliente": 4,
+      "sucessos": 4,
+      "status": {
+        "200": 4
+      },
+      "duracao_s": 0.176,
+      "fluxos_s": 22.76,
+      "p50_ms": 159.21,
+      "p95_ms": 174.82,
+      "max_ms": 174.82,
+      "pico": 4,
+      "sql": 251,
+      "escritas_sessao": 0
+    },
+    {
+      "etapa": "misto_quatro_admins_escrevem_96_comuns_leem",
+      "fluxos": 100,
+      "concorrencia_cliente": 100,
+      "sucessos": 100,
+      "status": {
+        "200": 100
+      },
+      "duracao_s": 3.87,
+      "fluxos_s": 25.84,
+      "p50_ms": 2781.49,
+      "p95_ms": 3476.8,
+      "max_ms": 3523.68,
+      "pico": 100,
+      "sql": 2671,
+      "escritas_sessao": 10
+    },
+    {
+      "etapa": "escrita_negada_96_comuns",
+      "fluxos": 96,
+      "concorrencia_cliente": 96,
+      "sucessos": 96,
+      "status": {
+        "403": 96
+      },
+      "duracao_s": 5.036,
+      "fluxos_s": 19.06,
+      "p50_ms": 4529.89,
+      "p95_ms": 4862.19,
+      "max_ms": 5006.54,
+      "pico": 96,
+      "sql": 3743,
+      "escritas_sessao": 36
+    },
+    {
+      "etapa": "rajada_senha_100_mesmo_ip_sem_mudar_limites",
+      "fluxos": 100,
+      "concorrencia_cliente": 100,
+      "sucessos": 82,
+      "status": {
+        "302": 82,
+        "429": 18
+      },
+      "duracao_s": 9.997,
+      "fluxos_s": 10.0,
+      "p50_ms": 6932.67,
+      "p95_ms": 9620.86,
+      "max_ms": 9831.55,
+      "pico": 100,
+      "sql": 4114,
+      "escritas_sessao": 82
+    }
+  ],
+  "auditoria_integra": true,
+  "cache_commit_rollback_aprovado": true,
+  "funcional_aprovado": true
+}

@@ -12,6 +12,8 @@ O JSON registra latência, contagens SQL, gravações de sessão, controle de ac
 coerência de cache e auditoria. A última etapa observa os bloqueios de uma rajada de login pelo
 mesmo IP: respostas 429 são reportadas separadamente e não são escondidas pelo resultado geral.
 Resultados e limites desta execução: [relatório da fase 7](RELATORIO_FASE7_CARGA_CACHE.md).
+Uma execução posterior, com os limites do container e resultados registrados,
+está no [ensaio local de 19/12/2026](ENSAIO_CARGA_2026-12-19.md).
 
 Testes JavaScript opcionais, sem bibliotecas externas: `node scripts/testar_javascript.cjs`.
 Node é ferramenta de validação, não dependência do funcionamento do Sauron.
