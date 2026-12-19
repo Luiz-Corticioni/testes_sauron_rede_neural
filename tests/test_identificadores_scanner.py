@@ -56,11 +56,14 @@ class IdentificadoresScannerTeste(BancoTeste):
             verificar_contexto(token, self.usuario, relatorio, 0, 1, arquivo, self.i)
 
     def test_componentes_vinculados_sao_limitados_e_comparacao_exige_arquivo(self):
+        from inventario.aplicacao.identidade_scanner import _componentes_vinculados
         from inventario.models import AchadoComponente
         for numero in range(21):
             software = Software.objects.create(ativo=self.a, nome=f'lib-{numero}', versao='1', fornecedor='Equipe')
             AchadoComponente.objects.create(incidencia=self.i, software=software, cve_id=self.v.cve_id)
         relatorio, _ = self.gravar_doc(self.doc)
+        with self.assertNumQueries(1):
+            _componentes_vinculados(relatorio, 0, self.i)
         resultado = consultar(self.usuario, relatorio, 0, '', self.i)['componentes']
         self.assertEqual(len(resultado['itens']), 20)
         self.assertTrue(resultado['limitado'])
@@ -68,8 +71,21 @@ class IdentificadoresScannerTeste(BancoTeste):
         resposta = self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0]))
         self.assertContains(resposta, 'Exibidos até 20 componentes; a lista é parcial')
 
+    def test_fontes_de_outro_ativo_nao_sao_exibidas(self):
+        from inventario.models import AchadoComponente, DocumentoInventario
+        software = Software.objects.create(ativo=self.a, nome='lib', versao='1', fornecedor='Equipe')
+        achado = AchadoComponente.objects.create(incidencia=self.i, software=software, cve_id=self.v.cve_id)
+        documento = DocumentoInventario.objects.create(ativo=self.b, tipo='SBOM', versao=1, escopo='privado',
+            origem='fonte de outro ativo', sha256='a' * 64, conteudo='{}', importado_por=self.usuario)
+        achado.fontes.add(documento)
+        relatorio, arquivo = self.gravar_doc(self.doc)
+        fonte = consultar(self.usuario, relatorio, 0, arquivo, self.i)['componentes']['itens'][0]['fontes']
+        self.assertEqual(fonte, {'total': 0, 'recente': None})
+        self.assertNotContains(self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0])), 'fonte de outro ativo')
+
     def test_componentes_vinculados_sao_resultado_da_importacao_real_de_sbom(self):
         from inventario.aplicacao.documentos import importar
+        from inventario.aplicacao.identidade_scanner import assinar_contexto, verificar_contexto
         from tests.test_documentos_componentes import sbom
         documento = sbom()
         documento['components'][0].update(name='lib', version='1', purl='pkg:pypi/lib@1')
@@ -79,8 +95,23 @@ class IdentificadoresScannerTeste(BancoTeste):
         importar(self.a.pk, json.dumps(documento).encode(), self.usuario, 'escopo', 'origem', aplicar=True)
         self.item['PkgIdentifier'] = {'PURL': 'pkg:pypi/lib@1'}
         relatorio, arquivo = self.gravar_doc(self.doc)
-        itens = consultar(self.usuario, relatorio, 0, arquivo, self.i)['componentes']['itens']
+        identidade = consultar(self.usuario, relatorio, 0, arquivo, self.i)
+        itens = identidade['componentes']['itens']
         self.assertEqual({(i['versao'], i['comparacao']) for i in itens}, {('1', 'igual'), ('2', 'diferente')})
+        self.assertTrue(all(i['fontes']['total'] == 1 for i in itens))
+        self.assertTrue(all(i['fontes']['recente']['origem'] == 'origem' for i in itens))
+        self.assertTrue(all(i['fontes']['recente']['escopo'] == 'escopo' for i in itens))
+        resposta = self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0]))
+        self.assertContains(resposta, 'última fonte vinculada')
+        self.assertContains(resposta, 'Divergência textual entre PURLs')
+        token = assinar_contexto(self.usuario, relatorio, 0, 1, arquivo, self.i, identidade)
+        importar(self.a.pk, json.dumps(documento).encode(), self.usuario, 'escopo', 'outra origem', aplicar=True)
+        novos = consultar(self.usuario, relatorio, 0, arquivo, self.i)['componentes']['itens']
+        segundo = next(i for i in novos if i['versao'] == '2')
+        self.assertEqual(segundo['fontes']['total'], 2)
+        self.assertEqual(segundo['fontes']['recente']['origem'], 'outra origem')
+        with self.assertRaises(ValidationError):
+            verificar_contexto(token, self.usuario, relatorio, 0, 1, arquivo, self.i)
         self.i.refresh_from_db()
         self.assertIsNone(self.i.software_id)
 

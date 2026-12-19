@@ -88,6 +88,14 @@ componentes sem esse vínculo não são descobertos por nome ou PURL. O resultad
 exibido integra o contexto assinado da decisão: mudanças na lista apresentada
 exigem nova conferência. Vínculos adicionais além do limite não são comparados
 nem entram nesse contexto. Isso não altera a incidência nem comprova instalação.
+A lista apresenta a quantidade de fontes documentais do mesmo ativo e os
+metadados da importação mais recente de cada achado: tipo, origem, escopo,
+data de importação e hash do JSON normalizado. A data não é necessariamente a
+da observação e a origem é declarada, não autenticada. Somente a fonte mais
+recente é detalhada; alterações nas fontes antigas que mantenham a contagem e
+a fonte mais recente não mudam o contexto assinado. A divergência textual entre
+PURLs é um indício para investigação, não prova de conflito material ou de
+que produtos, versões ou aplicabilidade sejam diferentes.
 Uma igualdade é textual após normalização; ela não comprova instalação, origem,
 autenticidade, alcance do scan ou aplicabilidade da CVE. Uma diferença não
 comprova que são produtos distintos.

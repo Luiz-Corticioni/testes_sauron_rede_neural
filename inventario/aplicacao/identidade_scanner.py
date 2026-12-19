@@ -5,11 +5,12 @@ import re
 
 from django.core import signing
 from django.core.exceptions import ValidationError
+from django.db.models import Count, OuterRef, Q, Subquery
 
 from inventario.aplicacao.autorizacao import exigir
 from inventario.aplicacao.documentos import LEITURA
 from inventario.dominio.identificadores_scanner import VERSAO, comparar
-from inventario.models import AchadoComponente, IdentificadoresArquivoScanner, ItemSBOM
+from inventario.models import AchadoComponente, DocumentoInventario, IdentificadoresArquivoScanner, ItemSBOM
 
 MAX_DOCUMENTOS_CPE = 5
 MAX_COMPONENTES = 20
@@ -25,14 +26,30 @@ def _componentes_vinculados(relatorio, indice, incidencia):
     if (not isinstance(cve, str) or not incidencia.vulnerabilidade.cve_id
             or incidencia.vulnerabilidade.cve_id.upper() != cve.upper()):
         return resultado
+    fonte = DocumentoInventario.objects.filter(achados__pk=OuterRef('pk'), ativo_id=relatorio.ativo_id).order_by('-importado_em', '-pk')
     itens = list(AchadoComponente.objects.filter(incidencia_id=incidencia.pk,
-        software__ativo_id=relatorio.ativo_id, cve_id__iexact=cve).order_by('software_id', 'pk')
-        .values('pk', 'software_id', 'software__nome', 'software__versao', 'software__purl')[:MAX_COMPONENTES + 1])
+        software__ativo_id=relatorio.ativo_id, cve_id__iexact=cve).annotate(
+            fontes_total=Count('fontes', filter=Q(fontes__ativo_id=relatorio.ativo_id)),
+            fonte_id=Subquery(fonte.values('pk')[:1]),
+            fonte_tipo=Subquery(fonte.values('tipo')[:1]),
+            fonte_origem=Subquery(fonte.values('origem')[:1]),
+            fonte_escopo=Subquery(fonte.values('escopo')[:1]),
+            fonte_sha256=Subquery(fonte.values('sha256')[:1]),
+            fonte_importada=Subquery(fonte.values('importado_em')[:1]),
+        ).order_by('software_id', 'pk').values('pk', 'software_id', 'software__nome', 'software__versao',
+            'software__purl', 'fontes_total', 'fonte_id', 'fonte_tipo', 'fonte_origem', 'fonte_escopo',
+            'fonte_sha256', 'fonte_importada')[:MAX_COMPONENTES + 1])
     resultado['limitado'] = len(itens) > MAX_COMPONENTES
     resultado['itens'] = [{'achado': item['pk'], 'software': item['software_id'],
                            'nome': item['software__nome'], 'versao': item['software__versao'],
                            'purl': item['software__purl'] or '',
                            'principal': item['software_id'] == incidencia.software_id,
+                           'fontes': {'total': item['fontes_total'], 'recente': {
+                               'documento': item['fonte_id'], 'tipo': item['fonte_tipo'],
+                               'origem': item['fonte_origem'], 'escopo': item['fonte_escopo'],
+                               'sha256': item['fonte_sha256'],
+                               'importado_em': item['fonte_importada'].isoformat() if item['fonte_importada'] else None,
+                           } if item['fonte_id'] is not None else None},
                            'comparacao': 'indisponivel'} for item in itens[:MAX_COMPONENTES]]
     return resultado
 
@@ -82,7 +99,6 @@ def _sboms_vinculadas(relatorio, indice, incidencia):
     itens = itens[:20]
     documentos_ordenados = list(dict.fromkeys(item['documento_id'] for item in itens))
     resultado['cpe_limitado'] = len(documentos_ordenados) > MAX_DOCUMENTOS_CPE
-    from inventario.models import DocumentoInventario
     cpes = {pk: _cpes_sbom(conteudo, sha256) for pk, conteudo, sha256 in
             DocumentoInventario.objects.filter(pk__in=documentos_ordenados[:MAX_DOCUMENTOS_CPE]).values_list('pk', 'conteudo', 'sha256')}
     def apresentar(item):
