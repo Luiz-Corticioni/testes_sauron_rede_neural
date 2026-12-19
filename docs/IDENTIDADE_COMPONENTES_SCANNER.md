@@ -96,9 +96,20 @@ nem compara automaticamente o CPE com o scanner ou o converte para PURL. No OSV,
 ecossistema e versão não são convertidos em PURL. Vínculos e documentos
 são declarações, não comprovação de instalação. Mudanças na lista exibida ou no
 CPE exigem nova conferência no fluxo web antes de registrar a decisão.
-A leitura de conteúdo para a comparação CPE limita-se aos cinco documentos mais
-recentes entre os vínculos exibidos; os demais são indicados como não verificados.
+A leitura de conteúdo para a comparação CPE e a verificação da declaração de CVE
+limita-se aos cinco documentos mais recentes entre os vínculos exibidos; os demais
+são indicados como não verificados. A declaração é conferida pela referência exata
+do componente no JSON CycloneDX validado e com hash íntegro. Duas referências podem
+apontar ao mesmo software cadastrado sem que uma declaração de CVE para uma delas
+se aplique automaticamente à outra. Conteúdo inválido, alterado ou referência
+ausente resulta em declaração indisponível, não em ausência de CVE.
 Decisões continuam humanas e registram o hash escolhido separadamente.
+
+Diretriz de regressão: exercitar referências diferentes para a mesma PURL, com a
+CVE declarada apenas para uma referência; também verificar conteúdo adulterado e
+documentos fora do limite de leitura. Nenhum desses casos pode produzir uma
+declaração positiva para referência não verificada. A assinatura do contexto de
+decisão inclui o resultado e exige nova conferência quando ele muda.
 
 As PURLs e seus metadados são dados declarados, potencialmente sensíveis, e
 permanecem no banco e nos backups enquanto o registro de arquivo existir. Não

@@ -123,6 +123,33 @@ class IdentificadoresScannerTeste(BancoTeste):
         item = consultar(self.usuario, relatorio, 0, arquivo, self.i)['sboms']['itens'][0]
         self.assertFalse(item['declara_cve'])
 
+    def test_declaracao_cve_respeita_referencia_exata_e_integridade_da_sbom(self):
+        from inventario.aplicacao.documentos import importar
+        from inventario.aplicacao.identidade_scanner import assinar_contexto, verificar_contexto
+        from inventario.models import DocumentoInventario
+        from tests.test_documentos_componentes import sbom
+        documento = sbom()
+        componente = documento['components'][0]
+        componente.update(name='lib', version='1', purl='pkg:pypi/lib@1')
+        documento['components'].append(componente | {'bom-ref': 'outra-referencia'})
+        resumo = importar(self.a.pk, json.dumps(documento).encode(), self.usuario, 'escopo', 'origem', aplicar=True)
+        self.i.software = Software.objects.get(ativo=self.a, purl='pkg:pypi/lib@1')
+        self.i.save()
+        relatorio, arquivo = self.gravar_doc(self.doc)
+        identidade = consultar(self.usuario, relatorio, 0, arquivo, self.i)
+        token = assinar_contexto(self.usuario, relatorio, 0, 1, arquivo, self.i, identidade)
+        verificar_contexto(token, self.usuario, relatorio, 0, 1, arquivo, self.i)
+        itens = {i['referencia']: i for i in identidade['sboms']['itens']}
+        self.assertIs(itens['log4j']['declara_cve'], True)
+        self.assertIs(itens['outra-referencia']['declara_cve'], False)
+        DocumentoInventario.objects.filter(pk=resumo['documento']).update(conteudo='{}')
+        with self.assertRaises(ValidationError):
+            verificar_contexto(token, self.usuario, relatorio, 0, 1, arquivo, self.i)
+        itens = consultar(self.usuario, relatorio, 0, arquivo, self.i)['sboms']['itens']
+        self.assertTrue(all(i['declara_cve'] is None for i in itens))
+        resposta = self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0]))
+        self.assertContains(resposta, 'declaração de CVE indisponível')
+
     def test_cpe_da_sbom_e_comparado_como_texto_sem_inferir_equivalencia(self):
         from inventario.aplicacao.documentos import importar
         from inventario.models import DocumentoInventario
@@ -192,6 +219,7 @@ class IdentificadoresScannerTeste(BancoTeste):
         self.assertEqual(len(resultado['itens']), 20)
         self.assertTrue(resultado['limitado'])
         self.assertTrue(resultado['cpe_limitado'])
+        self.assertTrue(all(item['declara_cve'] is None for item in resultado['itens']))
         self.assertContains(self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0])), 'a lista é parcial')
         self.assertContains(self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0])), 'CPE consultado em até cinco documentos')
 

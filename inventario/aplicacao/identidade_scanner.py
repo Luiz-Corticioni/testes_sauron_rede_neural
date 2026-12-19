@@ -9,32 +9,25 @@ from django.core.exceptions import ValidationError
 from inventario.aplicacao.autorizacao import exigir
 from inventario.aplicacao.documentos import LEITURA
 from inventario.dominio.identificadores_scanner import VERSAO, comparar
-from inventario.models import AchadoComponente, IdentificadoresArquivoScanner, ItemSBOM
+from inventario.models import IdentificadoresArquivoScanner, ItemSBOM
 
 MAX_DOCUMENTOS_CPE = 5
 
 
 def _cpes_sbom(conteudo, sha256):
-    from inventario.dominio.observacoes import numero_json_finito, pares_unicos, rejeitar_constante
+    from inventario.dominio.documentos import carregar
     try:
         if (not isinstance(conteudo, str) or len(conteudo) > 2 * 1024 * 1024
                 or not isinstance(sha256, str) or hashlib.sha256(conteudo.encode('utf-8')).hexdigest() != sha256):
             return {}
-        documento = json.loads(conteudo, object_pairs_hook=pares_unicos,
-                               parse_constant=rejeitar_constante, parse_float=numero_json_finito)
-        componentes = documento.get('components') if isinstance(documento, dict) else None
-        if not isinstance(componentes, list) or len(componentes) > 300:
+        _, assinatura, dados = carregar(conteudo.encode('utf-8'))
+        if assinatura != sha256 or dados['tipo'] != 'SBOM':
             return {}
-        resultado = {}
-        for componente in componentes:
-            if not isinstance(componente, dict) or not isinstance(componente.get('bom-ref'), str):
-                return {}
-            referencia = componente['bom-ref']
-            if referencia in resultado:
-                return {}
-            resultado[referencia] = componente.get('cpe')
-        return resultado
-    except (ValueError, TypeError, RecursionError):
+        cves = {item['ref']: set() for item in dados['itens']}
+        for referencia, cve in dados['achados']:
+            cves[referencia].add(cve)
+        return {item['ref']: (item['cpe23'], cves[item['ref']]) for item in dados['itens']}
+    except (ValueError, TypeError, KeyError, RecursionError, UnicodeError):
         return {}
 
 
@@ -65,17 +58,18 @@ def _sboms_vinculadas(relatorio, indice, incidencia):
     resultado['limitado'] = len(itens) > 20
     itens = itens[:20]
     documentos_ordenados = list(dict.fromkeys(item['documento_id'] for item in itens))
-    documentos = set(documentos_ordenados)
     resultado['cpe_limitado'] = len(documentos_ordenados) > MAX_DOCUMENTOS_CPE
     from inventario.models import DocumentoInventario
     cpes = {pk: _cpes_sbom(conteudo, sha256) for pk, conteudo, sha256 in
             DocumentoInventario.objects.filter(pk__in=documentos_ordenados[:MAX_DOCUMENTOS_CPE]).values_list('pk', 'conteudo', 'sha256')}
-    fontes_cve = set(AchadoComponente.objects.filter(software_id=incidencia.software_id, cve_id__iexact=cve,
-        fontes__id__in=documentos).values_list('fontes__id', flat=True))
-    resultado['itens'] = [{'documento': item['documento_id'], 'sha256': item['documento__sha256'],
-                           'escopo': item['documento__escopo'], 'referencia': item['referencia'],
-                           'cpe': _comparar_cpe_sbom(cpes.get(item['documento_id'], {}).get(item['referencia']), incidencia.software.cpe23),
-                           'declara_cve': item['documento_id'] in fontes_cve} for item in itens]
+    def apresentar(item):
+        dados = cpes.get(item['documento_id'], {}).get(item['referencia'])
+        return {'documento': item['documento_id'], 'sha256': item['documento__sha256'],
+                'escopo': item['documento__escopo'], 'referencia': item['referencia'],
+                'cpe': _comparar_cpe_sbom(dados[0] if dados else None, incidencia.software.cpe23),
+                'declara_cve': cve.upper() in dados[1] if dados else None}
+
+    resultado['itens'] = [apresentar(item) for item in itens]
     return resultado
 
 
