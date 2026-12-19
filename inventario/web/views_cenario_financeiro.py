@@ -1,7 +1,7 @@
 """Interface independente para cenários financeiros com premissas explícitas."""
 from django import forms
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.serializers.json import DjangoJSONEncoder
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -169,6 +169,8 @@ def detalhe(request, pk):
         except LimiteSimulacoes:
             form.add_error(None, "Há muitas simulações em andamento. Tente novamente em alguns segundos.")
             status = 429
+        except ValidationError:
+            form.add_error(None, 'Não foi possível validar as premissas do cenário; revise os dados registrados.')
         except ValueError as erro:
             form.add_error(None, str(erro))
         if resultado:

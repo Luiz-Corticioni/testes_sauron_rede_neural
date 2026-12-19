@@ -41,6 +41,12 @@ origem, classificação, confiança, responsável e data são declarações não
 verificadas. A tela exibe grupos não informados e a idade da informação, sem
 definir vencimento automático. Alterar premissas exige criar um novo cenário;
 o registro não é uma validação independente da fonte.
+Se um registro armazenado contiver proveniência fora do contrato, a tela
+sinaliza a inconsistência sem reproduzir seu conteúdo e o indicador não a
+conta como declaração válida. O cálculo segue exigindo validação e não usa os
+dados inválidos; a tela informa a falha sem executar a simulação. Isso não
+corrige o registro histórico nem autentica a origem. Testes cobrem grupos
+incompletos, estrutura inválida, campos desconhecidos e falha controlada.
 
 Euler e contágio são modelos matemáticos exploratórios. O sistema imune produz
 sugestões para revisão humana. O módulo de iscas registra e revisa eventos

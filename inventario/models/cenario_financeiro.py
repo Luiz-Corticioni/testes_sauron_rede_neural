@@ -8,11 +8,26 @@ from datetime import date
 
 GRUPOS_PREMISSAS = {'probabilidade': 'Probabilidade', 'duracao': 'Duração', 'custos': 'Custos'}
 CONFIANCA_PREMISSAS = [('NAO_INFORMADA', 'Não informada'), ('BAIXA', 'Baixa'), ('MEDIA', 'Média'), ('ALTA', 'Alta')]
+QUALIDADE_PREMISSAS = [("SIMULADO", "Fictício ou demonstrativo"), ("ESTIMADO", "Estimativa fundamentada"),
+                      ("MEDIDO", "Observação medida")]
+
+
+def erro_proveniencia(item):
+    if (not isinstance(item, dict) or set(item) != {'origem', 'qualidade', 'responsavel', 'data', 'confianca'}
+            or not isinstance(item['qualidade'], str) or item['qualidade'] not in dict(QUALIDADE_PREMISSAS)
+            or not isinstance(item['confianca'], str) or item['confianca'] not in dict(CONFIANCA_PREMISSAS)
+            or not isinstance(item['origem'], str) or not item['origem'].strip() or len(item['origem']) > 300
+            or not isinstance(item['responsavel'], str) or not item['responsavel'].strip() or len(item['responsavel']) > 120):
+        return 'Informe origem, tipo, responsável e data válidos para cada grupo.'
+    try:
+        data = date.fromisoformat(item['data'])
+    except (ValueError, TypeError):
+        return 'Data de proveniência inválida.'
+    return 'A data de proveniência não pode estar no futuro.' if data > timezone.localdate() else ''
 
 
 class CenarioFinanceiro(models.Model):
-    QUALIDADE = [("SIMULADO", "Fictício ou demonstrativo"), ("ESTIMADO", "Estimativa fundamentada"),
-                 ("MEDIDO", "Observação medida")]
+    QUALIDADE = QUALIDADE_PREMISSAS
     nome = models.CharField(max_length=120)
     ativo = models.ForeignKey("Ativo", on_delete=models.PROTECT, related_name="cenarios_financeiros")
     descricao = models.CharField(max_length=500, help_text="Cenário, processo de negócio e limites da análise.")
@@ -43,18 +58,9 @@ class CenarioFinanceiro(models.Model):
         if not isinstance(dados, dict) or set(dados) - set(GRUPOS_PREMISSAS):
             raise ValidationError({'proveniencia_premissas': 'Grupos de proveniência inválidos.'})
         for item in dados.values():
-            if (not isinstance(item, dict) or set(item) != {'origem', 'qualidade', 'responsavel', 'data', 'confianca'}
-                    or not isinstance(item['qualidade'], str) or item['qualidade'] not in dict(self.QUALIDADE)
-                    or not isinstance(item['confianca'], str) or item['confianca'] not in dict(CONFIANCA_PREMISSAS)
-                    or not isinstance(item['origem'], str) or not item['origem'].strip() or len(item['origem']) > 300
-                    or not isinstance(item['responsavel'], str) or not item['responsavel'].strip() or len(item['responsavel']) > 120):
-                raise ValidationError({'proveniencia_premissas': 'Informe origem, tipo, responsável e data válidos para cada grupo.'})
-            try:
-                data = date.fromisoformat(item['data'])
-            except (ValueError, TypeError):
-                raise ValidationError({'proveniencia_premissas': 'Data de proveniência inválida.'})
-            if data > timezone.localdate():
-                raise ValidationError({'proveniencia_premissas': 'A data de proveniência não pode estar no futuro.'})
+            erro = erro_proveniencia(item)
+            if erro:
+                raise ValidationError({'proveniencia_premissas': erro})
         if all(v is not None for v in (self.horas_min, self.horas_moda, self.horas_max)) and not self.horas_min < self.horas_moda < self.horas_max:
             raise ValidationError("A duração exige mínima < mais provável < máxima, dentro de 30 dias.")
         if self.data_referencia and self.data_referencia > timezone.localdate():
@@ -64,10 +70,17 @@ class CenarioFinanceiro(models.Model):
 
     def proveniencias_exibicao(self):
         resultado = []
+        dados = self.proveniencia_premissas
         for chave, nome in GRUPOS_PREMISSAS.items():
-            valor = self.proveniencia_premissas.get(chave)
-            if valor is None:
+            if not isinstance(dados, dict) or set(dados) - set(GRUPOS_PREMISSAS):
+                resultado.append({'grupo': nome, 'disponivel': False, 'invalida': True})
+                continue
+            if chave not in dados:
                 resultado.append({'grupo': nome, 'disponivel': False})
+                continue
+            valor = dados[chave]
+            if erro_proveniencia(valor):
+                resultado.append({'grupo': nome, 'disponivel': False, 'invalida': True})
                 continue
             resultado.append({'grupo': nome, 'disponivel': True, **valor,
                 'tipo': dict(self.QUALIDADE).get(valor['qualidade'], 'Não informado'),

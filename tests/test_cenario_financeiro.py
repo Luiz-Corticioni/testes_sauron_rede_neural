@@ -195,6 +195,24 @@ class CenáriosFinanceiros(BancoTeste):
         with self.assertRaises(ValidationError):
             cenario.full_clean()
 
+    def test_proveniencia_armazenada_invalida_nao_fabrica_qualidade_nem_quebra_tela(self):
+        from inventario.aplicacao.qualidade_dados import qualidade_premissas
+        cenario = self.salvar()
+        url = reverse('cenario_financeiro_detalhe', args=[cenario.pk])
+        for dados in ({'custos': {'qualidade': []}}, [], {'custos': {'origem': 'texto privado'}}, {'desconhecido': {}}):
+            with self.subTest(dados=dados):
+                CenarioFinanceiro.objects.filter(pk=cenario.pk).update(proveniencia_premissas=dados)
+                cenario.refresh_from_db()
+                qualidade = qualidade_premissas(cenario)
+                componente = next(i for i in qualidade['componentes'] if i['codigo'] == 'proveniencia_grupos')
+                self.assertEqual(componente['validos'], 0)
+                resposta = self.client.get(url)
+                self.assertContains(resposta, 'proveniência inválida ou indisponível')
+                self.assertNotContains(resposta, 'texto privado')
+                resposta = self.client.post(url, {'n': 100, 'seed': 42})
+                self.assertEqual(resposta.status_code, 200)
+                self.assertContains(resposta, 'Não foi possível validar as premissas do cenário')
+
     def test_sensibilidade_usa_mesmas_amostras_e_casos_extremos(self):
         c = self.salvar(probabilidade=Decimal("1"))
         resultado = calcular_cenario(c, self.usuario, n=1000, seed=11)

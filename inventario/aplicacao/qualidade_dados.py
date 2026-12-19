@@ -102,14 +102,18 @@ def qualidade_premissas(cenario):
         "Cenário financeiro", motivo="Não existe registro de validação independente neste fluxo.")
     componentes = [declaradas]
     if hasattr(cenario, 'proveniencia_premissas'):
-        from inventario.models.cenario_financeiro import GRUPOS_PREMISSAS
+        from inventario.models.cenario_financeiro import GRUPOS_PREMISSAS, erro_proveniencia
         grupos = cenario.proveniencia_premissas
+        estrutura_invalida = not isinstance(grupos, dict) or bool(set(grupos) - set(GRUPOS_PREMISSAS))
         grupos = grupos if isinstance(grupos, dict) else {}
-        faltantes = [nome for chave, nome in GRUPOS_PREMISSAS.items() if not grupos.get(chave)]
+        faltantes = [nome for chave, nome in GRUPOS_PREMISSAS.items() if chave not in grupos and not estrutura_invalida]
+        invalidos = [nome for chave, nome in GRUPOS_PREMISSAS.items()
+                     if estrutura_invalida or (chave in grupos and erro_proveniencia(grupos[chave]))]
         componentes.append(componente('proveniencia_grupos', 'Grupos com proveniência declarada',
-            len(GRUPOS_PREMISSAS) - len(faltantes), len(GRUPOS_PREMISSAS),
+            len(GRUPOS_PREMISSAS) - len(faltantes) - len(invalidos), len(GRUPOS_PREMISSAS),
             'Declarações por grupo do cenário; conteúdo não verificado',
             motivo=('Sem declaração: ' + ', '.join(faltantes) + '. ' if faltantes else '')
+                   + ('Declaração inválida: ' + ', '.join(invalidos) + '. ' if invalidos else '')
                    + 'Preenchimento não comprova qualidade ou validação da fonte.'))
     componentes.append(validacao)
     return avaliar(componentes)
