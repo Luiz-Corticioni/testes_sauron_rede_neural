@@ -75,6 +75,43 @@ class PoliticaAcesso(BancoTeste):
         get_user_model().objects.filter(pk=u.pk).update(is_staff=True)
         self.assertEqual(self.client.get('/ativos/').url, '/mfa/')
 
+    def test_sessao_email_legada_sem_marcador_exige_mfa_se_usuario_ja_promovido(self):
+        from inventario.aplicacao.mfa_email import hash_email
+        from inventario.models import DispositivoEmail
+        u = self.leitor()
+        d = DispositivoEmail.objects.get(user=u)
+        d.confirmed = True
+        d.email_confirmado_hash = hash_email(u.email)
+        d.save()
+        self.client.force_login(u)
+        sessao = self.client.session
+        sessao['otp_device_id'] = d.persistent_id
+        sessao.pop('sauron_mfa_privilegiado', None)
+        sessao.save()
+        get_user_model().objects.filter(pk=u.pk).update(is_staff=True)
+        resposta = self.client.get('/ativos/')
+        self.assertEqual(resposta.status_code, 302)
+        self.assertEqual(resposta.url, '/mfa/')
+        self.assertNotIn('otp_device_id', self.client.session)
+
+    def test_marcador_de_privilegio_nao_booleano_nao_libera_fator_email(self):
+        from inventario.aplicacao.mfa_email import hash_email
+        from inventario.models import DispositivoEmail
+        u = self.leitor()
+        d = DispositivoEmail.objects.get(user=u)
+        d.confirmed = True
+        d.email_confirmado_hash = hash_email(u.email)
+        d.save()
+        get_user_model().objects.filter(pk=u.pk).update(is_staff=True)
+        for marcador in ('true', 1, None):
+            with self.subTest(marcador=marcador):
+                self.client.force_login(u)
+                sessao = self.client.session
+                sessao['otp_device_id'] = d.persistent_id
+                sessao['sauron_mfa_privilegiado'] = marcador
+                sessao.save()
+                self.assertEqual(self.client.get('/ativos/').url, '/mfa/')
+
     def test_totp_de_outro_usuario_nao_valida(self):
         u = self.leitor()
         self.client.force_login(u)

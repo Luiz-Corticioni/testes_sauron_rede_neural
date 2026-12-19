@@ -51,7 +51,7 @@ class SessaoEMFAMiddleware:
                 request.user.otp_device = None
             privilegiado = usuario_privilegiado(request.user)
             anterior = request.session.get("sauron_mfa_privilegiado")
-            if isinstance(dispositivo, DispositivoEmail) and privilegiado and anterior is False:
+            if isinstance(dispositivo, DispositivoEmail) and privilegiado and anterior is not True:
                 request.session.pop("otp_device_id", None)
                 request.user.otp_device = None
             elif request.user.is_verified() and anterior is None:

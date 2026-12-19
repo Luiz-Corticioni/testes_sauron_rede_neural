@@ -40,3 +40,20 @@ o comportamento anterior.
 Esses testes reduzem o risco de regressão no caso coberto, mas não demonstram
 resistência a ataques distribuídos, garantias do proxy ou segurança completa do
 login. Os testes locais não substituem a homologação no servidor autorizado.
+
+## SEG-LOGIN-002 — promoção com sessão MFA legada
+
+**Severidade:** média. **Estado:** corrigido nesta etapa. **Local:**
+[`SessaoEMFAMiddleware`](../inventario/seguranca_mfa.py). Uma sessão que já
+possuía MFA por e-mail, mas não tinha o marcador de privilégio da sessão, podia
+receber permissões elevadas sem nova verificação. O cenário foi reproduzido
+em teste antes da correção; ele pressupõe uma sessão legada já autenticada e a
+promoção posterior da conta.
+
+**Regra de teste:** uma sessão com fator e-mail só mantém acesso privilegiado
+quando o marcador registra explicitamente que a verificação ocorreu já com
+privilégios. Ausência ou valor diferente de `True` exige nova verificação. O
+teste `tests.test_politica_acesso.PoliticaAcesso.test_sessao_email_legada_sem_marcador_exige_mfa_se_usuario_ja_promovido`
+cobre o caso; as suítes de MFA verificam o funcionamento das verificações atuais.
+Sessões antigas de contas privilegiadas autenticadas por e-mail podem precisar
+refazer o segundo fator após a atualização.
