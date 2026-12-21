@@ -1,5 +1,6 @@
 from django import forms
 import hashlib
+import re
 from django.contrib import messages
 from django.core import signing
 from django.core.exceptions import ValidationError
@@ -11,7 +12,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from inventario.aplicacao.scanner import LIMITE, extrair_relatorio, gravar, registrar_falha, revisar
 from inventario.aplicacao.comparacao_scanner import comparar_relatorios
 from inventario.aplicacao.cobertura import LEITURA as LEITURA_COBERTURA
-from inventario.models import Ativo, DecisaoAchadoScanner, Incidencia, RelatorioScanner, RevisaoAchadoScanner, ServicoNegocio
+from inventario.models import AchadoComponente, Ativo, DecisaoAchadoScanner, Incidencia, RelatorioScanner, RevisaoAchadoScanner, ServicoNegocio
 from inventario.web.paginacao import paginar
 
 
@@ -156,6 +157,31 @@ def historico(request, pk, indice):
         raise Http404
     resultado = historico_achado(relatorio, indice, ver_revisoes=request.user.has_perms(ESCRITA_DOCUMENTOS))
     resposta = render(request, 'inventario/scanner_historico.html', {'referencia': relatorio, **resultado})
+    resposta['Cache-Control'] = 'no-store'
+    return resposta
+
+
+@require_GET
+def fontes_componente(request, pk, indice, componente_id):
+    from django.http import Http404
+    relatorio = get_object_or_404(RelatorioScanner.objects.select_related('ativo'), pk=pk)
+    if not isinstance(relatorio.achados, list) or not 0 <= indice < len(relatorio.achados):
+        raise Http404
+    item = relatorio.achados[indice]
+    cve = item.get('cve') if isinstance(item, dict) else None
+    if not isinstance(cve, str) or not re.fullmatch(r'CVE-[0-9]{4}-[0-9]{4,21}', cve):
+        raise Http404
+    componente = get_object_or_404(AchadoComponente.objects.select_related('software', 'incidencia'),
+        pk=componente_id, incidencia__ativo_id=relatorio.ativo_id,
+        incidencia__vulnerabilidade__cve_id__iexact=cve, software__ativo_id=relatorio.ativo_id, cve_id__iexact=cve)
+    fontes = componente.fontes.filter(ativo_id=relatorio.ativo_id).only(
+        'id', 'tipo', 'origem', 'escopo', 'sha256', 'importado_em').order_by('-importado_em', '-pk')
+    arquivo = request.GET.get('arquivo', '').strip().lower()
+    if not re.fullmatch(r'[0-9a-f]{64}', arquivo) or not relatorio.arquivos_origem.filter(sha256_arquivo=arquivo).exists():
+        arquivo = ''
+    resposta = render(request, 'inventario/scanner_fontes_componente.html',
+        {'relatorio': relatorio, 'indice': indice, 'componente': componente, 'arquivo': arquivo,
+         **paginar(fontes, request)})
     resposta['Cache-Control'] = 'no-store'
     return resposta
 

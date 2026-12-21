@@ -145,6 +145,7 @@ urlpatterns = [
     path("scanner/<int:pk>/arquivos/", proteger(views_scanner.arquivos, *LEITURA_DOCUMENTOS), name="scanner_arquivos"),
     path("scanner/<int:pk>/achados/<int:indice>/revisar/", proteger(views_scanner.revisao, *ESCRITA_DOCUMENTOS), name="scanner_revisao"),
     path("scanner/<int:pk>/achados/<int:indice>/historico/", proteger(views_scanner.historico, *LEITURA_DOCUMENTOS), name="scanner_historico"),
+    path("scanner/<int:pk>/achados/<int:indice>/componentes/<int:componente_id>/fontes/", proteger(views_scanner.fontes_componente, *LEITURA_DOCUMENTOS), name="scanner_fontes_componente"),
     path("documentos/<int:pk>/", proteger(views_documentos.detalhe, *LEITURA_DOCUMENTOS), name="documento"),
     path("documentos/<int:pk>/baixar/", proteger(views_documentos.baixar, *LEITURA_DOCUMENTOS), name="baixar_documento"),
     path("incidencias/<str:pk>/ssvc/", proteger(views_ssvc.painel, *PERMISSOES_LEITURA), name="ssvc_incidencia"),

@@ -83,6 +83,81 @@ class IdentificadoresScannerTeste(BancoTeste):
         self.assertEqual(fonte, {'total': 0, 'recente': None})
         self.assertNotContains(self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0])), 'fonte de outro ativo')
 
+    def test_fontes_do_componente_sao_paginadas_e_restritas_ao_ativo_e_cve(self):
+        from django.contrib.auth.models import Permission
+        from inventario.models import AchadoComponente, DocumentoInventario
+        software = Software.objects.create(ativo=self.a, nome='lib', versao='1', fornecedor='Equipe')
+        achado = AchadoComponente.objects.create(incidencia=self.i, software=software, cve_id=self.v.cve_id)
+        for numero in range(27):
+            documento = DocumentoInventario.objects.create(ativo=self.a, tipo='SBOM', versao=1,
+                escopo=f'escopo-{numero}', origem='fonte sintética', sha256=f'{numero:064x}',
+                conteudo='segredo-cru', importado_por=self.usuario)
+            achado.fontes.add(documento)
+        DocumentoInventario.objects.filter(pk=documento.pk).update(origem='<script>alert(1)</script>')
+        externa = DocumentoInventario.objects.create(ativo=self.b, tipo='SBOM', versao=1, escopo='privado',
+            origem='fonte de outro ativo', sha256='a' * 64, conteudo='{}', importado_por=self.usuario)
+        achado.fontes.add(externa)
+        relatorio, arquivo = self.gravar_doc(self.doc)
+        url = reverse('scanner_fontes_componente', args=[relatorio.pk, 0, achado.pk])
+        primeira = self.client.get(url, {'arquivo': arquivo})
+        self.assertEqual(primeira.status_code, 200)
+        self.assertEqual(primeira['Cache-Control'], 'no-store')
+        self.assertEqual(primeira.context['pagina'].paginator.count, 27)
+        self.assertEqual(len(primeira.context['pagina'].object_list), 25)
+        self.assertNotContains(primeira, 'fonte de outro ativo')
+        self.assertNotContains(primeira, 'segredo-cru')
+        self.assertNotContains(primeira, '<script>alert(1)</script>')
+        self.assertContains(primeira, '&lt;script&gt;alert(1)&lt;/script&gt;')
+        self.assertContains(primeira, f'incidencia={self.i.pk}')
+        self.assertContains(primeira, arquivo)
+        self.assertContains(primeira, f'arquivo={arquivo}&amp;page=2')
+        segunda = self.client.get(url, {'page': 2})
+        self.assertEqual(len(segunda.context['pagina'].object_list), 2)
+        self.assertEqual(self.client.post(url).status_code, 405)
+        self.assertContains(self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0])), url)
+        leitor = get_user_model().objects.create_user('leitor-fontes-componente')
+        leitor.user_permissions.set(Permission.objects.filter(content_type__app_label='inventario',
+            codename__in=['view_ativo', 'view_software', 'view_vulnerabilidade', 'view_incidencia']))
+        self.autenticar(leitor)
+        resposta = self.client.get(url)
+        self.assertEqual(resposta.status_code, 200)
+        self.assertNotContains(resposta, 'Voltar à revisão')
+        sem = get_user_model().objects.create_user('sem-fontes-componente')
+        self.autenticar(sem)
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_fontes_recusam_componente_de_outra_incidencia_ou_cve(self):
+        from inventario.models import AchadoComponente
+        software = Software.objects.create(ativo=self.b, nome='outro', versao='1', fornecedor='Equipe')
+        externo = AchadoComponente.objects.create(incidencia=self.i, software=software, cve_id=self.v.cve_id)
+        relatorio, _ = self.gravar_doc(self.doc)
+        self.assertEqual(self.client.get(reverse('scanner_fontes_componente', args=[relatorio.pk, 0, externo.pk])).status_code, 404)
+        outro = Software.objects.create(ativo=self.a, nome='outra-cve', versao='1', fornecedor='Equipe')
+        incorreto = AchadoComponente.objects.create(incidencia=self.i, software=outro, cve_id='CVE-2020-12345')
+        self.assertEqual(self.client.get(reverse('scanner_fontes_componente', args=[relatorio.pk, 0, incorreto.pk])).status_code, 404)
+        vulnerabilidade = Vulnerabilidade.objects.create(id='VUL-OUTRA-FONTE', descricao='Outra', categoria='OUTRA',
+                                                          cve_id='CVE-2022-12345', cvss=5)
+        incidencia = Incidencia.objects.create(id='INC-OUTRA-FONTE', ativo=self.a, vulnerabilidade=vulnerabilidade)
+        trocado = AchadoComponente.objects.create(incidencia=incidencia, software=outro, cve_id=self.v.cve_id)
+        self.assertEqual(self.client.get(reverse('scanner_fontes_componente', args=[relatorio.pk, 0, trocado.pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse('scanner_fontes_componente', args=[relatorio.pk, 100, incorreto.pk])).status_code, 404)
+
+    def test_fontes_do_componente_funcionam_nos_tres_perfis_de_scanner(self):
+        from inventario.models import AchadoComponente
+        software = Software.objects.create(ativo=self.a, nome='lib', versao='1', fornecedor='Equipe')
+        achado = AchadoComponente.objects.create(incidencia=self.i, software=software, cve_id=self.v.cve_id)
+        trivy, _ = self.gravar_doc(self.doc)
+        osv = {'results': [{'packages': [{'package': {'name': 'lib', 'version': '1', 'ecosystem': 'PyPI'},
+                                           'vulnerabilities': [{'id': self.v.cve_id}]}]}]}
+        grype = {'matches': [{'vulnerability': {'id': self.v.cve_id}, 'artifact': {'name': 'lib', 'version': '1'}}]}
+        for formato, documento in (('osv', osv), ('grype', grype)):
+            relatorio, _ = gravar(self.a.pk, 'escopo', 'origem', json.dumps(documento).encode(), self.usuario,
+                                  formato=formato, observado_em='2026-11-01T12:00:00Z')
+            with self.subTest(formato=formato):
+                resposta = self.client.get(reverse('scanner_fontes_componente', args=[relatorio.pk, 0, achado.pk]))
+                self.assertContains(resposta, 'Nenhuma fonte documental vinculada neste ativo')
+        self.assertEqual(self.client.get(reverse('scanner_fontes_componente', args=[trivy.pk, 0, achado.pk])).status_code, 200)
+
     def test_componentes_vinculados_sao_resultado_da_importacao_real_de_sbom(self):
         from inventario.aplicacao.documentos import importar
         from inventario.aplicacao.identidade_scanner import assinar_contexto, verificar_contexto

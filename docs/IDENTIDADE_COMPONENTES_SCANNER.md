@@ -96,6 +96,14 @@ recente é detalhada; alterações nas fontes antigas que mantenham a contagem e
 a fonte mais recente não mudam o contexto assinado. A divergência textual entre
 PURLs é um indício para investigação, não prova de conflito material ou de
 que produtos, versões ou aplicabilidade sejam diferentes.
+O link **Consultar todas as fontes vinculadas** abre uma lista paginada de 25
+documentos por página, limitada ao achado do mesmo ativo, incidência e CVE.
+Ela mostra metadados e permite abrir cada documento autorizado, sem ler seu
+conteúdo na listagem. Usuários sem acesso à revisão continuam sujeitos às
+permissões de leitura. A navegação preserva o arquivo selecionado quando ele
+pertence ao relatório. Consultar a lista não a incorpora integralmente à
+assinatura da decisão; mudanças em fontes antigas podem passar despercebidas
+quando a contagem e a fonte mais recente não mudam.
 Uma igualdade é textual após normalização; ela não comprova instalação, origem,
 autenticidade, alcance do scan ou aplicabilidade da CVE. Uma diferença não
 comprova que são produtos distintos.
