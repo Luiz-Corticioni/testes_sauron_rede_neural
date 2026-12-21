@@ -1,0 +1,18 @@
+{
+  "fluxos": 100,
+  "concorrencia_cliente": 100,
+  "status": {"sucesso_admin": 4, "sucesso_comum": 96},
+  "duracao_segundos": 60.58,
+  "p50_todos_s": 59.553,
+  "p95_todos_s": 60.413,
+  "max_s": 60.573,
+  "etapas_s": {
+    "csrf_login": {"amostras": 100, "p50_s": 0.84, "p95_s": 5.68, "max_s": 9.368},
+    "barreira": {"amostras": 100, "p50_s": 0.168, "p95_s": 5.755, "max_s": 9.471},
+    "senha": {"amostras": 100, "p50_s": 11.696, "p95_s": 21.07, "max_s": 21.784},
+    "csrf_mfa": {"amostras": 100, "p50_s": 10.26, "p95_s": 18.398, "max_s": 19.396},
+    "mfa": {"amostras": 100, "p50_s": 13.922, "p95_s": 23.044, "max_s": 23.608},
+    "guia": {"amostras": 100, "p50_s": 11.977, "p95_s": 20.197, "max_s": 21.916},
+    "admin": {"amostras": 100, "p50_s": 0.514, "p95_s": 2.022, "max_s": 8.372}
+  }
+}

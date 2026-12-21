@@ -4,6 +4,14 @@
 
 O procedimento cria 100 contas **sintéticas** num banco descartável próprio: quatro superusuários e 96 integrantes de Operadores. O cliente aguarda 100 requisições GET da página de login e depois libera simultaneamente as requisições de senha. Cada fluxo conclui TOTP e verifica acesso à administração (200 para os quatro administradores; 403 para os operadores). O alvo do cliente é fixo em `127.0.0.1:2230`. As contagens e tempos não contêm senhas; p50/p95 incluem espera na barreira e duração do fluxo completo, não apenas o tempo individual do hash.
 
+O campo `etapas_s` apresenta quantidade de amostras e p50, p95 e máximo por
+etapa atingida: GET/CSRF de login, barreira, envio de senha, GET/CSRF de MFA,
+envio de MFA, guia e administração. A amostra inclui etapas executadas em fluxos
+que depois falharam, e etapas não atingidas não entram em seu denominador. Os
+tempos incluem espera no cliente, filas e processamento no servidor; não medem
+isoladamente o hash ou o banco. O resultado contém apenas agregados e códigos de
+estado, sem nomes de conta, senhas, TOTP ou corpos de resposta.
+
 Use somente numa máquina e projeto descartáveis. A fixture se recusa a operar sem `SAURON_CARGA_DESCARTAVEL=1` ou em banco que já tenha usuários ou ativos; isso é defesa adicional, não substitui a verificação do projeto Compose. O teste executa hashes Argon2 reais e pode consumir recursos. A senha e chaves TOTP são fictícias e ficam temporariamente em `credentials.json`; proteja e remova esse arquivo. O resultado não testa SMTP, comportamento multi-host, dados reais, acesso por outros endereços IP nem operação continuada.
 
 ## Exemplo no PowerShell, a partir da raiz do repositório

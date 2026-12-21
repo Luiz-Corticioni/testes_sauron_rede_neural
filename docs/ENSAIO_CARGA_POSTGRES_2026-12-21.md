@@ -40,3 +40,26 @@ servidor, compartilhando os recursos, e os grupos de 10 e 100 não são uma
 comparação controlada de ambientes frios. A execução não testa importações,
 simulações, carga mista de escrita, TLS, SMTP, vários IPs, vários hosts ou
 operação continuada. Não representa homologação do servidor universitário.
+
+## Investigação das etapas
+
+Em execução separada, um novo banco descartável recebeu 100 contas sintéticas e
+o cliente instrumentado realizou uma rajada de 100 fluxos, com os mesmos limites
+de CPU, memória, rede e workers descritos acima. O código da aplicação partiu de
+`7fdbc72` com a instrumentação local do cliente; os bytes do arquivo montado
+do Windows e executado no container tinham SHA-256
+`a9ddaed49f3a2febf8301548c373591ca8630a66c19d1adc512dbe2ad1028058`.
+A normalização de finais de linha em outro checkout pode alterar esse hash.
+Os [agregados completos](resultados/carga-postgres-etapas-2026-12-21.json)
+não contêm credenciais nem identificadores de conta.
+
+Os 100 fluxos concluíram com os resultados esperados; P95 do fluxo foi 60,41 s.
+Os P95 por etapa foram 21,07 s no envio de senha, 18,40 s no GET do formulário
+MFA, 23,04 s no envio do MFA e 20,20 s no acesso ao guia. Esses valores medem
+espera e processamento de requisições concorrentes, não o tempo exclusivo de
+hash ou consulta. Percentis de etapas distintas não devem ser somados. As
+leituras também apresentaram espera elevada; uma única execução não permite
+atribuir a causa ao hash, ao banco ou aos workers. A verificação de auditoria
+sem âncora externa resultou íntegra. Cliente e servidor continuam compartilhando
+o mesmo limite de recursos. Diagnóstico adicional exige ensaios repetidos,
+monitoramento de recursos e medição separada das filas e operações do servidor.

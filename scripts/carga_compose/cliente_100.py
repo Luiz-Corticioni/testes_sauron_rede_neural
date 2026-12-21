@@ -1,6 +1,7 @@
 """Cem fluxos sintéticos no Compose local; execute somente em ambiente descartável."""
 import argparse
 import json
+from math import ceil
 import re
 import statistics
 import sys
@@ -21,6 +22,17 @@ class SemRedirect(HTTPRedirectHandler):
         return None
 
 
+def resumir_etapas(saidas):
+    resultado = {}
+    for etapa in ('csrf_login', 'barreira', 'senha', 'csrf_mfa', 'mfa', 'guia', 'admin'):
+        valores = sorted(saida[2][etapa] for saida in saidas if etapa in saida[2])
+        if valores:
+            resultado[etapa] = {'amostras': len(valores), 'p50_s': round(statistics.median(valores), 3),
+                                'p95_s': round(valores[ceil(.95 * len(valores)) - 1], 3),
+                                'max_s': round(valores[-1], 3)}
+    return resultado
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--concorrencia', type=int, choices=(10, 20, 100), default=100,
@@ -33,7 +45,15 @@ def main():
 
     def fluxo(usuario):
         comeco = time.monotonic()
+        etapas = {}
         cliente = build_opener(HTTPCookieProcessor(CookieJar()), SemRedirect())
+
+        def medir(nome, funcao):
+            inicio = time.monotonic()
+            try:
+                return funcao()
+            finally:
+                etapas[nome] = time.monotonic() - inicio
 
         def pedir(caminho, dados_post=None):
             requisicao = Request("http://127.0.0.1:2230" + caminho,
@@ -55,24 +75,24 @@ def main():
             return encontrado.group(1)
 
         def resultado(status):
-            return status, round(time.monotonic() - comeco, 3)
+            return status, round(time.monotonic() - comeco, 3), etapas
 
         try:
-            token = csrf("/entrar/")
-            barreira.wait()
-            codigo, _ = pedir("/entrar/", {"username": usuario["username"], "password": dados["password"], "csrfmiddlewaretoken": token})
+            token = medir('csrf_login', lambda: csrf("/entrar/"))
+            medir('barreira', barreira.wait)
+            codigo, _ = medir('senha', lambda: pedir("/entrar/", {"username": usuario["username"], "password": dados["password"], "csrfmiddlewaretoken": token}))
             if codigo != 302:
                 return resultado(f"senha HTTP {codigo}")
-            token = csrf("/mfa/")
+            token = medir('csrf_mfa', lambda: csrf("/mfa/"))
             otp = str(totp(bytes.fromhex(usuario["key"]), step=usuario["step"], t0=usuario["t0"], digits=usuario["digits"])).zfill(usuario["digits"])
-            codigo, _ = pedir("/mfa/", {"dispositivo": usuario["device"], "password": dados["password"], "token": otp, "csrfmiddlewaretoken": token})
+            codigo, _ = medir('mfa', lambda: pedir("/mfa/", {"dispositivo": usuario["device"], "password": dados["password"], "token": otp, "csrfmiddlewaretoken": token}))
             if codigo != 302:
                 return resultado(f"mfa HTTP {codigo}")
-            codigo, _ = pedir("/guia/")
+            codigo, _ = medir('guia', lambda: pedir("/guia/"))
             if codigo != 200:
                 return resultado(f"guia HTTP {codigo}")
             administrador = int(usuario["username"].removeprefix("bench-")) < 4
-            codigo, _ = pedir("/admin/auth/user/")
+            codigo, _ = medir('admin', lambda: pedir("/admin/auth/user/"))
             esperado = 200 if administrador else 403
             if codigo != esperado:
                 return resultado(f"admin HTTP {codigo}, esperado {esperado}")
@@ -88,7 +108,7 @@ def main():
     tempos = sorted(item[1] for item in saidas)
     print(json.dumps({"fluxos": len(saidas), "concorrencia_cliente": concorrencia, "status": contagem,
         "duracao_segundos": round(time.monotonic() - inicio, 2), "p50_todos_s": statistics.median(tempos),
-        "p95_todos_s": tempos[94], "max_s": max(tempos)}, ensure_ascii=False), flush=True)
+        "p95_todos_s": tempos[94], "max_s": max(tempos), "etapas_s": resumir_etapas(saidas)}, ensure_ascii=False), flush=True)
     return 0 if contagem == {"sucesso_admin": 4, "sucesso_comum": 96} else 1
 
 
