@@ -63,3 +63,30 @@ atribuir a causa ao hash, ao banco ou aos workers. A verificação de auditoria
 sem âncora externa resultou íntegra. Cliente e servidor continuam compartilhando
 o mesmo limite de recursos. Diagnóstico adicional exige ensaios repetidos,
 monitoramento de recursos e medição separada das filas e operações do servidor.
+
+## Cliente em container separado e tempos dos workers
+
+Em outra instalação descartável, o código `926cdd2` foi executado em dois
+containers: servidor com duas CPUs e 1 GiB; gerador de carga com duas CPUs e
+512 MiB. Eles compartilharam apenas o namespace de rede do servidor e um volume
+temporário com credenciais sintéticas. O PostgreSQL permaneceu em rede Docker
+interna, sem limite próprio de recursos. Foram feitas duas rajadas sucessivas
+de 100 fluxos no mesmo banco e contas; aguardou-se mais de 35 segundos entre
+elas para não reutilizar imediatamente os códigos TOTP. Os resultados e
+agregados estão em [cliente separado](resultados/carga-postgres-cliente-separado-2026-12-21.json).
+
+As duas rajadas obtiveram os 100 resultados esperados. Os P95 dos fluxos foram
+59,74 s e 60,49 s, respectivamente. Na segunda, o acesso do Gunicorn registrou
+apenas método, caminho sem parâmetros, status e duração, sem credenciais ou
+corpos. Para o GET do guia, o P95 foi 21,90 s observado pelo cliente e 0,38 s
+no tempo registrado pelo Gunicorn; para o GET de MFA, 19,73 s e 0,61 s. Os P95
+dos POSTs de senha e MFA no Gunicorn foram 2,20 s e 2,48 s, respectivamente.
+A auditoria foi verificada como íntegra sem âncora externa.
+
+Esses agregados são compatíveis com espera fora do intervalo contabilizado pelo
+worker, mas percentis não identificam pares de requisições e não localizam a
+fila ou estabelecem causalidade. As execuções não são um experimento controlado:
+compartilham máquina, banco e contas entre as duas rajadas; a segunda teve
+logging e pode ter caches aquecidos. Mesmo com o gerador separado, ambos os
+containers e o banco disputam recursos físicos. Não se deve usar essas amostras
+para dimensionar produção ou reduzir controles de autenticação.

@@ -1,0 +1,43 @@
+{
+  "codigo": "926cdd2",
+  "cliente_e_servidor": "containers separados; 2 CPUs para cada; cliente 512 MiB e servidor 1 GiB",
+  "primeira_rajada": {
+    "fluxos": 100, "concorrencia_cliente": 100,
+    "status": {"sucesso_admin": 4, "sucesso_comum": 96},
+    "duracao_segundos": 59.91, "p50_todos_s": 59.0105, "p95_todos_s": 59.735, "max_s": 59.887,
+    "etapas_s": {
+      "csrf_login": {"amostras": 100, "p50_s": 0.097, "p95_s": 0.402, "max_s": 1.805},
+      "barreira": {"amostras": 100, "p50_s": 1.224, "p95_s": 6.22, "max_s": 7.033},
+      "senha": {"amostras": 100, "p50_s": 12.864, "p95_s": 20.813, "max_s": 22.023},
+      "csrf_mfa": {"amostras": 100, "p50_s": 9.688, "p95_s": 18.57, "max_s": 19.969},
+      "mfa": {"amostras": 100, "p50_s": 14.693, "p95_s": 23.285, "max_s": 23.9},
+      "guia": {"amostras": 100, "p50_s": 11.441, "p95_s": 20.006, "max_s": 22.205},
+      "admin": {"amostras": 100, "p50_s": 0.529, "p95_s": 3.836, "max_s": 8.999}
+    }
+  },
+  "segunda_rajada": {
+    "fluxos": 100, "concorrencia_cliente": 100,
+    "status": {"sucesso_admin": 4, "sucesso_comum": 96},
+    "duracao_segundos": 60.66, "p50_todos_s": 59.991, "p95_todos_s": 60.487, "max_s": 60.651,
+    "etapas_s": {
+      "csrf_login": {"amostras": 100, "p50_s": 0.097, "p95_s": 0.394, "max_s": 0.799},
+      "barreira": {"amostras": 100, "p50_s": 0.801, "p95_s": 5.052, "max_s": 7.659},
+      "senha": {"amostras": 100, "p50_s": 12.858, "p95_s": 22.231, "max_s": 22.445},
+      "csrf_mfa": {"amostras": 100, "p50_s": 9.69, "p95_s": 19.732, "max_s": 20.281},
+      "mfa": {"amostras": 100, "p50_s": 14.552, "p95_s": 23.685, "max_s": 24.092},
+      "guia": {"amostras": 100, "p50_s": 11.531, "p95_s": 21.903, "max_s": 22.994},
+      "admin": {"amostras": 100, "p50_s": 0.56, "p95_s": 2.86, "max_s": 9.052}
+    }
+  },
+  "workers_gunicorn_segunda_rajada_s": {
+    "GET /admin/auth/user/ 200": {"n": 4, "p50_s": 0.091, "p95_s": 0.221, "max_s": 0.221},
+    "GET /admin/auth/user/ 403": {"n": 96, "p50_s": 0.028, "p95_s": 0.075, "max_s": 0.098},
+    "GET /entrar/ 200": {"n": 100, "p50_s": 0.003, "p95_s": 0.016, "max_s": 0.736},
+    "GET /guia/ 200": {"n": 100, "p50_s": 0.063, "p95_s": 0.38, "max_s": 0.4},
+    "GET /mfa/ 200": {"n": 100, "p50_s": 0.043, "p95_s": 0.608, "max_s": 0.893},
+    "POST /entrar/ 302": {"n": 100, "p50_s": 1.784, "p95_s": 2.202, "max_s": 3.015},
+    "POST /mfa/ 302": {"n": 100, "p50_s": 1.945, "p95_s": 2.483, "max_s": 2.894}
+  },
+  "linhas_gunicorn_invalidas": 0,
+  "auditoria_integra_sem_ancora": true
+}
