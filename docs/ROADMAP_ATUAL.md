@@ -51,7 +51,9 @@ sinaliza a inconsistência sem reproduzir seu conteúdo e o indicador não a
 conta como declaração válida. O cálculo segue exigindo validação e não usa os
 dados inválidos; a tela informa a falha sem executar a simulação. Isso não
 corrige o registro histórico nem autentica a origem. Testes cobrem grupos
-incompletos, estrutura inválida, campos desconhecidos e falha controlada.
+incompletos, estrutura inválida, campos desconhecidos e falha controlada na
+simulação, análise compartilhada e sensibilidade, inclusive ao tentar exportar
+ou guardar resultados.
 
 Euler e contágio são modelos matemáticos exploratórios. O sistema imune produz
 sugestões para revisão humana. O módulo de iscas registra e revisa eventos

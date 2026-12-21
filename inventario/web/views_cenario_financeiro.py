@@ -13,6 +13,8 @@ from inventario.models import Ativo, CenarioFinanceiro, ExecucaoSensibilidade
 from inventario.models.cenario_financeiro import CONFIANCA_PREMISSAS, GRUPOS_PREMISSAS
 from inventario.web.paginacao import paginar
 
+ERRO_PREMISSAS = 'Não foi possível validar as premissas do cenário; revise os dados registrados.'
+
 
 class CenarioForm(forms.ModelForm):
     class Meta:
@@ -170,7 +172,7 @@ def detalhe(request, pk):
             form.add_error(None, "Há muitas simulações em andamento. Tente novamente em alguns segundos.")
             status = 429
         except ValidationError:
-            form.add_error(None, 'Não foi possível validar as premissas do cenário; revise os dados registrados.')
+            form.add_error(None, ERRO_PREMISSAS)
         except ValueError as erro:
             form.add_error(None, str(erro))
         if resultado:
@@ -223,6 +225,8 @@ def compartilhado(request, pk):
         except LimiteSimulacoes:
             form.add_error(None, "Há muitas simulações em andamento. Tente novamente em alguns segundos.")
             status = 429
+        except ValidationError:
+            form.add_error(None, ERRO_PREMISSAS)
         except ValueError as erro:
             form.add_error(None, str(erro))
     return render(request, "inventario/cenario_financeiro_compartilhado.html",
@@ -246,6 +250,8 @@ def sensibilidade(request, pk):
         except LimiteSimulacoes:
             form.add_error(None, "Há muitas simulações em andamento. Tente novamente em alguns segundos.")
             status = 429
+        except ValidationError:
+            form.add_error(None, ERRO_PREMISSAS)
         except ValueError as erro:
             form.add_error(None, str(erro))
         calculado = resultado_global if request.POST.get('acao') in ('global_exportar', 'global_guardar') else resultado

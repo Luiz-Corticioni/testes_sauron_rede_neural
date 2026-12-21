@@ -213,6 +213,28 @@ class CenáriosFinanceiros(BancoTeste):
                 self.assertEqual(resposta.status_code, 200)
                 self.assertContains(resposta, 'Não foi possível validar as premissas do cenário')
 
+    def test_cenario_invalido_nao_gera_erro_500_nas_outras_analises(self):
+        from inventario.models import ExecucaoSensibilidade
+        cenario = self.salvar()
+        CenarioFinanceiro.objects.filter(pk=cenario.pk).update(proveniencia_premissas={'custos': {'origem': 'privado'}})
+        compartilhado = {'escopo': 'Empresa', 'sem_sobreposicao': 'on', 'n': 100, 'seed': 42,
+            'servicos-TOTAL_FORMS': '1', 'servicos-INITIAL_FORMS': '0', 'servicos-MIN_NUM_FORMS': '0',
+            'servicos-MAX_NUM_FORMS': '10', 'servicos-0-ativo': self.b.pk, 'servicos-0-custo_hora': '0',
+            'servicos-0-custo_adicional': '20', 'servicos-0-justificativa': 'Custo sintético'}
+        resposta = self.client.post(f'/cenarios-financeiros/{cenario.pk}/compartilhado/', compartilhado)
+        self.assertContains(resposta, 'Não foi possível validar as premissas do cenário')
+        dados = {'origem': 'Faixas sintéticas', 'probabilidade_min': '0.1', 'probabilidade_max': '0.8',
+                 'n': 100, 'seed': 42}
+        for acao in ('analisar', 'exportar', 'guardar', 'global', 'global_exportar', 'global_guardar'):
+            with self.subTest(acao=acao):
+                resposta = self.client.post(f'/cenarios-financeiros/{cenario.pk}/sensibilidade/', dados | {'acao': acao})
+                self.assertContains(resposta, 'Não foi possível validar as premissas do cenário')
+                self.assertNotIn('attachment', resposta.get('Content-Disposition', ''))
+                self.assertNotContains(resposta, 'privado')
+        self.assertFalse(ExecucaoSensibilidade.objects.exists())
+        cenario.refresh_from_db()
+        self.assertEqual(cenario.proveniencia_premissas, {'custos': {'origem': 'privado'}})
+
     def test_sensibilidade_usa_mesmas_amostras_e_casos_extremos(self):
         c = self.salvar(probabilidade=Decimal("1"))
         resultado = calcular_cenario(c, self.usuario, n=1000, seed=11)
