@@ -1,0 +1,42 @@
+# Ensaio local de autenticação com PostgreSQL
+
+Em 21/12/2026, o código `d9ce81a` foi exercitado com o cliente sintético
+`scripts/carga_compose/cliente_100.py`. O [registro das medições](resultados/carga-postgres-2026-12-21.json)
+contém os resultados e a configuração, sem senhas ou chaves TOTP.
+
+Foi usado um PostgreSQL 16.16 descartável, inicialmente sem tabelas, em rede
+Docker interna. A aplicação foi montada somente para leitura na imagem local
+`sha256:18fa6b8058a9c7b3fc496bd3482787054fcade0ec6c2569b74a51a15e59b8511`,
+com Python 3.12.16, Django 5.2.20 e Gunicorn 23.0.0, dois workers e quatro
+threads por worker. O container da aplicação tinha limite de duas CPUs e 1 GiB;
+o PostgreSQL não recebeu limite próprio neste ensaio. A aplicação não foi
+exposta em portas do computador. Os acessos HTTP foram feitos pelo loopback
+do container e a comunicação com o banco usou a rede interna, sem TLS.
+
+Com `DEBUG=0`, a primeira preparação respondeu 503 porque o código montado não
+continha os arquivos estáticos coletados. Após `collectstatic` em diretório
+temporário e reinício dos workers, o login respondeu 200 e os ensaios abaixo
+foram executados. A imagem de produção não foi reconstruída ou homologada nesta
+etapa. O banco usou um papel com privilégios para criar e migrar o esquema,
+não o papel de aplicação de menor privilégio previsto para uma implantação.
+
+| Concorrência cliente | Resultado de 100 fluxos | Tempo total | P50 | P95 | Máximo |
+|---:|---|---:|---:|---:|---:|
+| 10 | 4 administradores e 96 operadores com resultados esperados | 49,79 s | 4,91 s | 5,99 s | 7,18 s |
+| 100 | 4 administradores e 96 operadores com resultados esperados | 59,96 s | 58,44 s | 59,82 s | 59,89 s |
+
+Cada fluxo obtém CSRF, autentica senha e TOTP, acessa o guia e confere que a
+administração aceita administradores e recusa operadores. A medição começa
+antes do primeiro GET e inclui a barreira que sincroniza cada grupo, portanto
+os percentis são de fluxos completos, não de requisições isoladas. A segunda
+execução reutilizou banco e contas da primeira após 35 segundos para evitar
+reutilização imediata do TOTP. A cadeia de auditoria foi verificada sem âncora
+externa e resultou íntegra.
+
+O P95 próximo de um minuto na rajada merece investigação de experiência e
+dimensionamento; não há neste ensaio um limite de aceitação acordado nem
+repetições para concluir sua causa. O cliente roda no mesmo container que o
+servidor, compartilhando os recursos, e os grupos de 10 e 100 não são uma
+comparação controlada de ambientes frios. A execução não testa importações,
+simulações, carga mista de escrita, TLS, SMTP, vários IPs, vários hosts ou
+operação continuada. Não representa homologação do servidor universitário.

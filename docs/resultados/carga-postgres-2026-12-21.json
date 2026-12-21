@@ -1,0 +1,41 @@
+{
+  "codigo": "d9ce81a",
+  "ambiente": {
+    "aplicacao": "container local descartavel; codigo montado somente para leitura",
+    "imagem_local": "sha256:18fa6b8058a9c7b3fc496bd3482787054fcade0ec6c2569b74a51a15e59b8511",
+    "python": "3.12.16",
+    "django": "5.2.20",
+    "gunicorn": "23.0.0",
+    "postgresql": "16.16",
+    "app_cpus": 2,
+    "app_memoria_limite_gib": 1,
+    "workers": 2,
+    "threads_por_worker": 4,
+    "rede": "loopback no container e rede Docker interna para PostgreSQL; sem TLS",
+    "dados": "100 contas sinteticas e banco descartavel",
+    "role_banco": "sauron com privilegios de criacao e migracao",
+    "debug": false
+  },
+  "ensaios": [
+    {
+      "fluxos": 100,
+      "concorrencia_cliente": 10,
+      "status": {"sucesso_admin": 4, "sucesso_comum": 96},
+      "duracao_segundos": 49.79,
+      "p50_todos_s": 4.905,
+      "p95_todos_s": 5.993,
+      "max_s": 7.176
+    },
+    {
+      "fluxos": 100,
+      "concorrencia_cliente": 100,
+      "status": {"sucesso_admin": 4, "sucesso_comum": 96},
+      "duracao_segundos": 59.96,
+      "p50_todos_s": 58.435500000000005,
+      "p95_todos_s": 59.824,
+      "max_s": 59.891
+    }
+  ],
+  "auditoria_integra_sem_ancora": true,
+  "observacao": "A segunda execucao reutilizou o banco e contas da primeira apos aguardar 35 segundos; nao ha replicacoes."
+}
