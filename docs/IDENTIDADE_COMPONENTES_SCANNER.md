@@ -91,9 +91,12 @@ nem entram nesse contexto. Isso não altera a incidência nem comprova instalaç
 A lista apresenta a quantidade de fontes documentais do mesmo ativo e os
 metadados da importação mais recente de cada achado: tipo, origem, escopo,
 data de importação e hash do JSON normalizado. A data não é necessariamente a
-da observação e a origem é declarada, não autenticada. Somente a fonte mais
-recente é detalhada; alterações nas fontes antigas que mantenham a contagem e
-a fonte mais recente não mudam o contexto assinado. A divergência textual entre
+da observação e a origem é declarada, não autenticada. Na lista principal,
+somente a fonte mais recente é detalhada. O contexto assinado inclui um resumo
+dos metadados de até 200 vínculos de fontes dos componentes exibidos, em ordem
+de identificador. Mudanças nesse recorte exigem nova conferência; acima do
+limite, a tela avisa que o contexto é parcial. O resumo usa o hash registrado,
+não lê nem autentica o conteúdo de todos os documentos. A divergência textual entre
 PURLs é um indício para investigação, não prova de conflito material ou de
 que produtos, versões ou aplicabilidade sejam diferentes.
 O link **Consultar todas as fontes vinculadas** abre uma lista paginada de 25
@@ -101,9 +104,8 @@ documentos por página, limitada ao achado do mesmo ativo, incidência e CVE.
 Ela mostra metadados e permite abrir cada documento autorizado, sem ler seu
 conteúdo na listagem. Usuários sem acesso à revisão continuam sujeitos às
 permissões de leitura. A navegação preserva o arquivo selecionado quando ele
-pertence ao relatório. Consultar a lista não a incorpora integralmente à
-assinatura da decisão; mudanças em fontes antigas podem passar despercebidas
-quando a contagem e a fonte mais recente não mudam.
+pertence ao relatório. A assinatura continua limitada aos 200 vínculos do
+recorte: alterações além desse limite podem passar despercebidas.
 Uma igualdade é textual após normalização; ela não comprova instalação, origem,
 autenticidade, alcance do scan ou aplicabilidade da CVE. Uma diferença não
 comprova que são produtos distintos.

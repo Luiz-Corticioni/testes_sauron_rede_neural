@@ -62,7 +62,7 @@ class IdentificadoresScannerTeste(BancoTeste):
             software = Software.objects.create(ativo=self.a, nome=f'lib-{numero}', versao='1', fornecedor='Equipe')
             AchadoComponente.objects.create(incidencia=self.i, software=software, cve_id=self.v.cve_id)
         relatorio, _ = self.gravar_doc(self.doc)
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):
             _componentes_vinculados(relatorio, 0, self.i)
         resultado = consultar(self.usuario, relatorio, 0, '', self.i)['componentes']
         self.assertEqual(len(resultado['itens']), 20)
@@ -70,6 +70,45 @@ class IdentificadoresScannerTeste(BancoTeste):
         self.assertTrue(all(item['comparacao'] == 'indisponivel' for item in resultado['itens']))
         resposta = self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0]))
         self.assertContains(resposta, 'Exibidos até 20 componentes; a lista é parcial')
+
+    def test_troca_de_fonte_antiga_invalida_contexto_mesmo_com_contagem_e_ultima_iguais(self):
+        from inventario.aplicacao.identidade_scanner import assinar_contexto, verificar_contexto
+        from inventario.models import AchadoComponente, DocumentoInventario
+        software = Software.objects.create(ativo=self.a, nome='lib', versao='1', fornecedor='Equipe')
+        achado = AchadoComponente.objects.create(incidencia=self.i, software=software, cve_id=self.v.cve_id)
+        fontes = [DocumentoInventario.objects.create(ativo=self.a, tipo='SBOM', versao=1, escopo='escopo',
+            origem=f'fonte-{numero}', sha256=f'{numero:064x}', conteudo='{}', importado_por=self.usuario)
+            for numero in range(3)]
+        achado.fontes.add(fontes[0], fontes[2])
+        relatorio, arquivo = self.gravar_doc(self.doc)
+        anterior = consultar(self.usuario, relatorio, 0, arquivo, self.i)
+        token = assinar_contexto(self.usuario, relatorio, 0, 1, arquivo, self.i, anterior)
+        achado.fontes.remove(fontes[0])
+        achado.fontes.add(fontes[1])
+        atual = consultar(self.usuario, relatorio, 0, arquivo, self.i)
+        self.assertEqual(anterior['componentes']['itens'][0]['fontes'], atual['componentes']['itens'][0]['fontes'])
+        with self.assertRaises(ValidationError):
+            verificar_contexto(token, self.usuario, relatorio, 0, 1, arquivo, self.i)
+        novo_token = assinar_contexto(self.usuario, relatorio, 0, 1, arquivo, self.i, atual)
+        DocumentoInventario.objects.filter(pk=fontes[1].pk).update(origem='origem alterada')
+        with self.assertRaises(ValidationError):
+            verificar_contexto(novo_token, self.usuario, relatorio, 0, 1, arquivo, self.i)
+
+    def test_limite_de_fontes_do_contexto_e_explicito(self):
+        from inventario.aplicacao.identidade_scanner import MAX_FONTES_CONTEXTO
+        from inventario.models import AchadoComponente, DocumentoInventario
+        software = Software.objects.create(ativo=self.a, nome='lib', versao='1', fornecedor='Equipe')
+        achado = AchadoComponente.objects.create(incidencia=self.i, software=software, cve_id=self.v.cve_id)
+        fontes = DocumentoInventario.objects.bulk_create([DocumentoInventario(ativo=self.a, tipo='SBOM', versao=1,
+            escopo='escopo', origem='origem', sha256=f'{numero:064x}', conteudo='{}', importado_por=self.usuario)
+            for numero in range(MAX_FONTES_CONTEXTO + 1)])
+        achado.fontes.add(*fontes)
+        relatorio, arquivo = self.gravar_doc(self.doc)
+        componentes = consultar(self.usuario, relatorio, 0, arquivo, self.i)['componentes']
+        self.assertTrue(componentes['fontes_limitadas'])
+        self.assertEqual(len(componentes['fontes_sha256']), 64)
+        resposta = self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0]))
+        self.assertContains(resposta, 'mais de 200 vínculos de fontes; contexto parcial')
 
     def test_fontes_de_outro_ativo_nao_sao_exibidas(self):
         from inventario.models import AchadoComponente, DocumentoInventario

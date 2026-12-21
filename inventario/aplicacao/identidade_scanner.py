@@ -14,10 +14,11 @@ from inventario.models import AchadoComponente, DocumentoInventario, Identificad
 
 MAX_DOCUMENTOS_CPE = 5
 MAX_COMPONENTES = 20
+MAX_FONTES_CONTEXTO = 200
 
 
 def _componentes_vinculados(relatorio, indice, incidencia):
-    resultado = {'itens': [], 'limitado': False}
+    resultado = {'itens': [], 'limitado': False, 'fontes_limitadas': False, 'fontes_sha256': None}
     if (not incidencia or incidencia.ativo_id != relatorio.ativo_id or type(indice) is not int
             or not isinstance(relatorio.achados, list) or not 0 <= indice < len(relatorio.achados)):
         return resultado
@@ -51,6 +52,19 @@ def _componentes_vinculados(relatorio, indice, incidencia):
                                'importado_em': item['fonte_importada'].isoformat() if item['fonte_importada'] else None,
                            } if item['fonte_id'] is not None else None},
                            'comparacao': 'indisponivel'} for item in itens[:MAX_COMPONENTES]]
+    if resultado['itens']:
+        vinculos = AchadoComponente.fontes.through.objects.filter(
+            achadocomponente_id__in=[item['achado'] for item in resultado['itens']],
+            documentoinventario__ativo_id=relatorio.ativo_id).order_by('achadocomponente_id', 'documentoinventario_id')
+        fontes = list(vinculos.values('achadocomponente_id', 'documentoinventario_id',
+            'documentoinventario__tipo', 'documentoinventario__origem', 'documentoinventario__escopo',
+            'documentoinventario__sha256', 'documentoinventario__importado_em')[:MAX_FONTES_CONTEXTO + 1])
+        resultado['fontes_limitadas'] = len(fontes) > MAX_FONTES_CONTEXTO
+        for fonte in fontes[:MAX_FONTES_CONTEXTO]:
+            data = fonte['documentoinventario__importado_em']
+            fonte['documentoinventario__importado_em'] = data.isoformat() if data else None
+        resultado['fontes_sha256'] = hashlib.sha256(json.dumps(fontes[:MAX_FONTES_CONTEXTO],
+            sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     return resultado
 
 
