@@ -99,9 +99,12 @@ class IdentificadoresScannerTeste(BancoTeste):
         from inventario.models import AchadoComponente, DocumentoInventario
         software = Software.objects.create(ativo=self.a, nome='lib', versao='1', fornecedor='Equipe')
         achado = AchadoComponente.objects.create(incidencia=self.i, software=software, cve_id=self.v.cve_id)
-        fontes = DocumentoInventario.objects.bulk_create([DocumentoInventario(ativo=self.a, tipo='SBOM', versao=1,
-            escopo='escopo', origem='origem', sha256=f'{numero:064x}', conteudo='{}', importado_por=self.usuario)
-            for numero in range(MAX_FONTES_CONTEXTO + 1)])
+        with patch.object(type(connection.features), 'can_return_rows_from_bulk_insert', False):
+            DocumentoInventario.objects.bulk_create([DocumentoInventario(ativo=self.a, tipo='SBOM', versao=1,
+                escopo='escopo', origem='origem', sha256=f'{numero:064x}', conteudo='{}', importado_por=self.usuario)
+                for numero in range(MAX_FONTES_CONTEXTO + 1)])
+        fontes = list(DocumentoInventario.objects.filter(ativo=self.a, escopo='escopo', origem='origem').values_list('pk', flat=True))
+        self.assertEqual(len(fontes), MAX_FONTES_CONTEXTO + 1)
         achado.fontes.add(*fontes)
         relatorio, arquivo = self.gravar_doc(self.doc)
         componentes = consultar(self.usuario, relatorio, 0, arquivo, self.i)['componentes']

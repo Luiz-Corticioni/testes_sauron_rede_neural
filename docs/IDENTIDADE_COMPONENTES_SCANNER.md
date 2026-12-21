@@ -109,6 +109,9 @@ recorte: alterações além desse limite podem passar despercebidas.
 O teste geral de rotas inclui o identificador do componente; novos parâmetros
 de rota precisam de uma amostra explícita nesse teste para evitar regressões
 na construção dos URLs.
+O teste do limite de fontes não presume que `bulk_create` preenche IDs em todos
+os bancos e versões de SQLite: ele simula a ausência desse retorno e consulta
+os IDs persistidos antes de criar os vínculos.
 Uma igualdade é textual após normalização; ela não comprova instalação, origem,
 autenticidade, alcance do scan ou aplicabilidade da CVE. Uma diferença não
 comprova que são produtos distintos.
