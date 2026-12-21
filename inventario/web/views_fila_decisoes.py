@@ -75,10 +75,10 @@ def fila(request):
                        .filter(Q(ultima_classificacao__isnull=True) | Q(ultima_classificacao="INCONCLUSIVA"))[:20])
     itens = [explicar(i) for i in pagina]
     from inventario.models import AvaliacaoSSVC
-    from inventario.aplicacao.ssvc import comparar_contexto_basico, comparar_politica
+    from inventario.aplicacao.ssvc import comparar_contexto_basico, comparar_politica, conferir_contexto_historico
     ultima_ssvc = AvaliacaoSSVC.objects.filter(incidencia_id=OuterRef('incidencia_id')).order_by('-criada_em', '-pk')
     avaliacoes = AvaliacaoSSVC.objects.filter(incidencia_id__in=[item['incidencia'].pk for item in itens],
-        pk=Subquery(ultima_ssvc.values('pk')[:1])).only('incidencia_id', 'resultado', 'revisar_em', 'criada_em', 'contexto')
+        pk=Subquery(ultima_ssvc.values('pk')[:1])).only('incidencia_id', 'resultado', 'revisar_em', 'criada_em', 'contexto', 'contexto_sha256')
     ssvc_por_incidencia = {avaliacao.incidencia_id: avaliacao for avaliacao in avaliacoes}
     assinatura_ssvc = None
     if ssvc_por_incidencia:
@@ -94,6 +94,12 @@ def fila(request):
         item['ssvc_prazo_vencido'] = bool(avaliacao and avaliacao.revisar_em <= hoje)
         item['ssvc_contexto_basico'] = comparar_contexto_basico(item['incidencia'], avaliacao.contexto) if avaliacao else None
         item['ssvc_politica'] = comparar_politica(avaliacao.contexto, assinatura_ssvc) if avaliacao else None
+        if avaliacao:
+            consulta = request.GET.copy()
+            consulta['verificar_contexto'] = item['incidencia'].pk
+            item['ssvc_verificar_url'] = '?' + consulta.urlencode()
+            if request.GET.get('verificar_contexto') == item['incidencia'].pk:
+                item['ssvc_completo'] = conferir_contexto_historico(item['incidencia'], avaliacao, request.user)
     if request.user.has_perms(LEITURA_DOCUMENTOS):
         from inventario.models import DecisaoAchadoScanner, RelatorioScanner, RevisaoAchadoScanner
         from inventario.aplicacao.decisao_achado_scanner import contexto_divergente

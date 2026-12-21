@@ -158,6 +158,75 @@ class FluxoSSVC(BancoTesteComBackup):
                                     ({'politica_sha256': 'a' * 64}, None)):
                 self.assertEqual(comparar_politica(contexto, atual), 'nao_verificada')
 
+    def test_fila_confere_contexto_completo_somente_sob_demanda(self):
+        self.registrar()
+        with patch('inventario.aplicacao.ssvc.contexto_atual', wraps=contexto_atual) as calcular:
+            resposta = self.client.get('/fila-decisoes/', {'q': self.i.pk})
+            self.assertContains(resposta, 'Conferir contexto completo nesta fila')
+            calcular.assert_not_called()
+            resposta = self.client.get('/fila-decisoes/', {'q': self.i.pk, 'verificar_contexto': self.i.pk})
+            self.assertContains(resposta, 'Contexto completo conferido: sem mudança detectada')
+            self.assertEqual(calcular.call_count, 1)
+        self.a.zona_rede = 'zona-confidencial-atual'
+        self.a.save()
+        resposta = self.client.get('/fila-decisoes/', {'q': self.i.pk, 'verificar_contexto': self.i.pk})
+        self.assertContains(resposta, 'Contexto completo alterado; reavalie')
+        self.assertContains(resposta, 'Ativo')
+        self.assertNotContains(resposta, 'zona-confidencial-atual')
+
+    def test_fila_nao_expande_contexto_de_fora_da_pagina_ou_assinatura_invalida(self):
+        registro = self.registrar()
+        with patch('inventario.aplicacao.ssvc.contexto_atual', wraps=contexto_atual) as calcular:
+            self.client.get('/fila-decisoes/', {'q': self.i.pk, 'verificar_contexto': 'INC-OUTRA'})
+            calcular.assert_not_called()
+        AvaliacaoSSVC.objects.filter(pk=registro.pk).update(contexto_sha256='0' * 64)
+        resposta = self.client.get('/fila-decisoes/', {'q': self.i.pk, 'verificar_contexto': self.i.pk})
+        self.assertContains(resposta, 'Contexto completo não pôde ser verificado')
+
+    def test_fila_oculta_grupos_restritos_na_conferencia_completa(self):
+        registro = self.registrar()
+        atual = {**registro.contexto, 'relacoes_do_ativo_sha256': 'mudança'}
+        self.usuario.is_superuser = self.usuario.is_staff = False
+        self.usuario.save()
+        self.usuario.user_permissions.set(Permission.objects.filter(content_type__app_label='inventario',
+            codename__in=['view_incidencia', 'view_ativo', 'view_vulnerabilidade']))
+        self.autenticar(self.usuario)
+        with patch('inventario.aplicacao.ssvc.contexto_atual', return_value=(atual, 'f' * 64)):
+            resposta = self.client.get('/fila-decisoes/', {'q': self.i.pk, 'verificar_contexto': self.i.pk})
+        self.assertContains(resposta, 'Outros elementos de contexto não detalhados')
+        self.assertNotContains(resposta, 'Relações do ativo')
+
+    def test_fila_detecta_relacao_nova_sem_expor_evidencia_ou_alterar_historico(self):
+        from inventario.models import RelacaoAtivos
+        registro = self.registrar()
+        antes = AvaliacaoSSVC.objects.count()
+        RelacaoAtivos.objects.create(origem=self.a, destino=self.b, tipo='REDE', escopo='escopo',
+            protocolo='tcp', porta=443, fonte='documento interno', evidencia='segredo da evidência',
+            observada_em=timezone.localdate(), revisar_em=timezone.localdate() + timedelta(days=30),
+            criada_por=self.usuario, atualizada_por=self.usuario)
+        resposta = self.client.get('/fila-decisoes/', {'q': self.i.pk, 'verificar_contexto': self.i.pk})
+        self.assertContains(resposta, 'Contexto completo alterado; reavalie')
+        self.assertContains(resposta, 'Relações do ativo')
+        self.assertNotContains(resposta, 'segredo da evidência')
+        self.assertEqual(resposta['Cache-Control'], 'no-store')
+        self.assertEqual(AvaliacaoSSVC.objects.count(), antes)
+        registro.refresh_from_db()
+        self.assertNotIn('relacoes_do_ativo_sha256', registro.contexto)
+
+    def test_fila_detecta_documentos_vex_e_perimetro_no_contexto_completo(self):
+        from inventario.aplicacao.documentos import importar
+        from inventario.models import MembroPerimetro, PerimetroRelacoes
+        from tests.test_documentos_componentes import sbom, vex
+        self.registrar()
+        for documento in (sbom(), vex('affected')):
+            importar(self.a.pk, json.dumps(documento).encode(), self.usuario, 'escopo', 'origem', aplicar=True)
+        perimetro = PerimetroRelacoes.objects.create(nome='Perímetro teste', descricao='Teste local',
+            criada_por=self.usuario, atualizada_por=self.usuario)
+        MembroPerimetro.objects.create(perimetro=perimetro, ativo=self.a)
+        resposta = self.client.get('/fila-decisoes/', {'q': self.i.pk, 'verificar_contexto': self.i.pk})
+        for grupo in ('Componentes declarados e fontes', 'Declarações VEX', 'Perímetros e revisões de cobertura'):
+            self.assertContains(resposta, grupo)
+
     def test_comparacao_basica_nao_consulta_banco_com_relacoes_carregadas(self):
         from inventario.aplicacao.ssvc import comparar_contexto_basico
         from inventario.models import Incidencia

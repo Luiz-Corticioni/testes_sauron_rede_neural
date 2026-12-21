@@ -27,8 +27,13 @@ teste e não certificam versões posteriores.
   declarados e ausentes. A declaração não comprova qualidade ou revisão da fonte.
 - A fila sinaliza alterações nos campos básicos e na assinatura da política
   SSVC carregada pelo processo. Uma assinatura ausente ou inválida é indicada
-  como não verificada. Relações, perímetros e VEX não são comparados na fila;
-  o contexto completo continua na tela própria. A política é mantida em cache
+  como não verificada. A comparação completa de uma incidência da página é
+  executada somente quando o usuário a solicita; inclui relações, perímetros,
+  componentes e VEX, e exibe apenas grupos permitidos ao usuário. A listagem
+  normal não executa esse cálculo para todas as linhas. Uma assinatura histórica
+  ausente, inválida ou inconsistente com o contexto impede a comparação. A
+  conferência é pontual e não é um snapshot transacional; alterações concorrentes
+  podem exigir nova verificação. Os hashes não autenticam o registro. A política é mantida em cache
   por processo, portanto uma alteração do arquivo não é percebida até uma nova
   carga do processo. A comparação não autentica a política nem demonstra
   consistência entre workers. Os comparadores não consultam o banco para cada

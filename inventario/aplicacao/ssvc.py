@@ -83,6 +83,44 @@ def grupos_contexto_alterados(anterior, atual):
     return alterados
 
 
+def grupos_visiveis(usuario, grupos):
+    from inventario.aplicacao.cobertura import LEITURA as LEITURA_COBERTURA
+    from inventario.aplicacao.documentos import LEITURA as LEITURA_DOCUMENTOS
+    restritos = {
+        'Componente vinculado': ('inventario.view_software',),
+        'Componentes declarados e fontes': LEITURA_DOCUMENTOS,
+        'Declarações VEX': LEITURA_DOCUMENTOS,
+        'Relações do ativo': ('inventario.view_relacaoativos',),
+        'Perímetros e revisões de cobertura': LEITURA_COBERTURA,
+    }
+    visiveis = [grupo for grupo in grupos if grupo != 'Outros campos do contexto'
+                and usuario.has_perms(restritos.get(grupo, ()))]
+    if len(visiveis) != len(grupos):
+        visiveis.append('Outros elementos de contexto não detalhados')
+    return visiveis
+
+
+def conferir_contexto_historico(incidencia, avaliacao, usuario):
+    """Conferência pontual de uma avaliação, sem alterar seu registro."""
+    try:
+        anterior = avaliacao.contexto
+        assinatura = avaliacao.contexto_sha256
+        if not isinstance(anterior, dict) or not isinstance(assinatura, str) or not re.fullmatch(r'[0-9a-f]{64}', assinatura):
+            return {'estado': 'nao_verificado', 'grupos': []}
+        calculada = hashlib.sha256(json.dumps(anterior, sort_keys=True, ensure_ascii=False, allow_nan=False).encode()).hexdigest()
+        if assinatura != calculada:
+            return {'estado': 'nao_verificado', 'grupos': []}
+        atual, assinatura_atual = contexto_atual(incidencia)
+        if not isinstance(assinatura_atual, str) or not re.fullmatch(r'[0-9a-f]{64}', assinatura_atual):
+            return {'estado': 'nao_verificado', 'grupos': []}
+        if assinatura == assinatura_atual:
+            return {'estado': 'igual', 'grupos': []}
+        grupos = grupos_visiveis(usuario, grupos_contexto_alterados(anterior, atual))
+        return {'estado': 'alterado', 'grupos': grupos or ['Outros elementos de contexto não detalhados']}
+    except (OSError, ValueError, TypeError, KeyError, RecursionError):
+        return {'estado': 'nao_verificado', 'grupos': []}
+
+
 def contexto_atual(inc):
     # Somente campos relevantes: sem copiar contatos, senhas ou dados pessoais.
     v, a, s = inc.vulnerabilidade, inc.ativo, inc.software
