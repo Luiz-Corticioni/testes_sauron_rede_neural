@@ -1,10 +1,12 @@
 import copy
 import json
 import os
+import runpy
 from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from unittest import TestCase
 
 from inventario.dominio.snapshot_fila import validar
@@ -17,6 +19,18 @@ SCRIPT = RAIZ / 'scripts/backtest_fila_atual.py'
 class BacktestFilaAtual(TestCase):
     def setUp(self):
         self.dados = json.loads(FIXTURE.read_text(encoding='utf-8'))
+
+    def test_ambiente_nao_inventa_versoes_ausentes_ou_indisponiveis(self):
+        from importlib.metadata import PackageNotFoundError
+        identificar = runpy.run_path(str(SCRIPT))['identificar_ambiente']
+        with patch('importlib.metadata.version', side_effect=PackageNotFoundError):
+            ambiente = identificar()
+        self.assertTrue(all(item == {'estado': 'nao_instalado', 'versao': None}
+                            for item in ambiente['pacotes'].values()))
+        with patch('importlib.metadata.version', side_effect=OSError('indisponível')):
+            ambiente = identificar()
+        self.assertTrue(all(item == {'estado': 'indisponivel', 'versao': None}
+                            for item in ambiente['pacotes'].values()))
 
     def executar(self, dados):
         with TemporaryDirectory() as pasta:
@@ -55,6 +69,12 @@ class BacktestFilaAtual(TestCase):
             self.assertEqual(len(resultado['codigo_em_disco_antes'][caminho]), 64)
             self.assertEqual(resultado['codigo_em_disco_antes'][caminho], resultado['codigo_em_disco_depois'][caminho])
         self.assertEqual(len(resultado['entrada_sha256']), 64)
+        ambiente = resultado['ambiente_execucao']
+        self.assertTrue(ambiente['sqlite_versao'])
+        self.assertTrue(ambiente['python_implementacao'])
+        self.assertEqual(set(ambiente['pacotes']), {'Django', 'asgiref', 'sqlparse', 'tzdata'})
+        self.assertEqual(ambiente['pacotes']['Django']['estado'], 'observado')
+        self.assertEqual(ambiente['pacotes']['Django']['versao'], resultado['django'])
 
     def test_sem_eventos_e_fronteira_local_do_prazo(self):
         dados = copy.deepcopy(self.dados)

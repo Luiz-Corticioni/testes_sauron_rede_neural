@@ -96,8 +96,13 @@ verificada contra um registro histórico. O código atual é executado sobre a
 fotografia. Os arquivos observados incluem o módulo de validação JSON, lido
 após o processamento da entrada e antes da reconstrução. A lista também inclui
 os arquivos de modelos de ativo, vulnerabilidade e incidência, configuração e
-`requirements.txt`. O hash do arquivo de dependências indica o conteúdo em disco,
-não garante que as versões instaladas correspondam a ele. Essa leitura não
+`requirements.txt`. O resultado também registra implementação Python, versão
+SQLite e versões dos pacotes Django, asgiref, sqlparse e tzdata informadas pelos
+metadados locais, distinguindo pacote ausente de leitura indisponível. A versão
+de `tzdata`, quando presente, não comprova que ela foi usada em vez da base de
+fusos do sistema. Os metadados não autenticam o código carregado. O hash do
+arquivo de dependências indica o conteúdo em disco, não garante que as versões
+instaladas correspondam a ele. Essa leitura não
 abrange todos os arquivos ou dependências do processo. A fotografia e os hashes
 não provam qual código estava carregado nem que ele rodava na data histórica.
 Um teste compara a

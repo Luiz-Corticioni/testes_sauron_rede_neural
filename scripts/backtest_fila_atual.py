@@ -16,6 +16,26 @@ from inventario.dominio.snapshot_fila import validar  # noqa: E402
 from inventario.infraestrutura.ambiente_descartavel import configurar  # noqa: E402
 
 
+def identificar_ambiente():
+    """Versões declaradas por metadados locais, sem autenticar o ambiente."""
+    from importlib.metadata import PackageNotFoundError, version
+    import sqlite3
+
+    pacotes = {}
+    for nome in ('Django', 'asgiref', 'sqlparse', 'tzdata'):
+        try:
+            valor = version(nome)
+            if not isinstance(valor, str) or not 0 < len(valor) <= 200:
+                raise ValueError('Metadado de versão inválido.')
+            pacotes[nome] = {'estado': 'observado', 'versao': valor}
+        except PackageNotFoundError:
+            pacotes[nome] = {'estado': 'nao_instalado', 'versao': None}
+        except (OSError, ValueError, TypeError):
+            pacotes[nome] = {'estado': 'indisponivel', 'versao': None}
+    return {'sqlite_versao': sqlite3.sqlite_version, 'python_implementacao': sys.implementation.name,
+            'pacotes': pacotes}
+
+
 def executar(dados, orcamento, seed):
     corte, fuso, atingidas = validar(dados, orcamento, seed)
     codigos = ('scripts/backtest_fila_atual.py', 'inventario/dominio/snapshot_fila.py',
@@ -113,6 +133,7 @@ def executar(dados, orcamento, seed):
                               'coerentes_antigos': epss_antigos},
             'ordem_fila': [{'incidencia': pk, 'regra': regra} for pk, regra in fila], 'estrategias': resultado,
             'python': sys.version.split()[0], 'django': django.get_version(), 'banco': 'sqlite_temporario',
+            'ambiente_execucao': identificar_ambiente(),
             'codigo_em_disco_antes': antes, 'codigo_em_disco_depois': depois,
             'estado_codigo_em_disco': 'sem_alteracao_detectada' if antes == depois else 'alteracao_detectada',
             'aviso': 'Fotografia e eventos declarados; não comprovam exploração, causalidade ou representatividade.'}
