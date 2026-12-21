@@ -106,6 +106,9 @@ conteúdo na listagem. Usuários sem acesso à revisão continuam sujeitos às
 permissões de leitura. A navegação preserva o arquivo selecionado quando ele
 pertence ao relatório. A assinatura continua limitada aos 200 vínculos do
 recorte: alterações além desse limite podem passar despercebidas.
+O teste geral de rotas inclui o identificador do componente; novos parâmetros
+de rota precisam de uma amostra explícita nesse teste para evitar regressões
+na construção dos URLs.
 Uma igualdade é textual após normalização; ela não comprova instalação, origem,
 autenticidade, alcance do scan ou aplicabilidade da CVE. Uma diferença não
 comprova que são produtos distintos.

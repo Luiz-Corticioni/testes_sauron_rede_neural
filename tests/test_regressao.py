@@ -56,7 +56,7 @@ class Regressao(BancoTeste):
                     kwargs[chave] = self.i.pk
                 elif chave == "slug":
                     kwargs[chave] = "atlas"
-                elif chave in ("indice", "execucao_id", "origem_pk"):
+                elif chave in ("indice", "execucao_id", "origem_pk", "componente_id"):
                     kwargs[chave] = 0
                 elif chave == "pk":
                     nome = padrao.name
@@ -70,6 +70,8 @@ class Regressao(BancoTeste):
                         kwargs[chave] = existente.pk if existente else (999 if modelo._meta.pk.get_internal_type() in {"BigAutoField", "AutoField"} else "INEXISTENTE")
                     else:
                         kwargs[chave] = obj.pk if padrao.pattern.converters[chave].__class__.__name__ != "IntConverter" else 999
+                else:
+                    self.fail(f"Adicione uma amostra para o parâmetro {chave!r} da rota {padrao.name!r}.")
             with self.subTest(rota=padrao.name):
                 resposta = self.client.get(reverse(padrao.name, kwargs=kwargs))
                 self.assertIn(resposta.status_code, [200, 302, 400, 404, 405, 422, 503])
