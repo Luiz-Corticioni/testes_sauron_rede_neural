@@ -27,6 +27,13 @@ def fila(request):
         return resposta
     qs = buscar(consultar_fila(politica), request.GET,
                 ("id", "ativo__hostname", "ativo__nome", "vulnerabilidade__cve_id"))
+    ids = request.GET.getlist('incidencia')
+    incidencia_filtro = ids[0].strip() if len(ids) == 1 else ''
+    incidencia_invalida = len(ids) > 1 or len(incidencia_filtro) > Incidencia._meta.pk.max_length
+    if incidencia_invalida:
+        qs = qs.none()
+    elif incidencia_filtro:
+        qs = qs.filter(pk=incidencia_filtro)
     status = request.GET.get("status", "")
     decisao = request.GET.get("decisao", "")
     status_validos = [valor for valor, _ in Incidencia.Status.choices if valor != Incidencia.Status.CORRIGIDA]
@@ -123,6 +130,8 @@ def fila(request):
     resposta = render(request, "inventario/fila_decisoes.html", {
         "itens": itens, "pagina": pagina,
         "busca": request.GET.get("q", "").strip()[:100],
+        'incidencia_filtro': incidencia_filtro[:Incidencia._meta.pk.max_length],
+        'incidencia_invalida': incidencia_invalida,
         "status_filtro": status, "decisao_filtro": decisao,
         "status_opcoes": [(valor, rotulo) for valor, rotulo in Incidencia.Status.choices if valor in status_validos],
         "parametros": parametros.urlencode(),

@@ -42,6 +42,12 @@ nem uma alteração automática do estado de tratamento da incidência.
    fluxos e permissões. O histórico não afirma que uma mudança posterior de
    estado utilizou esta evidência: isso precisa ser declarado no tratamento.
 
+Na revisão do achado, cada incidência candidata possui um link para sua seleção
+exata na fila. O filtro não altera estado ou prioridade e combina-se aos demais
+filtros. A fila não inclui incidências corrigidas; uma seleção vazia também pode
+decorrer de outros filtros ou de um identificador inválido, sem demonstrar que
+a incidência não existe. O link não confirma que o achado é aplicável.
+
 Na fila, quem possui leitura de documentos vê também a última decisão de scanner
 registrada para cada incidência exibida e um link ao relatório. Ela é histórica,
 pode pertencer a uma revisão ultrapassada ou contexto que mudou, e não altera

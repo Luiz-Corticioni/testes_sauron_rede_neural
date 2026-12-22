@@ -67,6 +67,9 @@ grafo e análise. Os percursos não transportam automaticamente o contexto; a
 ficha de ativo oferece separadamente um atalho que o pré-seleciona na importação
 de scanner. A pessoa ainda precisa conferir ativo e premissas em cada etapa;
 seleção não implica registro ou decisão. A avaliação com usuários continua pendente.
+Na revisão do scanner, um link seleciona a incidência por identificador exato na
+fila; registros corrigidos ficam fora da fila e uma seleção vazia não comprova
+que a incidência não exista.
 
 1. **Base operacional:** [ensaio de Docker, PostgreSQL e restauração](ENSAIO_HUB_FASE1_2026-12-06.md) local concluído; recuperação operacional, TLS e servidor real pendentes.
 2. **Fluxo de trabalho:** [importação, comparação e revisão Trivy](FLUXO_HUB_TRIVY.md), com ensaio de dois relatórios reais de laboratório. Faltam dados organizacionais autorizados e avaliação por pessoas.
