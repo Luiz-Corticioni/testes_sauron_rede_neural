@@ -84,6 +84,9 @@ multiempresa ao produto.
 
 O [ensaio local de 14/12](ENSAIO_FILA_POSTGRES_2026-12-14.md) registra os commits
 e resultados recentes das suítes nos dois bancos e da paridade sintética.
+O [ensaio de integração do hub de 22/12](ENSAIO_HUB_INTEGRACAO_2026-12-22.md)
+registra as jornadas, os testes completos em SQLite e os testes direcionados em
+PostgreSQL, com seus limites.
 
 Os testes locais e a construção de imagem reduzem incertezas; não demonstram
 ausência de defeitos, segurança completa, nem uso simultâneo em produção.
