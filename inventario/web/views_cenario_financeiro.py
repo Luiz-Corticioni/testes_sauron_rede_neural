@@ -12,6 +12,7 @@ from inventario.infraestrutura.limite_simulacoes import LimiteSimulacoes
 from inventario.models import Ativo, CenarioFinanceiro, ExecucaoSensibilidade
 from inventario.models.cenario_financeiro import CONFIANCA_PREMISSAS, GRUPOS_PREMISSAS
 from inventario.web.paginacao import paginar
+from inventario.web.contexto_navegacao import ativo_sugerido
 
 ERRO_PREMISSAS = 'Não foi possível validar as premissas do cenário; revise os dados registrados.'
 
@@ -145,12 +146,13 @@ def lista(request):
 
 @require_http_methods(["GET", "POST"])
 def novo(request):
-    form = CenarioForm(request.POST or None)
+    ativo, contexto_invalido = ativo_sugerido(request)
+    form = CenarioForm(request.POST or None, initial={'ativo': ativo} if ativo else None)
     if request.method == "POST" and form.is_valid():
         cenario = criar_cenario(form.save(commit=False), request.user)
         messages.success(request, "Cenário registrado. Suas premissas não são previsão de perda.")
         return redirect("cenario_financeiro_detalhe", pk=cenario.pk)
-    return render(request, "inventario/cenario_financeiro_form.html", {"form": form})
+    return render(request, "inventario/cenario_financeiro_form.html", {"form": form, 'contexto_invalido': contexto_invalido})
 
 
 @require_http_methods(["GET", "POST"])

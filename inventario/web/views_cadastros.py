@@ -133,6 +133,8 @@ def detalhe_ativo(request, pk):
     contexto = ficha_ativo(ativo, request.user)
     from inventario.aplicacao.documentos import ESCRITA as DOCUMENTOS_ESCRITA
     contexto['pode_importar_scanner'] = request.user.has_perms(DOCUMENTOS_ESCRITA)
+    contexto['pode_criar_cenario'] = request.user.has_perms(('inventario.view_ativo',
+        'inventario.view_cenariofinanceiro', 'inventario.add_cenariofinanceiro'))
     if "qualidade" in contexto and request.GET.get("qualidade_perimetro"):
         from django.core.exceptions import ObjectDoesNotExist, ValidationError
         from inventario.aplicacao.qualidade_dados import qualidade_ativo

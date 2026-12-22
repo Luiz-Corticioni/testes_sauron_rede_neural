@@ -159,6 +159,11 @@ A ficha oferece a contas com permissão de importação um link que pré-selecio
 o ativo na entrada de scanner. O parâmetro é uma sugestão validada, não uma
 gravação: a pessoa ainda fornece o relatório e confirma a prévia, que vincula
 o ativo escolhido ao conteúdo. Alterar o ativo exige nova prévia.
+A ficha também pode abrir a criação de um cenário financeiro com o ativo
+pré-selecionado para quem possui as permissões do cenário. A seleção não cria
+o cenário nem preenche premissas; custos, probabilidade e origem continuam
+dependendo de declaração e revisão humanas. Parâmetros inválidos ou repetidos
+não selecionam ativo, e o formulário submetido determina a escolha final.
 
 A ficha reúne vínculos de incidências, procedência de documentos e scanners,
 relações e cenários conforme as permissões. A seção de serviços consulta até 20

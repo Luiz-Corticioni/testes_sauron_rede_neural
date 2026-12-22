@@ -15,6 +15,7 @@ from inventario.aplicacao.cobertura import LEITURA as LEITURA_COBERTURA
 from inventario.dominio.contrato_scanner import PERFIS_SCANNER
 from inventario.models import AchadoComponente, Ativo, DecisaoAchadoScanner, Incidencia, RelatorioScanner, RevisaoAchadoScanner, ServicoNegocio
 from inventario.web.paginacao import paginar
+from inventario.web.contexto_navegacao import ativo_sugerido
 
 
 class ScannerForm(forms.Form):
@@ -64,14 +65,10 @@ def comparacao(request):
 @require_http_methods(["GET", "POST"])
 def importar(request):
     inicial = {}
-    contexto_invalido = False
+    ativo, contexto_invalido = ativo_sugerido(request)
+    if ativo:
+        inicial['ativo'] = ativo
     formato_invalido = False
-    if request.method == 'GET' and 'ativo' in request.GET:
-        ids = request.GET.getlist('ativo')
-        if len(ids) == 1 and len(ids[0]) <= 7 and Ativo.objects.filter(pk=ids[0]).exists():
-            inicial['ativo'] = ids[0]
-        else:
-            contexto_invalido = True
     if request.method == 'GET' and 'formato' in request.GET:
         formatos = request.GET.getlist('formato')
         if len(formatos) == 1 and formatos[0] in {perfil.codigo for perfil in PERFIS_SCANNER}:

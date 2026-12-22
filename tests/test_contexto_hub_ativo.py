@@ -51,6 +51,34 @@ class ContextoHubAtivoTeste(BancoTeste):
         resposta = self.client.post(reverse('scanner_importar') + '?formato=osv', {'formato': 'grype'})
         self.assertEqual(resposta.context['form']['formato'].value(), 'grype')
 
+    def test_ativo_abre_cenario_financeiro_com_contexto_sem_criar_registro(self):
+        from inventario.models import CenarioFinanceiro
+        ficha = self.client.get(reverse('detalhe_ativo', args=[self.a.pk]))
+        self.assertContains(ficha, reverse('cenario_financeiro_novo') + '?ativo=' + self.a.pk)
+        antes = CenarioFinanceiro.objects.count()
+        resposta = self.client.get(reverse('cenario_financeiro_novo'), {'ativo': self.a.pk})
+        self.assertEqual(resposta.context['form']['ativo'].value(), self.a.pk)
+        self.assertEqual(CenarioFinanceiro.objects.count(), antes)
+        resposta = self.client.post(reverse('cenario_financeiro_novo') + '?ativo=' + self.a.pk, {'ativo': self.b.pk})
+        self.assertEqual(resposta.context['form']['ativo'].value(), self.b.pk)
+        self.assertEqual(CenarioFinanceiro.objects.count(), antes)
+
+    def test_contexto_invalido_ou_repetido_nao_seleciona_ativo(self):
+        for rota in ('scanner_importar', 'cenario_financeiro_novo'):
+            for query in ('?ativo=naoexiste', '?ativo=' + self.a.pk + '&ativo=' + self.b.pk):
+                with self.subTest(rota=rota, query=query):
+                    resposta = self.client.get(reverse(rota) + query)
+                    self.assertContains(resposta, 'Ativo informado não encontrado ou inválido')
+                    self.assertIsNone(resposta.context['form']['ativo'].value())
+
+    def test_sem_permissao_financeira_ficha_nao_oferece_novo_cenario(self):
+        usuario = get_user_model().objects.create_user('leitor-sem-financeiro')
+        usuario.user_permissions.add(Permission.objects.get(content_type__app_label='inventario', codename='view_ativo'))
+        self.autenticar(usuario)
+        ficha = self.client.get(reverse('detalhe_ativo', args=[self.a.pk]))
+        self.assertNotContains(ficha, reverse('cenario_financeiro_novo'))
+        self.assertEqual(self.client.get(reverse('cenario_financeiro_novo'), {'ativo': self.a.pk}).status_code, 403)
+
     def test_sem_permissoes_de_importacao_ficha_nao_oferece_atalho(self):
         usuario = get_user_model().objects.create_user('leitor-sem-importacao')
         usuario.user_permissions.add(Permission.objects.get(content_type__app_label='inventario', codename='view_ativo'))
