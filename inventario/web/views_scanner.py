@@ -12,6 +12,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from inventario.aplicacao.scanner import LIMITE, extrair_relatorio, gravar, registrar_falha, revisar
 from inventario.aplicacao.comparacao_scanner import comparar_relatorios
 from inventario.aplicacao.cobertura import LEITURA as LEITURA_COBERTURA
+from inventario.dominio.contrato_scanner import PERFIS_SCANNER
 from inventario.models import AchadoComponente, Ativo, DecisaoAchadoScanner, Incidencia, RelatorioScanner, RevisaoAchadoScanner, ServicoNegocio
 from inventario.web.paginacao import paginar
 
@@ -20,7 +21,7 @@ class ScannerForm(forms.Form):
     ativo = forms.ModelChoiceField(queryset=Ativo.objects.all())
     escopo = forms.CharField(max_length=200, label="Escopo examinado")
     origem = forms.CharField(max_length=200, label="Origem do relatório")
-    formato = forms.ChoiceField(choices=[('trivy', 'Trivy JSON'), ('osv', 'OSV-Scanner JSON'), ('grype', 'Grype JSON')], required=False, initial='trivy')
+    formato = forms.ChoiceField(choices=[(perfil.codigo, f'{perfil.nome} JSON') for perfil in PERFIS_SCANNER], required=False, initial='trivy')
     observado_em = forms.CharField(required=False, max_length=40, label='Data observada (OSV ou Grype)',
         help_text='Para OSV e Grype, declare a data da varredura com fuso, por exemplo 2026-11-18T10:30:00-03:00. Para Trivy, usa-se a data do arquivo.')
     arquivo = forms.FileField(label="Relatório JSON (até 2 MB)")
@@ -64,12 +65,19 @@ def comparacao(request):
 def importar(request):
     inicial = {}
     contexto_invalido = False
+    formato_invalido = False
     if request.method == 'GET' and 'ativo' in request.GET:
         ids = request.GET.getlist('ativo')
         if len(ids) == 1 and len(ids[0]) <= 7 and Ativo.objects.filter(pk=ids[0]).exists():
             inicial['ativo'] = ids[0]
         else:
             contexto_invalido = True
+    if request.method == 'GET' and 'formato' in request.GET:
+        formatos = request.GET.getlist('formato')
+        if len(formatos) == 1 and formatos[0] in {perfil.codigo for perfil in PERFIS_SCANNER}:
+            inicial['formato'] = formatos[0]
+        else:
+            formato_invalido = True
     form = ScannerForm(request.POST or None, request.FILES or None, initial=inicial)
     previa = None
     if request.method == "POST" and form.is_valid():
@@ -109,6 +117,7 @@ def importar(request):
     elif request.method == "POST" and request.FILES.get('arquivo'):
         registrar_falha(request.POST.get('formato', ''), 'formulario', request.user)
     return render(request, "inventario/scanner.html", {"form": form, "previa": previa, "contexto_invalido": contexto_invalido,
+        "formato_invalido": formato_invalido,
         "relatorios": RelatorioScanner.objects.select_related("ativo").all()[:50]})
 
 

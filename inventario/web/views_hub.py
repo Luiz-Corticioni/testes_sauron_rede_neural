@@ -11,6 +11,7 @@ from inventario.aplicacao.documentos import ESCRITA as DOCUMENTOS_ESCRITA, LEITU
 from inventario.aplicacao.observacoes import IMPORTAR as IMPORTAR_OBSERVACOES, LEITURA as OBSERVACOES
 from inventario.aplicacao.tickets import PERMISSOES_TICKET
 from inventario.hub.modulos import modulos_visiveis, percursos_visiveis
+from inventario.dominio.contrato_scanner import PERFIS_SCANNER
 from inventario.models import RegistroAuditoria
 
 
@@ -20,9 +21,11 @@ def catalogo(request):
     visiveis = modulos_visiveis(usuario)
     integracoes = []
     if usuario.has_perms(DOCUMENTOS_LEITURA):
-        integracoes.append({'titulo': 'Trivy, OSV-Scanner e Grype', 'estado': 'Importação de arquivos offline',
-            'detalhe': 'Perfis e formatos aceitos são limitados; a presença de um achado não confirma aplicabilidade.',
-            'rota': 'scanner_importar' if usuario.has_perms(DOCUMENTOS_ESCRITA) else 'scanner_comparar'})
+        pode_importar = usuario.has_perms(DOCUMENTOS_ESCRITA)
+        for perfil in PERFIS_SCANNER:
+            integracoes.append({'titulo': perfil.nome, 'estado': 'Importação de arquivos offline',
+                'detalhe': perfil.detalhe, 'rota': 'scanner_importar' if pode_importar else None,
+                'formato': perfil.codigo if pode_importar else None})
     if usuario.has_perms(OBSERVACOES):
         habilitado = settings.SAURON_IMPORTACAO_OBSERVACOES_ENABLED
         integracoes.append({'titulo': 'Observações e Wazuh',

@@ -9,6 +9,24 @@ from inventario.dominio.contrato_scanner import ResultadoExtracaoScanner
 
 
 class ContratoScannerTeste(SimpleTestCase):
+    def test_perfis_catalogados_possuem_extrator_funcional(self):
+        from inventario.dominio.contrato_scanner import PERFIS_SCANNER
+        exemplos = {
+            'trivy': {'SchemaVersion': 2, 'CreatedAt': '2026-01-01T12:00:00Z', 'Results': [
+                {'Vulnerabilities': [{'VulnerabilityID': 'CVE-2024-12345', 'PkgName': 'lib', 'InstalledVersion': '1'}]}]},
+            'osv': {'results': [{'packages': [{'package': {'name': 'lib', 'version': '1', 'ecosystem': 'PyPI'},
+                'vulnerabilities': [{'id': 'CVE-2024-12345'}]}]}]},
+            'grype': {'matches': [{'vulnerability': {'id': 'CVE-2024-12345'},
+                                   'artifact': {'name': 'lib', 'version': '1'}}]},
+        }
+        codigos = [perfil.codigo for perfil in PERFIS_SCANNER]
+        self.assertEqual(len(codigos), len(set(codigos)))
+        self.assertEqual(set(codigos), set(exemplos))
+        for codigo, exemplo in exemplos.items():
+            with self.subTest(formato=codigo):
+                resultado = extrair_relatorio(json.dumps(exemplo).encode(), codigo, '2026-01-01T12:00:00Z')
+                self.assertEqual(resultado.achados[0]['cve'], 'CVE-2024-12345')
+
     def test_trivy_preserva_tupla_e_assinatura(self):
         conteudo = json.dumps({'SchemaVersion': 2, 'CreatedAt': '2026-01-01T12:00:00Z', 'Results': [
             {'Vulnerabilities': [{'VulnerabilityID': 'CVE-2024-12345', 'PkgName': 'lib', 'InstalledVersion': '1'}]}]}).encode()

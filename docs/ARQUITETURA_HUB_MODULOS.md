@@ -105,6 +105,14 @@ criam decisões ou confirmam impacto automaticamente. Cada rota continua sendo
 responsável por sua própria autorização. Os perfis aceitos para importação de
 scanner são delimitados e incluem Trivy, OSV-Scanner e Grype.
 
+O catálogo descreve cada perfil de scanner separadamente, com indicação de como
+a data é obtida e se a comparação de relatórios existe. Nome, código e descrição
+dos perfis ficam em `inventario/dominio/contrato_scanner.py`; o formulário e o
+catálogo usam esse registro. Testes exercitam cada extrator com dados sintéticos.
+O registro não é um sistema de plugins e não verifica instalações nem conexões
+com essas ferramentas. A escolha no catálogo apenas pré-seleciona o formato;
+prévia e confirmação continuam necessárias.
+
 A página `hub/`, acessível pelo menu **Áreas do Alethion**, apresenta áreas e
 integrações visíveis conforme as permissões da conta. Os estados de Wazuh, Jira e
 GLPI refletem apenas a configuração local; a página não consulta os fornecedores

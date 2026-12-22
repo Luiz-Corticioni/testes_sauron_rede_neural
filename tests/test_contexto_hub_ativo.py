@@ -42,6 +42,15 @@ class ContextoHubAtivoTeste(BancoTeste):
         resposta = self.client.post(reverse('scanner_importar') + '?ativo=' + self.a.pk, {'ativo': self.b.pk})
         self.assertEqual(resposta.context['form']['ativo'].value(), self.b.pk)
 
+    def test_formato_e_ativo_podem_ser_sugeridos_sem_afetar_o_post(self):
+        resposta = self.client.get(reverse('scanner_importar'), {'ativo': self.a.pk, 'formato': 'osv'})
+        self.assertEqual(resposta.context['form']['ativo'].value(), self.a.pk)
+        self.assertEqual(resposta.context['form']['formato'].value(), 'osv')
+        resposta = self.client.get(reverse('scanner_importar'), {'formato': 'outro'})
+        self.assertContains(resposta, 'Formato informado inválido')
+        resposta = self.client.post(reverse('scanner_importar') + '?formato=osv', {'formato': 'grype'})
+        self.assertEqual(resposta.context['form']['formato'].value(), 'grype')
+
     def test_sem_permissoes_de_importacao_ficha_nao_oferece_atalho(self):
         usuario = get_user_model().objects.create_user('leitor-sem-importacao')
         usuario.user_permissions.add(Permission.objects.get(content_type__app_label='inventario', codename='view_ativo'))

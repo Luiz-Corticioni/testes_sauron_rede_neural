@@ -12,13 +12,28 @@ class CatalogoHubTeste(BancoTeste):
         percursos = pagina.context['percursos']
         self.assertEqual([p['titulo'] for p in percursos], ['Evidência até decisão', 'Contexto até análise'])
         self.assertContains(pagina, 'não é transferida automaticamente')
-        self.assertContains(pagina, 'Trivy, OSV-Scanner e Grype')
+        for nome in ('Trivy', 'OSV-Scanner', 'Grype'):
+            self.assertContains(pagina, nome)
         for percurso in percursos:
             for etapa in percurso['etapas']:
                 with self.subTest(etapa=etapa['titulo']):
                     self.assertIsNotNone(etapa['rota'])
                     self.assertContains(pagina, reverse(etapa['rota']))
                     self.assertEqual(self.client.get(reverse(etapa['rota'])).status_code, 200)
+
+    def test_catalogo_identifica_cada_perfil_e_abre_formulario_correspondente(self):
+        from inventario.dominio.contrato_scanner import PERFIS_SCANNER
+        from inventario.web.views_scanner import ScannerForm
+        pagina = self.client.get(reverse('hub_catalogo'))
+        self.assertEqual(list(ScannerForm.base_fields['formato'].choices),
+                         [(perfil.codigo, f'{perfil.nome} JSON') for perfil in PERFIS_SCANNER])
+        for perfil in PERFIS_SCANNER:
+            with self.subTest(perfil=perfil.codigo):
+                url = reverse('scanner_importar') + '?formato=' + perfil.codigo
+                self.assertContains(pagina, url)
+                resposta = self.client.get(url)
+                self.assertEqual(resposta.context['form']['formato'].value(), perfil.codigo)
+        self.assertContains(pagina, 'Comparação entre relatórios ainda não está disponível')
 
     def test_percurso_parcial_informa_etapas_indisponiveis_sem_link(self):
         usuario = get_user_model().objects.create_user('leitor-percurso')
