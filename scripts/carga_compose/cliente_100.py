@@ -47,13 +47,24 @@ def selecionar_usuarios(dados, total, concorrencia):
 
 def resumir_etapas(saidas):
     resultado = {}
-    for etapa in ('csrf_login', 'barreira', 'senha', 'csrf_mfa', 'mfa', 'guia', 'admin'):
+    for etapa in ('csrf_login', 'barreira', 'senha', 'csrf_mfa', 'mfa', 'guia', 'api_ativos', 'admin'):
         valores = sorted(saida[2][etapa] for saida in saidas if etapa in saida[2])
         if valores:
             resultado[etapa] = {'amostras': len(valores), 'p50_s': round(statistics.median(valores), 3),
                                 'p95_s': round(percentil95(valores), 3),
                                 'max_s': round(valores[-1], 3)}
     return resultado
+
+
+def resposta_inventario_valida(codigo, corpo):
+    if codigo != 200:
+        return False
+    try:
+        dados = json.loads(corpo)
+    except (ValueError, TypeError):
+        return False
+    return (isinstance(dados, dict) and type(dados.get('total')) is int
+            and isinstance(dados.get('resultados'), list))
 
 
 def resumir_janelas_mfa(saidas):
@@ -73,7 +84,8 @@ def resumir_janelas_mfa(saidas):
 def resumir_correlacao(requisicoes, log):
     """Correlaciona em memória sem devolver IDs ou linhas individuais."""
     permitidas = {('GET', '/entrar/'), ('POST', '/entrar/'), ('GET', '/mfa/'),
-                  ('POST', '/mfa/'), ('GET', '/guia/'), ('GET', '/admin/auth/user/')}
+                  ('POST', '/mfa/'), ('GET', '/guia/'), ('GET', '/api/v1/ativos/'),
+                  ('GET', '/admin/auth/user/')}
     servidores, invalidas = {}, 0
     for linha in log.splitlines():
         partes = linha.split()
@@ -196,6 +208,9 @@ def main():
             codigo, _ = medir('guia', lambda: pedir("/guia/"))
             if codigo != 200:
                 return resultado(f"guia HTTP {codigo}")
+            codigo, corpo = medir('api_ativos', lambda: pedir('/api/v1/ativos/'))
+            if not resposta_inventario_valida(codigo, corpo):
+                return resultado(f"api_ativos resposta inválida HTTP {codigo}")
             administrador = int(usuario["username"].removeprefix("bench-")) < 4
             codigo, _ = medir('admin', lambda: pedir("/admin/auth/user/"))
             esperado = 200 if administrador else 403

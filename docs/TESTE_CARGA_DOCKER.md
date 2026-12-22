@@ -2,7 +2,15 @@
 
 [Documentação](README.md) · [Resultados observados](RELATORIO_DOCKER_CURADORIA_2026-11-15.md)
 
-O procedimento cria 100 contas **sintéticas** num banco descartável próprio: quatro superusuários e 96 integrantes de Operadores. O cliente aguarda 100 requisições GET da página de login e depois libera simultaneamente as requisições de senha. Cada fluxo conclui TOTP e verifica acesso à administração (200 para os quatro administradores; 403 para os operadores). O alvo do cliente é fixo em `127.0.0.1:2230`. As contagens e tempos não contêm senhas; p50/p95 incluem espera na barreira e duração do fluxo completo, não apenas o tempo individual do hash.
+O procedimento cria 100 contas **sintéticas** num banco descartável próprio: quatro superusuários e 96 integrantes de Operadores. O cliente sincroniza as requisições de senha por grupos segundo a concorrência escolhida. Cada fluxo conclui TOTP, consulta a API protegida de ativos e verifica acesso à administração (200 para os quatro administradores; 403 para os operadores). A página do guia também é consultada, mas é pública e seu HTTP 200 não comprova autenticação. O alvo do cliente é fixo em `127.0.0.1:2230`. As contagens e tempos não contêm senhas; p50/p95 incluem espera na barreira e duração do fluxo completo, não apenas o tempo individual do hash.
+
+Em uma verificação funcional local do cliente atualizado com PostgreSQL 16,
+10 contas sintéticas (concorrência 5) concluíram o fluxo, incluindo quatro
+administradores e seis operadores. Aplicação e cliente compartilharam o mesmo
+contêiner, sem limites de recursos equivalentes aos do Compose; esse resultado
+confirma o fluxo exercitado, não a capacidade ou a configuração de produção.
+Os ensaios anteriores não consultavam a API protegida e seus tempos não são
+diretamente comparáveis aos do cliente atualizado.
 
 Também é possível exercitar as primeiras 10 ou 20 contas sintéticas ordenadas
 com `--usuarios 10 --concorrencia 5`, por exemplo. A fixture continua exigindo

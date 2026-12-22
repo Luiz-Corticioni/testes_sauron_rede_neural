@@ -8,6 +8,24 @@ from .base import BancoTeste
 
 
 class SegurancaCargaCompose(BancoTeste):
+    def test_verificacao_de_sessao_exige_api_autorizada_e_json_de_inventario(self):
+        caminho = Path(__file__).resolve().parents[1] / 'scripts' / 'carga_compose' / 'cliente_100.py'
+        validar = runpy.run_path(str(caminho))['resposta_inventario_valida']
+        resposta = self.client.get('/api/v1/ativos/')
+        self.assertTrue(validar(resposta.status_code, resposta.content))
+        sessao = self.client.session
+        sessao.pop('otp_device_id', None)
+        sessao.save()
+        resposta = self.client.get('/api/v1/ativos/')
+        self.assertEqual(resposta.status_code, 403)
+        self.assertFalse(validar(resposta.status_code, resposta.content))
+        self.client.logout()
+        resposta = self.client.get('/api/v1/ativos/')
+        self.assertEqual(resposta.status_code, 401)
+        self.assertFalse(validar(resposta.status_code, resposta.content))
+        for corpo in ('<html>login</html>', '{}', '{"total": true, "resultados": []}'):
+            self.assertFalse(validar(200, corpo))
+
     def test_fixture_recusa_execucao_sem_habilitacao_e_banco_com_dados(self):
         caminho = Path(__file__).resolve().parents[1] / "scripts" / "carga_compose" / "preparar.py"
         antes = get_user_model().objects.count()
