@@ -141,8 +141,14 @@ def detalhe(request, pk):
     from inventario.aplicacao.contexto_achado_scanner import associar_candidatos
     associar_candidatos(request.user, relatorio, navegacao['pagina'].object_list)
     arquivos = list(relatorio.arquivos_origem.select_related('recebido_por')[:21])
+    servicos, servicos_limitados = None, False
+    if request.user.has_perms((*LEITURA_COBERTURA, 'inventario.view_serviconegocio')):
+        encontrados = list(ServicoNegocio.objects.filter(
+            perimetro__membros__ativo_id=relatorio.ativo_id).order_by('nome', 'pk')[:21])
+        servicos, servicos_limitados = encontrados[:20], len(encontrados) > 20
     resposta = render(request, "inventario/scanner_detalhe.html", {"relatorio": relatorio, "escolhas": escolhas,
         "estado": filtro, "resumo": resumo, "arquivos": arquivos[:20], "arquivos_limitados": len(arquivos) > 20,
+        'servicos_associados': servicos, 'servicos_limitados': servicos_limitados,
         **navegacao})
     resposta['Cache-Control'] = 'no-store'
     return resposta

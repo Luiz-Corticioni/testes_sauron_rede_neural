@@ -18,6 +18,10 @@ nem uma alteração automática do estado de tratamento da incidência.
    da SBOM é comparado apenas textualmente com o cadastro, não com o scanner.
    Consulte [os limites de identidade](IDENTIDADE_COMPONENTES_SCANNER.md). A
    origem e o hash não autenticam o arquivo; consulte os documentos do ativo.
+   O relatório também aponta para a ficha do ativo e, quando a conta possui as
+   permissões necessárias, para até 20 serviços cujo perímetro inclui esse
+   ativo. A lista sinaliza truncamento; a associação não comprova que o serviço
+   foi examinado ou afetado.
 3. Registre uma revisão aplicável, não aplicável ou inconclusiva, com justificativa.
 4. Na mesma tela, selecione uma incidência do mesmo ativo e CVE, o hash do arquivo
    revisado e a decisão: encaminhar para tratamento, investigar mais ou considerar
