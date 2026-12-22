@@ -1,6 +1,6 @@
 """Catálogo de áreas existentes; cada acesso mantém suas próprias permissões."""
 from inventario.aplicacao.cobertura import LEITURA as COBERTURA
-from inventario.aplicacao.documentos import LEITURA as DOCUMENTOS
+from inventario.aplicacao.documentos import ESCRITA as DOCUMENTOS_ESCRITA, LEITURA as DOCUMENTOS
 from inventario.aplicacao.fair import LEITURA as FAIR
 from inventario.aplicacao.investigacoes import LEITURA as INVESTIGACOES
 from inventario.aplicacao.relacoes import LEITURA as RELACOES
@@ -60,4 +60,32 @@ def modulos_visiveis(usuario):
                     if usuario.has_perms(permissoes)]
         if visiveis:
             resultado.append({'nome': nome, 'slug': nome.lower(), 'funcao': funcao, 'descricao': descricao, 'acessos': visiveis})
+    return resultado
+
+
+# Percursos de navegação: as etapas apontam para operações existentes e não
+# transportam seleção, dados ou decisões automaticamente entre as áreas.
+PERCURSOS = (
+    ('Evidência até decisão', 'Da identificação do ativo à revisão humana.', (
+        ('Identificar o ativo', 'Confira o cadastro que receberá a evidência.', 'ativos', ('inventario.view_ativo',)),
+        ('Importar relatório', 'Envie e revise um relatório offline associado ao ativo.', 'scanner_importar', DOCUMENTOS_ESCRITA),
+        ('Priorizar a incidência', 'Consulte a fila; a importação não confirma tratamento.', 'fila_decisoes', FILA),
+        ('Investigar e registrar', 'Abra uma incidência para acessar sua trilha investigativa.', 'incidencias', INVESTIGACOES),
+    )),
+    ('Contexto até análise', 'Relacione serviços, dependências e premissas para uma discussão de impacto.', (
+        ('Identificar serviços', 'Confira serviços e perímetros declarados.', 'servicos_negocio', (*COBERTURA, 'inventario.view_serviconegocio')),
+        ('Explorar relações', 'Examine o grafo e a evidência das relações declaradas.', 'grafo_relacoes', RELACOES),
+        ('Explorar cenários', 'Informe e revise as premissas antes de simular.', 'montecarlo', RISCO),
+        ('Comunicar resultados', 'Consulte a visão executiva com suas limitações.', 'visao_executiva', EXECUTIVO),
+    )),
+)
+
+
+def percursos_visiveis(usuario):
+    resultado = []
+    for titulo, descricao, etapas in PERCURSOS:
+        itens = [{'titulo': nome, 'descricao': texto, 'rota': rota if usuario.has_perms(permissoes) else None}
+                 for nome, texto, rota, permissoes in etapas]
+        if any(item['rota'] for item in itens):
+            resultado.append({'titulo': titulo, 'descricao': descricao, 'etapas': itens})
     return resultado

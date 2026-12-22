@@ -97,6 +97,14 @@ dos metadados de origem, prévias, falhas e persistência segue pendente.
 
 ## Catálogo do hub
 
+O catálogo inclui dois percursos de navegação: **Evidência até decisão** e
+**Contexto até análise**. Eles apresentam etapas e links para funcionalidades
+existentes, indicando as etapas indisponíveis à conta. São orientações, não um
+executor de fluxo: não transportam o ativo selecionado, alteram registros,
+criam decisões ou confirmam impacto automaticamente. Cada rota continua sendo
+responsável por sua própria autorização. Os perfis aceitos para importação de
+scanner são delimitados e incluem Trivy, OSV-Scanner e Grype.
+
 A página `hub/`, acessível pelo menu **Áreas do Alethion**, apresenta áreas e
 integrações visíveis conforme as permissões da conta. Os estados de Wazuh, Jira e
 GLPI refletem apenas a configuração local; a página não consulta os fornecedores

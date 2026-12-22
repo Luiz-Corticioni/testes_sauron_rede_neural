@@ -10,7 +10,7 @@ from django.views.decorators.http import require_GET
 from inventario.aplicacao.documentos import ESCRITA as DOCUMENTOS_ESCRITA, LEITURA as DOCUMENTOS_LEITURA
 from inventario.aplicacao.observacoes import IMPORTAR as IMPORTAR_OBSERVACOES, LEITURA as OBSERVACOES
 from inventario.aplicacao.tickets import PERMISSOES_TICKET
-from inventario.hub.modulos import modulos_visiveis
+from inventario.hub.modulos import modulos_visiveis, percursos_visiveis
 from inventario.models import RegistroAuditoria
 
 
@@ -20,7 +20,7 @@ def catalogo(request):
     visiveis = modulos_visiveis(usuario)
     integracoes = []
     if usuario.has_perms(DOCUMENTOS_LEITURA):
-        integracoes.append({'titulo': 'Trivy e OSV-Scanner', 'estado': 'Importação de arquivos offline',
+        integracoes.append({'titulo': 'Trivy, OSV-Scanner e Grype', 'estado': 'Importação de arquivos offline',
             'detalhe': 'Perfis e formatos aceitos são limitados; a presença de um achado não confirma aplicabilidade.',
             'rota': 'scanner_importar' if usuario.has_perms(DOCUMENTOS_ESCRITA) else 'scanner_comparar'})
     if usuario.has_perms(OBSERVACOES):
@@ -33,7 +33,8 @@ def catalogo(request):
         for titulo, habilitado in [('Jira', settings.SAURON_TICKETS_JIRA_ENABLED), ('GLPI', settings.SAURON_TICKETS_GLPI_ENABLED)]:
             integracoes.append({'titulo': titulo, 'estado': 'Habilitado na configuração' if habilitado else 'Desativado na configuração',
                 'detalhe': 'Configuração não comprova credenciais válidas, conectividade ou homologação.', 'rota': None})
-    resposta = render(request, 'inventario/hub_catalogo.html', {'modulos': visiveis, 'integracoes': integracoes})
+    resposta = render(request, 'inventario/hub_catalogo.html', {'modulos': visiveis, 'integracoes': integracoes,
+        'percursos': percursos_visiveis(usuario)})
     resposta['Cache-Control'] = 'no-store'
     return resposta
 

@@ -7,6 +7,31 @@ from .base import BancoTeste
 
 
 class CatalogoHubTeste(BancoTeste):
+    def test_percursos_ligam_areas_existentes_sem_prometer_automatizacao(self):
+        pagina = self.client.get(reverse('hub_catalogo'))
+        percursos = pagina.context['percursos']
+        self.assertEqual([p['titulo'] for p in percursos], ['Evidência até decisão', 'Contexto até análise'])
+        self.assertContains(pagina, 'não é transferida automaticamente')
+        self.assertContains(pagina, 'Trivy, OSV-Scanner e Grype')
+        for percurso in percursos:
+            for etapa in percurso['etapas']:
+                with self.subTest(etapa=etapa['titulo']):
+                    self.assertIsNotNone(etapa['rota'])
+                    self.assertContains(pagina, reverse(etapa['rota']))
+                    self.assertEqual(self.client.get(reverse(etapa['rota'])).status_code, 200)
+
+    def test_percurso_parcial_informa_etapas_indisponiveis_sem_link(self):
+        usuario = get_user_model().objects.create_user('leitor-percurso')
+        usuario.user_permissions.add(Permission.objects.get(content_type__app_label='inventario', codename='view_ativo'))
+        self.autenticar(usuario)
+        pagina = self.client.get(reverse('hub_catalogo'))
+        self.assertEqual([p['titulo'] for p in pagina.context['percursos']], ['Evidência até decisão'])
+        etapas = pagina.context['percursos'][0]['etapas']
+        self.assertEqual([e['rota'] for e in etapas], ['ativos', None, None, None])
+        self.assertContains(pagina, 'acesso indisponível para esta conta')
+        self.assertNotContains(pagina, reverse('scanner_importar'))
+        self.assertNotContains(pagina, reverse('fila_decisoes'))
+
     def test_tela_de_entrada_apresenta_identidade_escolhida(self):
         self.client.logout()
         pagina = self.client.get(reverse('entrar'))
