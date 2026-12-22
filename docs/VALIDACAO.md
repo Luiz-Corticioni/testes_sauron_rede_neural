@@ -16,6 +16,8 @@ Uma execução posterior, com os limites do container e resultados registrados,
 está no [ensaio local de 19/12/2026](ENSAIO_CARGA_2026-12-19.md).
 O [ensaio local com PostgreSQL](ENSAIO_CARGA_POSTGRES_2026-12-21.md) exercita
 autenticação e autorização, com limitações e tempos registrados separadamente.
+Há também uma [medição com os limites do Compose](ENSAIO_CARGA_PERFIL_COMPOSE_2026-12-22.md),
+sem reproduzir integralmente a implantação de produção.
 
 Testes JavaScript opcionais, sem bibliotecas externas: `node scripts/testar_javascript.cjs`.
 Node é ferramenta de validação, não dependência do funcionamento do Sauron.
