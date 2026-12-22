@@ -70,6 +70,9 @@ seleção não implica registro ou decisão. A avaliação com usuários continu
 Na revisão do scanner, um link seleciona a incidência por identificador exato na
 fila; registros corrigidos ficam fora da fila e uma seleção vazia não comprova
 que a incidência não exista.
+O [contrato proposto para organizações](CONTRATO_ORGANIZACOES_HUB.md) registra
+os limites atuais e critérios para uma futura implementação; não adiciona
+multiempresa ao produto.
 
 1. **Base operacional:** [ensaio de Docker, PostgreSQL e restauração](ENSAIO_HUB_FASE1_2026-12-06.md) local concluído; recuperação operacional, TLS e servidor real pendentes.
 2. **Fluxo de trabalho:** [importação, comparação e revisão Trivy](FLUXO_HUB_TRIVY.md), com ensaio de dois relatórios reais de laboratório. Faltam dados organizacionais autorizados e avaliação por pessoas.

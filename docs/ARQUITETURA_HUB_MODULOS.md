@@ -11,6 +11,8 @@ e no registro `inventario/hub/modulos.py`; a autorização continua nas rotas.
 É possível configurar [instalações PostgreSQL separadas](INSTANCIAS_SEPARADAS_POSTGRES.md)
 com projetos Compose distintos. Isso cria implantações independentes, sem gestão
 central de organizações ou isolamento entre empresas dentro da mesma aplicação.
+O [contrato proposto para organizações](CONTRATO_ORGANIZACOES_HUB.md) descreve
+as decisões e os testes necessários antes de oferecer esse recurso.
 
 ## Limites e responsabilidades observados
 
