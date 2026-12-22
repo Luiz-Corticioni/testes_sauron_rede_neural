@@ -23,6 +23,9 @@ passagem limitada de contexto; não implementam multiempresa ou serviços separa
   prévia e confirmação do scanner, relatório, serviço, fila e formulário
   financeiro, verificando que acesso às telas não cria decisões ou cenários.
   Esse teste adicional não integra a contagem de 1.041 acima.
+* Outro teste posterior cria uma conta sintética para cada etapa dos percursos,
+  concede as permissões declaradas e verifica que a rota anunciada abre. Passou
+  nos dois bancos; não demonstra todos os perfis ou combinações de permissão.
 
 ## Percursos exercitados
 

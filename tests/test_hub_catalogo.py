@@ -35,6 +35,21 @@ class CatalogoHubTeste(BancoTeste):
                 self.assertEqual(resposta.context['form']['formato'].value(), perfil.codigo)
         self.assertContains(pagina, 'Comparação entre relatórios ainda não está disponível')
 
+    def test_cada_etapa_visivel_abre_com_as_permissoes_declaradas(self):
+        from inventario.hub.modulos import PERCURSOS, percursos_visiveis
+        for numero, (titulo, _, etapas) in enumerate(PERCURSOS):
+            for indice, (nome, _, rota, permissoes) in enumerate(etapas):
+                with self.subTest(percurso=titulo, etapa=nome):
+                    usuario = get_user_model().objects.create_user(f'percurso-{numero}-{indice}')
+                    codigos = [p.split('.', 1)[1] for p in permissoes]
+                    usuario.user_permissions.set(Permission.objects.filter(content_type__app_label='inventario',
+                                                                           codename__in=codigos))
+                    self.autenticar(usuario)
+                    exibidos = [etapa['rota'] for percurso in percursos_visiveis(usuario)
+                                for etapa in percurso['etapas'] if etapa['rota']]
+                    self.assertIn(rota, exibidos)
+                    self.assertEqual(self.client.get(reverse(rota)).status_code, 200)
+
     def test_percurso_parcial_informa_etapas_indisponiveis_sem_link(self):
         usuario = get_user_model().objects.create_user('leitor-percurso')
         usuario.user_permissions.add(Permission.objects.get(content_type__app_label='inventario', codename='view_ativo'))
