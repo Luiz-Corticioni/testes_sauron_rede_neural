@@ -43,6 +43,15 @@ class ScannerTeste(BancoTeste):
         self.client.post("/scanner/", dados | {"arquivo": self.upload(), "confirmacao": token})
         self.assertEqual(RelatorioScanner.objects.count(), 1)
 
+    def test_ativo_alterado_depois_da_previa_exige_nova_previa(self):
+        dados = {'ativo': self.a.pk, 'escopo': 'imagem', 'origem': 'Trivy local'}
+        resposta = self.client.post('/scanner/?ativo=' + self.a.pk, dados | {'arquivo': self.upload()})
+        token = resposta.context['form'].initial['confirmacao']
+        resposta = self.client.post('/scanner/?ativo=' + self.a.pk,
+                                   dados | {'ativo': self.b.pk, 'arquivo': self.upload(), 'confirmacao': token})
+        self.assertContains(resposta, 'O relatório ou seu contexto mudou; gere outra prévia.')
+        self.assertFalse(RelatorioScanner.objects.exists())
+
     def test_alteracao_apos_previa_e_formato_invalido(self):
         dados = {"ativo": self.a.pk, "escopo": "imagem", "origem": "Trivy local"}
         resposta = self.client.post("/scanner/", dados | {"arquivo": self.upload()})

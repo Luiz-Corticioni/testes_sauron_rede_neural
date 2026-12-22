@@ -63,9 +63,10 @@ Nenhum deles deve ser interpretado como prova de comprometimento.
 ## Evolução como hub — estado e critérios
 
 O catálogo oferece percursos de navegação entre evidência, decisões, serviços,
-grafo e análise. Eles não preservam automaticamente o contexto entre páginas:
-a pessoa precisa selecionar e conferir o ativo, a incidência ou o cenário em
-cada etapa. A avaliação com usuários continua pendente.
+grafo e análise. Os percursos não transportam automaticamente o contexto; a
+ficha de ativo oferece separadamente um atalho que o pré-seleciona na importação
+de scanner. A pessoa ainda precisa conferir ativo e premissas em cada etapa;
+seleção não implica registro ou decisão. A avaliação com usuários continua pendente.
 
 1. **Base operacional:** [ensaio de Docker, PostgreSQL e restauração](ENSAIO_HUB_FASE1_2026-12-06.md) local concluído; recuperação operacional, TLS e servidor real pendentes.
 2. **Fluxo de trabalho:** [importação, comparação e revisão Trivy](FLUXO_HUB_TRIVY.md), com ensaio de dois relatórios reais de laboratório. Faltam dados organizacionais autorizados e avaliação por pessoas.

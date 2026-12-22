@@ -8,6 +8,10 @@ nem uma alteração automática do estado de tratamento da incidência.
 1. Importe o relatório em **Scanner**: selecione ativo, escopo e origem, confira
    a prévia e reenvie o mesmo arquivo para confirmar. O sistema guarda o hash
    dos bytes e a identidade normalizada do resultado, não o arquivo original.
+   A ficha de um ativo oferece um atalho à importação para contas autorizadas;
+   ele sugere o ativo no formulário, onde a escolha pode ser revista. A prévia
+   continua obrigatória e a troca do ativo após a prévia exige gerá-la novamente.
+   Um identificador inexistente ou inválido não seleciona outro ativo.
 2. Abra o relatório e o achado. Compare CVE, pacote, versão e contexto. A tela
    permite comparar PURLs declaradas por arquivo Trivy, OSV ou Grype com o
    cadastro quando compatíveis e inequívocas, dentro dos perfis restritos. CPE

@@ -62,7 +62,15 @@ def comparacao(request):
 
 @require_http_methods(["GET", "POST"])
 def importar(request):
-    form = ScannerForm(request.POST or None, request.FILES or None)
+    inicial = {}
+    contexto_invalido = False
+    if request.method == 'GET' and 'ativo' in request.GET:
+        ids = request.GET.getlist('ativo')
+        if len(ids) == 1 and len(ids[0]) <= 7 and Ativo.objects.filter(pk=ids[0]).exists():
+            inicial['ativo'] = ids[0]
+        else:
+            contexto_invalido = True
+    form = ScannerForm(request.POST or None, request.FILES or None, initial=inicial)
     previa = None
     if request.method == "POST" and form.is_valid():
         dados = form.cleaned_data
@@ -100,7 +108,7 @@ def importar(request):
             raise
     elif request.method == "POST" and request.FILES.get('arquivo'):
         registrar_falha(request.POST.get('formato', ''), 'formulario', request.user)
-    return render(request, "inventario/scanner.html", {"form": form, "previa": previa,
+    return render(request, "inventario/scanner.html", {"form": form, "previa": previa, "contexto_invalido": contexto_invalido,
         "relatorios": RelatorioScanner.objects.select_related("ativo").all()[:50]})
 
 

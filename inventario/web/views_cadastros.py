@@ -131,6 +131,8 @@ def listar_ativos(request):
 def detalhe_ativo(request, pk):
     ativo = get_object_or_404(Ativo.objects.select_related("sala"), pk=pk)
     contexto = ficha_ativo(ativo, request.user)
+    from inventario.aplicacao.documentos import ESCRITA as DOCUMENTOS_ESCRITA
+    contexto['pode_importar_scanner'] = request.user.has_perms(DOCUMENTOS_ESCRITA)
     if "qualidade" in contexto and request.GET.get("qualidade_perimetro"):
         from django.core.exceptions import ObjectDoesNotExist, ValidationError
         from inventario.aplicacao.qualidade_dados import qualidade_ativo

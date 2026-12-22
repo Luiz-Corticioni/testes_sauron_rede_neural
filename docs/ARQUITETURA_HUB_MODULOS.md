@@ -147,6 +147,11 @@ habilitada. O link não reenfileira nem reenvia dados automaticamente.
 
 ## Contexto na ficha de ativo
 
+A ficha oferece a contas com permissão de importação um link que pré-seleciona
+o ativo na entrada de scanner. O parâmetro é uma sugestão validada, não uma
+gravação: a pessoa ainda fornece o relatório e confirma a prévia, que vincula
+o ativo escolhido ao conteúdo. Alterar o ativo exige nova prévia.
+
 A ficha reúne vínculos de incidências, procedência de documentos e scanners,
 relações e cenários conforme as permissões. A seção de serviços consulta até 20
 serviços cujos perímetros incluem o ativo; uma lista truncada é identificada na

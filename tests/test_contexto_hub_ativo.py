@@ -23,6 +23,33 @@ class ContextoHubAtivoTeste(BancoTeste):
         outra = self.client.get(reverse('detalhe_ativo', args=[self.b.pk]))
         self.assertNotContains(outra, self.servico.nome)
 
+    def test_ficha_abre_importacao_com_ativo_pre_selecionado(self):
+        from inventario.models import RelatorioScanner
+        ficha = self.client.get(reverse('detalhe_ativo', args=[self.a.pk]))
+        self.assertContains(ficha, reverse('scanner_importar') + '?ativo=' + self.a.pk)
+        antes = RelatorioScanner.objects.count()
+        resposta = self.client.get(reverse('scanner_importar'), {'ativo': self.a.pk})
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(resposta.context['form']['ativo'].value(), self.a.pk)
+        self.assertEqual(RelatorioScanner.objects.count(), antes)
+
+    def test_importacao_recusa_contexto_invalido_e_parametro_nao_substitui_post(self):
+        for parametro in ('naoexiste', '', 'x' * 100):
+            with self.subTest(parametro=parametro):
+                resposta = self.client.get(reverse('scanner_importar'), {'ativo': parametro})
+                self.assertContains(resposta, 'Ativo informado não encontrado ou inválido')
+                self.assertIsNone(resposta.context['form']['ativo'].value())
+        resposta = self.client.post(reverse('scanner_importar') + '?ativo=' + self.a.pk, {'ativo': self.b.pk})
+        self.assertEqual(resposta.context['form']['ativo'].value(), self.b.pk)
+
+    def test_sem_permissoes_de_importacao_ficha_nao_oferece_atalho(self):
+        usuario = get_user_model().objects.create_user('leitor-sem-importacao')
+        usuario.user_permissions.add(Permission.objects.get(content_type__app_label='inventario', codename='view_ativo'))
+        self.autenticar(usuario)
+        ficha = self.client.get(reverse('detalhe_ativo', args=[self.a.pk]))
+        self.assertNotContains(ficha, reverse('scanner_importar'))
+        self.assertEqual(self.client.get(reverse('scanner_importar'), {'ativo': self.a.pk}).status_code, 403)
+
     def test_sem_permissoes_nao_expoe_associacao_nem_investigacao(self):
         usuario = get_user_model().objects.create_user('leitor-ativo-hub')
         usuario.user_permissions.add(*Permission.objects.filter(content_type__app_label='inventario',
