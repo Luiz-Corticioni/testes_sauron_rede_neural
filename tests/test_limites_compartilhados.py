@@ -39,6 +39,14 @@ class LimitesCompartilhados(BancoTeste):
         self.assertIsNone(reservar('mais-um', 'origem'))
         self.assertFalse('alvo' in str(list(LimiteLogin.objects.values())))
 
+    def test_origem_bloqueada_nao_cria_registros_para_nomes_adicionais(self):
+        for n in range(20):
+            self.assertIsNotNone(reservar(f'alvo{n}', 'origem'))
+        total = LimiteLogin.objects.count()
+        for n in range(30):
+            self.assertIsNone(reservar(f'outro{n}', 'origem'))
+        self.assertEqual(LimiteLogin.objects.count(), total)
+
     def test_falha_nao_libera_reserva_e_sucesso_libera(self):
         reserva = reservar('alvo', 'origem')
         concluir(reserva, False)

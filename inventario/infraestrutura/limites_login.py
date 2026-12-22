@@ -27,17 +27,20 @@ def reservar(nome, origem):
     with transaction.atomic():
         travar_escrita()
         LimiteLogin.objects.filter(expira_em__lte=agora).delete()
-        registros = [LimiteLogin.objects.get_or_create(chave=c, defaults={'expira_em': agora + timedelta(seconds=JANELA)})[0] for c in chaves]
-        par, ip, usuario = registros
-        if (not isinstance(par.reservas_pendentes, list) or not isinstance(ip.usuarios, list)
-                or par.quantidade >= LIMITE_PAR or len(ip.usuarios) >= LIMITE_IP):
+        padrao = {'expira_em': agora + timedelta(seconds=JANELA)}
+        ip = LimiteLogin.objects.get_or_create(chave=chaves[1], defaults=padrao)[0]
+        if not isinstance(ip.usuarios, list) or len(ip.usuarios) >= LIMITE_IP:
             return None
+        par = LimiteLogin.objects.get_or_create(chave=chaves[0], defaults=padrao)[0]
+        if not isinstance(par.reservas_pendentes, list) or par.quantidade >= LIMITE_PAR:
+            return None
+        usuario = LimiteLogin.objects.get_or_create(chave=chaves[2], defaults=padrao)[0]
         token = uuid.uuid4().hex
         par.quantidade += 1
         par.reservas_pendentes = [*par.reservas_pendentes, token]
         usuario.quantidade = min(usuario.quantidade + 1, 1_000_000_000)
         ip.usuarios = sorted(set(ip.usuarios) | {digest(nome)})
-        for registro in registros:
+        for registro in (par, ip, usuario):
             registro.save()
         return {'chaves': chaves, 'usuario_hash': digest(nome), 'falhas': par.quantidade,
                 'globais': usuario.quantidade, 'geracao': str(par.geracao), 'token': token,

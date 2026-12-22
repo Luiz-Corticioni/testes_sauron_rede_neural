@@ -94,3 +94,12 @@ utilizar um código novo, sem alterar tolerância, bloqueio ou verificação. O 
 para senha incorreta, código incorreto e dispositivo inexistente, e confirma que
 nenhum segundo fator é registrado na sessão. Essa orientação não elimina a
 espera observada sob carga nem demonstra a causa de cada rejeição.
+
+## SEG-LOGIN-006 — registros criados após bloqueio por origem
+
+Uma origem que atingiu o limite de contas distintas deve ser rejeitada antes
+da criação dos registros de par e de usuário. O teste
+`test_origem_bloqueada_nao_cria_registros_para_nomes_adicionais` verifica que
+novos nomes bloqueados não aumentam a tabela de limites. A verificação continua
+protegida pela mesma trava transacional compartilhada. O bloqueio ainda registra
+eventos de auditoria e não substitui controles de tráfego na infraestrutura.
