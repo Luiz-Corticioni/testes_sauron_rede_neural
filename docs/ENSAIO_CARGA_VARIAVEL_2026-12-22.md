@@ -25,11 +25,12 @@ os 100 acessos passaram e todos os dispositivos estavam com desvio zero e sem
 falha acumulada. Isso descreve uma sequência sintética, não o estado de contas
 reais.
 
-Na versão usada neste ensaio, o guia era público: o HTTP 200 dele, sozinho,
-não demonstrava uma sessão autenticada. A checagem administrativa era adicional;
-os resultados históricos não incluíram a consulta explícita à API protegida de
-ativos acrescentada posteriormente. Portanto não são diretamente comparáveis
-em duração ou número de requisições aos ensaios com o cliente atualizado.
+Correção: o guia exige login e MFA pelo middleware global, apesar de a view não
+ter decorador próprio. A afirmação anterior de que era público estava incorreta.
+A checagem administrativa era adicional; os resultados históricos não incluíram
+a consulta explícita à API de ativos acrescentada posteriormente. Portanto não
+são diretamente comparáveis em duração ou número de requisições aos ensaios com
+o cliente atualizado.
 
 Na última rajada, o cliente instrumentado contou períodos de 30 segundos entre
 a geração do código e o recebimento da resposta: das 100 respostas HTTP 302,

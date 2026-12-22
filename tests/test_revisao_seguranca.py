@@ -6,6 +6,31 @@ from .base import BancoTeste
 
 
 class SegurancaRevisada(BancoTeste):
+    def test_busca_de_ativos_trata_sintaxe_sql_como_dado(self):
+        normal = self.client.get('/api/v1/ativos/')
+        self.assertEqual(normal.status_code, 200)
+        total = normal.json()['total']
+        self.assertGreater(total, 0)
+        suspeito = self.client.get('/api/v1/ativos/', {'busca': "' OR 1=1 --"})
+        self.assertEqual(suspeito.status_code, 200)
+        self.assertEqual(suspeito.json()['total'], 0)
+        ordem = self.client.get('/api/v1/ativos/', {'ordenar': 'nome; DROP TABLE inventario_ativo'})
+        self.assertEqual(ordem.status_code, 422)
+        self.assertEqual(self.client.get('/api/v1/ativos/').json()['total'], total)
+
+    def test_guia_requer_login_e_mfa_no_middleware_global(self):
+        self.assertEqual(self.client.get('/guia/').status_code, 200)
+        sessao = self.client.session
+        sessao.pop('otp_device_id', None)
+        sessao.save()
+        resposta = self.client.get('/guia/')
+        self.assertEqual(resposta.status_code, 302)
+        self.assertTrue(resposta.url.startswith('/mfa/'))
+        self.client.logout()
+        resposta = self.client.get('/guia/')
+        self.assertEqual(resposta.status_code, 302)
+        self.assertTrue(resposta.url.startswith('/entrar/'))
+
     def test_operador_que_confirma_correcao_precisa_mfa(self):
         operador = get_user_model().objects.create_user("operador-mfa")
         operador.user_permissions.add(Permission.objects.get(codename="change_incidencia"))

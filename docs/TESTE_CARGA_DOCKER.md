@@ -2,7 +2,7 @@
 
 [Documentação](README.md) · [Resultados observados](RELATORIO_DOCKER_CURADORIA_2026-11-15.md)
 
-O procedimento cria 100 contas **sintéticas** num banco descartável próprio: quatro superusuários e 96 integrantes de Operadores. O cliente sincroniza as requisições de senha por grupos segundo a concorrência escolhida. Cada fluxo conclui TOTP, consulta a API protegida de ativos e verifica acesso à administração (200 para os quatro administradores; 403 para os operadores). A página do guia também é consultada, mas é pública e seu HTTP 200 não comprova autenticação. O alvo do cliente é fixo em `127.0.0.1:2230`. As contagens e tempos não contêm senhas; p50/p95 incluem espera na barreira e duração do fluxo completo, não apenas o tempo individual do hash.
+O procedimento cria 100 contas **sintéticas** num banco descartável próprio: quatro superusuários e 96 integrantes de Operadores. O cliente sincroniza as requisições de senha por grupos segundo a concorrência escolhida. Cada fluxo conclui TOTP, acessa o guia, consulta a API protegida de ativos e verifica acesso à administração (200 para os quatro administradores; 403 para os operadores). O guia exige login e MFA pelo middleware global, embora a view não tenha decorador próprio. A consulta à API acrescenta uma verificação explícita da permissão de leitura de ativos. O alvo do cliente é fixo em `127.0.0.1:2230`. As contagens e tempos não contêm senhas; p50/p95 incluem espera na barreira e duração do fluxo completo, não apenas o tempo individual do hash.
 
 Em uma verificação funcional local do cliente atualizado com PostgreSQL 16,
 10 contas sintéticas (concorrência 5) concluíram o fluxo, incluindo quatro
