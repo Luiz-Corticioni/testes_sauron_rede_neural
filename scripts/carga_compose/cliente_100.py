@@ -23,14 +23,50 @@ class SemRedirect(HTTPRedirectHandler):
         return None
 
 
+def percentil95(valores):
+    if not valores:
+        raise ValueError('Não há amostras para calcular o percentil.')
+    ordenados = sorted(valores)
+    return ordenados[ceil(.95 * len(ordenados)) - 1]
+
+
+def selecionar_usuarios(dados, total, concorrencia):
+    if (type(total) is not int or total not in (10, 20, 100)
+            or type(concorrencia) is not int or concorrencia not in (1, 5, 10, 20, 100)
+            or concorrencia > total or total % concorrencia):
+        raise ValueError('Escolha usuários e concorrência que formem grupos completos.')
+    usuarios = dados.get('users') if isinstance(dados, dict) else None
+    if not isinstance(usuarios, list) or len(usuarios) != 100 or not all(
+            isinstance(u, dict) and isinstance(u.get('username'), str)
+            and re.fullmatch(r'bench-[0-9]{3}', u['username']) for u in usuarios):
+        raise ValueError('São necessárias 100 contas sintéticas bench- criadas no banco descartável.')
+    if {u['username'] for u in usuarios} != {f'bench-{n:03}' for n in range(100)}:
+        raise ValueError('Os identificadores sintéticos devem ser únicos e completos.')
+    return sorted(usuarios, key=lambda u: u['username'])[:total]
+
+
 def resumir_etapas(saidas):
     resultado = {}
     for etapa in ('csrf_login', 'barreira', 'senha', 'csrf_mfa', 'mfa', 'guia', 'admin'):
         valores = sorted(saida[2][etapa] for saida in saidas if etapa in saida[2])
         if valores:
             resultado[etapa] = {'amostras': len(valores), 'p50_s': round(statistics.median(valores), 3),
-                                'p95_s': round(valores[ceil(.95 * len(valores)) - 1], 3),
+                                'p95_s': round(percentil95(valores), 3),
                                 'max_s': round(valores[-1], 3)}
+    return resultado
+
+
+def resumir_janelas_mfa(saidas):
+    resultado = {estado: {'0': 0, '1': 0, '2_ou_mais': 0, 'indefinido': 0}
+                 for estado in ('resposta_302', 'outra_resposta')}
+    for saida in saidas:
+        dado = saida[4]
+        if not isinstance(dado, dict) or type(dado.get('resposta_302')) is not bool:
+            continue
+        passos = dado.get('passos')
+        chave = ('indefinido' if type(passos) is not int or passos < 0 else
+                 '2_ou_mais' if passos >= 2 else str(passos))
+        resultado['resposta_302' if dado['resposta_302'] else 'outra_resposta'][chave] += 1
     return resultado
 
 
@@ -68,8 +104,7 @@ def resumir_correlacao(requisicoes, log):
         grupos.setdefault(chave, []).append((tempo, servidor[3], tempo - servidor[3]))
 
     def percentil(valores):
-        ordenados = sorted(valores)
-        return round(ordenados[ceil(.95 * len(ordenados)) - 1], 3)
+        return round(percentil95(valores), 3)
 
     resumo = {chave: {'amostras': len(valores),
                       'p95_cliente_s': percentil([v[0] for v in valores]),
@@ -83,20 +118,25 @@ def resumir_correlacao(requisicoes, log):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--concorrencia', type=int, choices=(10, 20, 100), default=100,
-                        help='Clientes simultâneos em grupos de 10, 20 ou 100.')
+    parser.add_argument('--usuarios', type=int, choices=(10, 20, 100), default=100,
+                        help='Quantidade de contas sintéticas a exercitar.')
+    parser.add_argument('--concorrencia', type=int, choices=(1, 5, 10, 20, 100), default=100,
+                        help='Clientes simultâneos; deve dividir a quantidade de usuários.')
     parser.add_argument('--log-gunicorn', type=Path, help='Log sintético com método, rota, status, microssegundos e X-Request-ID.')
     args = parser.parse_args()
     concorrencia = args.concorrencia
     dados = json.loads(Path("credentials.json").read_text(encoding="utf-8"))
-    if len(dados.get("users", [])) != 100 or any(not u["username"].startswith("bench-") for u in dados["users"]):
-        raise ValueError("São necessárias 100 contas sintéticas bench- criadas no banco descartável.")
+    try:
+        usuarios = selecionar_usuarios(dados, args.usuarios, concorrencia)
+    except ValueError as erro:
+        parser.error(str(erro))
     barreira = Barrier(concorrencia, timeout=60)
 
     def fluxo(usuario):
         comeco = time.monotonic()
         etapas = {}
         requisicoes = []
+        janela_mfa = None
         cliente = build_opener(HTTPCookieProcessor(CookieJar()), SemRedirect())
 
         def medir(nome, funcao):
@@ -133,7 +173,7 @@ def main():
             return encontrado.group(1)
 
         def resultado(status):
-            return status, round(time.monotonic() - comeco, 3), etapas, requisicoes
+            return status, round(time.monotonic() - comeco, 3), etapas, requisicoes, janela_mfa
 
         try:
             token = medir('csrf_login', lambda: csrf("/entrar/"))
@@ -142,8 +182,15 @@ def main():
             if codigo != 302:
                 return resultado(f"senha HTTP {codigo}")
             token = medir('csrf_mfa', lambda: csrf("/mfa/"))
+            antes_otp = time.time()
             otp = str(totp(bytes.fromhex(usuario["key"]), step=usuario["step"], t0=usuario["t0"], digits=usuario["digits"])).zfill(usuario["digits"])
+            depois_otp = time.time()
             codigo, _ = medir('mfa', lambda: pedir("/mfa/", {"dispositivo": usuario["device"], "password": dados["password"], "token": otp, "csrfmiddlewaretoken": token}))
+            periodo_antes = int((antes_otp - usuario['t0']) // usuario['step'])
+            periodo_depois = int((depois_otp - usuario['t0']) // usuario['step'])
+            periodo_resposta = int((time.time() - usuario['t0']) // usuario['step'])
+            passos = periodo_resposta - periodo_depois if periodo_antes == periodo_depois and periodo_resposta >= periodo_depois else None
+            janela_mfa = {'resposta_302': codigo == 302, 'passos': passos}
             if codigo != 302:
                 return resultado(f"mfa HTTP {codigo}")
             codigo, _ = medir('guia', lambda: pedir("/guia/"))
@@ -161,12 +208,13 @@ def main():
 
     inicio = time.monotonic()
     with ThreadPoolExecutor(max_workers=concorrencia) as pool:
-        saidas = list(pool.map(fluxo, dados["users"]))
+        saidas = list(pool.map(fluxo, usuarios))
     contagem = {s: sum(item[0] == s for item in saidas) for s in sorted({item[0] for item in saidas})}
     tempos = sorted(item[1] for item in saidas)
     resultado = {"fluxos": len(saidas), "concorrencia_cliente": concorrencia, "status": contagem,
         "duracao_segundos": round(time.monotonic() - inicio, 2), "p50_todos_s": statistics.median(tempos),
-        "p95_todos_s": tempos[94], "max_s": max(tempos), "etapas_s": resumir_etapas(saidas)}
+        "p95_todos_s": percentil95(tempos), "max_s": max(tempos), "etapas_s": resumir_etapas(saidas),
+        "janelas_mfa": resumir_janelas_mfa(saidas)}
     if args.log_gunicorn:
         try:
             with args.log_gunicorn.open('rb') as arquivo:
@@ -178,7 +226,9 @@ def main():
             print('Não foi possível ler o log sintético de correlação.', file=sys.stderr)
             return 2
     print(json.dumps(resultado, ensure_ascii=False), flush=True)
-    return 0 if contagem == {"sucesso_admin": 4, "sucesso_comum": 96} else 1
+    administradores = sum(int(u['username'].removeprefix('bench-')) < 4 for u in usuarios)
+    esperados = {'sucesso_admin': administradores, 'sucesso_comum': len(usuarios) - administradores}
+    return 0 if contagem == {k: v for k, v in esperados.items() if v} else 1
 
 
 if __name__ == "__main__":

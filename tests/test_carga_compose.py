@@ -68,3 +68,36 @@ class SegurancaCargaCompose(BancoTeste):
         self.assertEqual(resultado['inconsistentes'], 3)
         self.assertEqual(resultado['sem_log'], 1)
         self.assertEqual(resultado['grupos'], {})
+
+    def test_selecao_de_carga_e_deterministica_e_recusa_grupo_incompleto(self):
+        caminho = Path(__file__).resolve().parents[1] / 'scripts' / 'carga_compose' / 'cliente_100.py'
+        selecionar = runpy.run_path(str(caminho))['selecionar_usuarios']
+        dados = {'users': [{'username': f'bench-{n:03}'} for n in reversed(range(100))]}
+        selecionados = selecionar(dados, 10, 5)
+        self.assertEqual([u['username'] for u in selecionados], [f'bench-{n:03}' for n in range(10)])
+        for total, concorrencia in ((10, 20), (10, 3), (20, 100), (0, 1)):
+            with self.subTest(total=total, concorrencia=concorrencia), self.assertRaises(ValueError):
+                selecionar(dados, total, concorrencia)
+        dados['users'][1]['username'] = dados['users'][0]['username']
+        with self.assertRaises(ValueError):
+            selecionar(dados, 10, 5)
+
+    def test_percentil_de_cargas_menores_usa_numero_real_de_amostras(self):
+        caminho = Path(__file__).resolve().parents[1] / 'scripts' / 'carga_compose' / 'cliente_100.py'
+        percentil = runpy.run_path(str(caminho))['percentil95']
+        self.assertEqual(percentil(list(range(10))), 9)
+        self.assertEqual(percentil(list(range(20))), 18)
+        with self.assertRaises(ValueError):
+            percentil([])
+
+    def test_janelas_totp_sao_agregadas_por_resultado_sem_codigos(self):
+        caminho = Path(__file__).resolve().parents[1] / 'scripts' / 'carga_compose' / 'cliente_100.py'
+        resumir = runpy.run_path(str(caminho))['resumir_janelas_mfa']
+        saidas = [('sucesso_admin', 1, {}, [], {'resposta_302': True, 'passos': 1}),
+                  ('mfa HTTP 200', 1, {}, [], {'resposta_302': False, 'passos': 2}),
+                  ('mfa HTTP 200', 1, {}, [], {'resposta_302': False, 'passos': None}),
+                  ('senha HTTP 429', 1, {}, [], None)]
+        resultado = resumir(saidas)
+        self.assertEqual(resultado['resposta_302'], {'0': 0, '1': 1, '2_ou_mais': 0, 'indefinido': 0})
+        self.assertEqual(resultado['outra_resposta'], {'0': 0, '1': 0, '2_ou_mais': 1, 'indefinido': 1})
+        self.assertNotIn('sucesso_admin', str(resultado))

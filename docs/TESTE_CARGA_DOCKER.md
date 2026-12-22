@@ -4,6 +4,22 @@
 
 O procedimento cria 100 contas **sintéticas** num banco descartável próprio: quatro superusuários e 96 integrantes de Operadores. O cliente aguarda 100 requisições GET da página de login e depois libera simultaneamente as requisições de senha. Cada fluxo conclui TOTP e verifica acesso à administração (200 para os quatro administradores; 403 para os operadores). O alvo do cliente é fixo em `127.0.0.1:2230`. As contagens e tempos não contêm senhas; p50/p95 incluem espera na barreira e duração do fluxo completo, não apenas o tempo individual do hash.
 
+Também é possível exercitar as primeiras 10 ou 20 contas sintéticas ordenadas
+com `--usuarios 10 --concorrencia 5`, por exemplo. A fixture continua exigindo
+as 100 contas únicas `bench-000` a `bench-099`; as quatro primeiras são
+administradoras. São aceitos 1, 5, 10, 20 ou 100 clientes simultâneos, desde
+que formem grupos completos para a quantidade escolhida. O padrão permanece
+100 usuários simultâneos. O P95 usa a quantidade real de amostras; com apenas
+10 fluxos ele é o máximo observado e não é uma estimativa estável.
+
+`janelas_mfa` agrega, por resposta HTTP 302 ou outra resposta ao POST de MFA,
+quantos períodos TOTP transcorreram entre a geração e o recebimento da resposta
+pelo cliente: zero, um, dois ou mais, ou indeterminado. Uma geração na fronteira
+de período é marcada como indeterminada. O indicador não registra códigos,
+chaves, contas ou horários individuais; tampouco identifica o instante em que o
+servidor verificou o código. Uma resposta 302, isoladamente, não comprova que
+todo o fluxo concluiu: o acesso ao guia e a autorização continuam sendo testados.
+
 O campo `etapas_s` apresenta quantidade de amostras e p50, p95 e máximo por
 etapa atingida: GET/CSRF de login, barreira, envio de senha, GET/CSRF de MFA,
 envio de MFA, guia e administração. A amostra inclui etapas executadas em fluxos
