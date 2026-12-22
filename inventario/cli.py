@@ -301,6 +301,17 @@ class SauronCLI(
                     registrar_evento("REAUTENTICACAO_CLI_FALHOU", "Autenticacao", self.usuario.username)
                     self._falha("Reautenticação inválida.")
                     return False
+                from django.utils.crypto import constant_time_compare
+                atualizado = get_user_model().objects.filter(pk=self.usuario.pk, is_active=True).first()
+                if (not atualizado
+                        or not constant_time_compare(self.usuario.get_session_auth_hash(), atualizado.get_session_auth_hash())
+                        or not atualizado.has_perm(permissao)):
+                    concluir(reserva, False)
+                    self.usuario = None
+                    self._auth_hash_cli = None
+                    self._falha("Conta ou credencial alterada; entre novamente.")
+                    return False
+                self.usuario = atualizado
                 concluir(reserva, True)
                 self._reauth_cli=time.monotonic()
         return True

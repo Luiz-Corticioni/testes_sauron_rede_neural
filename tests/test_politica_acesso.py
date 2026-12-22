@@ -217,6 +217,46 @@ class PoliticaAcesso(BancoTeste):
         self.assertEqual(par.quantidade, 1)
         self.assertEqual(par.reservas_pendentes, [])
 
+    def test_cli_reautenticacao_recusa_troca_de_senha_durante_mfa(self):
+        from inventario.cli import SauronCLI
+        from django.conf import settings
+        cli = SauronCLI(entrada=lambda _: self.usuario.username, saida=lambda _: None)
+        dispositivo = TOTPDevice.objects.get(user=self.usuario)
+        codigo = str(totp(dispositivo.bin_key)).zfill(dispositivo.digits)
+        with patch('inventario.cli.getpass', side_effect=['senha-teste-123', codigo]):
+            self.assertTrue(cli.login())
+        cli._reauth_cli -= settings.SAURON_REAUTH_SEGUNDOS + 1
+
+        def trocar_senha(usuario, senha):
+            usuario = get_user_model().objects.get(pk=usuario.pk)
+            usuario.set_password('OutraSenhaForte456!')
+            usuario.save(update_fields=['password'])
+            return True
+
+        with patch('inventario.cli.getpass', return_value='senha-teste-123'), \
+                patch.object(cli, '_validar_mfa_cli', side_effect=trocar_senha):
+            self.assertFalse(cli._exigir('inventario.change_ativo'))
+        self.assertIsNone(cli.usuario)
+
+    def test_cli_reautenticacao_recusa_permissao_revogada_durante_mfa(self):
+        from inventario.cli import SauronCLI
+        from django.conf import settings
+        cli = SauronCLI(entrada=lambda _: self.usuario.username, saida=lambda _: None)
+        dispositivo = TOTPDevice.objects.get(user=self.usuario)
+        codigo = str(totp(dispositivo.bin_key)).zfill(dispositivo.digits)
+        with patch('inventario.cli.getpass', side_effect=['senha-teste-123', codigo]):
+            self.assertTrue(cli.login())
+        cli._reauth_cli -= settings.SAURON_REAUTH_SEGUNDOS + 1
+
+        def revogar(usuario, senha):
+            get_user_model().objects.filter(pk=usuario.pk).update(is_superuser=False)
+            return True
+
+        with patch('inventario.cli.getpass', return_value='senha-teste-123'), \
+                patch.object(cli, '_validar_mfa_cli', side_effect=revogar):
+            self.assertFalse(cli._exigir('inventario.change_ativo'))
+        self.assertIsNone(cli.usuario)
+
     def test_cli_dispositivo_recuperado_revoga_sessao(self):
         from inventario.cli import SauronCLI
         cli = SauronCLI(entrada=lambda _: '', saida=lambda _: None)

@@ -130,3 +130,14 @@ Os testes `test_cli_reautenticacao_limita_verificacoes_de_senha` e
 `test_cli_reautenticacao_correta_preserva_falha_anterior` verificam bloqueio
 antes do cálculo de senha e preservação das falhas. O MFA permanece necessário.
 Referência: [OWASP — autenticação e limitação de tentativas](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#login-throttling).
+
+## SEG-LOGIN-009 — alteração de conta durante reautenticação no terminal
+
+**Severidade:** média. Entre a verificação de senha e a conclusão do MFA, uma
+troca de senha ou retirada de permissão podia não ser percebida antes da
+autorização da operação atual. Após validar o MFA, o terminal consulta novamente
+a conta ativa e verifica a credencial e a permissão da operação. Os testes
+`test_cli_reautenticacao_recusa_troca_de_senha_durante_mfa` e
+`test_cli_reautenticacao_recusa_permissao_revogada_durante_mfa` simulam essas
+alterações no intervalo. Isso reduz a janela observada; não torna atômicos a
+verificação e todos os efeitos da operação subsequente.
