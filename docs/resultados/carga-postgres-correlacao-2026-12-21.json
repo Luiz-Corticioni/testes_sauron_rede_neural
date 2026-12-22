@@ -1,0 +1,31 @@
+{
+  "fluxos": 100,
+  "concorrencia_cliente": 100,
+  "status": {"sucesso_admin": 4, "sucesso_comum": 96},
+  "duracao_segundos": 71.83,
+  "p50_todos_s": 70.9295,
+  "p95_todos_s": 71.657,
+  "max_s": 71.765,
+  "etapas_s": {
+    "csrf_login": {"amostras": 100, "p50_s": 0.096, "p95_s": 0.303, "max_s": 0.889},
+    "barreira": {"amostras": 100, "p50_s": 1.208, "p95_s": 5.118, "max_s": 8.219},
+    "senha": {"amostras": 100, "p50_s": 25.551, "p95_s": 34.458, "max_s": 35.023},
+    "csrf_mfa": {"amostras": 100, "p50_s": 9.839, "p95_s": 27.353, "max_s": 28.434},
+    "mfa": {"amostras": 100, "p50_s": 14.251, "p95_s": 22.809, "max_s": 23.091},
+    "guia": {"amostras": 100, "p50_s": 10.87, "p95_s": 21.405, "max_s": 22.316},
+    "admin": {"amostras": 100, "p50_s": 0.909, "p95_s": 4.278, "max_s": 11.015}
+  },
+  "correlacao": {
+    "requisicoes_cliente": 600, "pareadas": 600, "sem_id": 0, "sem_log": 0,
+    "inconsistentes": 0, "linhas_invalidas": 0,
+    "grupos": {
+      "GET /admin/auth/user/ 200": {"amostras": 4, "p95_cliente_s": 2.586, "p95_worker_s": 0.529, "p95_fora_worker_s": 2.452},
+      "GET /admin/auth/user/ 403": {"amostras": 96, "p95_cliente_s": 4.286, "p95_worker_s": 0.392, "p95_fora_worker_s": 4.26},
+      "GET /entrar/ 200": {"amostras": 100, "p95_cliente_s": 0.303, "p95_worker_s": 0.011, "p95_fora_worker_s": 0.292},
+      "GET /guia/ 200": {"amostras": 100, "p95_cliente_s": 21.405, "p95_worker_s": 0.403, "p95_fora_worker_s": 21.2},
+      "GET /mfa/ 200": {"amostras": 100, "p95_cliente_s": 27.353, "p95_worker_s": 0.498, "p95_fora_worker_s": 27.34},
+      "POST /entrar/ 302": {"amostras": 100, "p95_cliente_s": 34.458, "p95_worker_s": 9.327, "p95_fora_worker_s": 33.426},
+      "POST /mfa/ 302": {"amostras": 100, "p95_cliente_s": 22.809, "p95_worker_s": 2.589, "p95_fora_worker_s": 21.693}
+    }
+  }
+}

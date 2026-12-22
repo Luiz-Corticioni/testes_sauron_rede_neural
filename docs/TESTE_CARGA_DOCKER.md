@@ -12,6 +12,20 @@ tempos incluem espera no cliente, filas e processamento no servidor; não medem
 isoladamente o hash ou o banco. O resultado contém apenas agregados e códigos de
 estado, sem nomes de conta, senhas, TOTP ou corpos de resposta.
 
+Para um diagnóstico sintético com cliente e Gunicorn separados, é possível
+passar `--log-gunicorn /caminho/para/tempos.log`. O log deve estar acessível em
+leitura ao cliente e usar exclusivamente o formato Gunicorn
+`%(m)s %(U)s %(s)s %(D)s %({x-request-id}o)s`: método, caminho sem parâmetros,
+status, duração em microssegundos e o `X-Request-ID` da resposta. Não use logs
+de produção ou formatos com corpos, usuários, credenciais ou parâmetros.
+O arquivo é limitado a 2 MiB. O cliente cruza os identificadores em memória e
+publica apenas contagens e percentis por rota/status, inclusive requisições sem
+ID, sem log ou inconsistentes. IDs repetidos, rotas/status divergentes e tempos
+impossíveis não entram nas amostras pareadas. O tempo fora do intervalo do
+worker inclui cliente, transporte e esperas; não identifica uma fila específica.
+O log temporário ainda permite correlacionar requisições e deve ser protegido e
+removido junto com as credenciais sintéticas após o ensaio.
+
 Use somente numa máquina e projeto descartáveis. A fixture se recusa a operar sem `SAURON_CARGA_DESCARTAVEL=1` ou em banco que já tenha usuários ou ativos; isso é defesa adicional, não substitui a verificação do projeto Compose. O teste executa hashes Argon2 reais e pode consumir recursos. A senha e chaves TOTP são fictícias e ficam temporariamente em `credentials.json`; proteja e remova esse arquivo. O resultado não testa SMTP, comportamento multi-host, dados reais, acesso por outros endereços IP nem operação continuada.
 
 ## Exemplo no PowerShell, a partir da raiz do repositório

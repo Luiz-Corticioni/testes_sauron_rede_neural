@@ -90,3 +90,29 @@ compartilham máquina, banco e contas entre as duas rajadas; a segunda teve
 logging e pode ter caches aquecidos. Mesmo com o gerador separado, ambos os
 containers e o banco disputam recursos físicos. Não se deve usar essas amostras
 para dimensionar produção ou reduzir controles de autenticação.
+
+## Correlação de requisições individuais
+
+Um novo banco descartável foi criado para outra rajada de 100 fluxos. A
+aplicação partiu de `33460b9` e o cliente de teste incluía a instrumentação
+de correlação; os bytes montados do Windows tinham SHA-256
+`39d76dc7805e3f0c114e879230f0a9ef4cad155cf9efe771eac555ae8006ef37`.
+Os containers de cliente e servidor estavam separados, com os mesmos limites
+do ensaio anterior e PostgreSQL interno. O servidor registrou somente método,
+caminho sem parâmetros, status, duração e ID efêmero de requisição.
+
+Os 100 fluxos terminaram com os resultados esperados, em 71,83 s; o P95 do
+fluxo completo foi 71,66 s. As 600 respostas foram pareadas individualmente,
+sem IDs ausentes, registros faltantes ou pares inconsistentes. O P95 da
+diferença entre o tempo do cliente e o intervalo registrado pelo worker foi
+33,43 s para o POST de senha, 27,34 s para o GET de MFA e 21,20 s para o GET
+do guia. Os [agregados completos](resultados/carga-postgres-correlacao-2026-12-21.json)
+não contêm IDs individuais nem credenciais. A cadeia de auditoria foi verificada
+sem âncora externa e resultou íntegra; o log e as contas sintéticas foram
+removidos ao fim do ensaio.
+
+A diferença é calculada para cada par antes dos percentis, mas inclui espera
+no cliente, transporte e qualquer período fora da medição do Gunicorn. Ela
+mostra que uma parcela relevante não aparece no tempo registrado pelo worker
+nessa amostra, sem localizar a fila ou provar uma causa. Uma execução isolada
+e temporizações com instrumentação não bastam para dimensionar produção.
