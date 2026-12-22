@@ -18,6 +18,11 @@ passagem limitada de contexto; não implementam multiempresa ou serviços separa
   oficial não estava disponível e o teste correspondente foi ignorado.
 * Ruff passou nos arquivos Python alterados em cada etapa. O resultado de CI do
   GitHub deve ser consultado para cada commit; não é inferido deste ensaio local.
+* Após a suíte completa, foi acrescentado e executado em ambos os bancos um
+  teste integrado com CSRF ativo e relatório sintético. Ele percorre ficha,
+  prévia e confirmação do scanner, relatório, serviço, fila e formulário
+  financeiro, verificando que acesso às telas não cria decisões ou cenários.
+  Esse teste adicional não integra a contagem de 1.041 acima.
 
 ## Percursos exercitados
 
