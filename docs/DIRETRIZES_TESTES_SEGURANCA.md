@@ -84,3 +84,13 @@ MFA autenticada. **Estado:** corrigido nesta etapa. **Local:**
 `isdigit()` nem sempre é aceito por `int()`. O identificador agora exige dígitos
 ASCII antes da conversão; o teste de dispositivo inexistente inclui esse caso e
 verifica resposta controlada sem cálculo de senha.
+
+## SEG-LOGIN-005 — orientação após falha TOTP
+
+Uma falha de MFA pode decorrer de senha, dispositivo, código ou espera; a
+interface não identifica qual deles ocorreu. A mensagem orienta aguardar e
+utilizar um código novo, sem alterar tolerância, bloqueio ou verificação. O teste
+`test_falha_totp_orienta_novo_codigo_sem_revelar_causa` exige a mesma mensagem
+para senha incorreta, código incorreto e dispositivo inexistente, e confirma que
+nenhum segundo fator é registrado na sessão. Essa orientação não elimina a
+espera observada sob carga nem demonstra a causa de cada rejeição.

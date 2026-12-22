@@ -78,7 +78,7 @@ def verificar_mfa(request):
                     request.session["sauron_reauth_em"] = timezone.now().timestamp()
                     registrar_evento("MFA_VERIFICADO", "Autenticacao", request.user.username)
                     return redirect("/")
-            erro = "Senha ou código do autenticador inválido; aguarde antes de tentar novamente."
+            erro = "Senha ou código do autenticador inválido ou expirado; aguarde e tente novamente com um código novo."
         else:
             erro = "Escolha um método de verificação válido."
     try:
