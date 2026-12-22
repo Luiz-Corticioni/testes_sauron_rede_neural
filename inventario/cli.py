@@ -287,10 +287,21 @@ class SauronCLI(
                 if not interativo:
                     self._falha("Reautenticação necessária; volte ao menu para validar senha e MFA.")
                     return False
+                from inventario.infraestrutura.limites_login import reservar, concluir
+                reserva = reservar(self.usuario.username, "terminal-local")
+                if reserva is None:
+                    self._falha("Tentativas temporariamente limitadas; aguarde 15 minutos.")
+                    return False
+                globais = reserva["globais"] - 1
+                if globais:
+                    time.sleep(min(2.0, .05 * 2 ** min(globais, 6)))
                 senha=getpass("Reautenticação — senha: ")
                 if not self.usuario.check_password(senha) or not self._validar_mfa_cli(self.usuario,senha):
+                    concluir(reserva, False)
+                    registrar_evento("REAUTENTICACAO_CLI_FALHOU", "Autenticacao", self.usuario.username)
                     self._falha("Reautenticação inválida.")
                     return False
+                concluir(reserva, True)
                 self._reauth_cli=time.monotonic()
         return True
 

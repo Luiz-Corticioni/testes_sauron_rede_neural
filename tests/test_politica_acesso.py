@@ -183,6 +183,40 @@ class PoliticaAcesso(BancoTeste):
         self.assertFalse(cli._exigir('inventario.view_ativo', interativo=False))
         self.assertIsNone(cli.usuario)
 
+    def test_cli_reautenticacao_limita_verificacoes_de_senha(self):
+        from inventario.cli import SauronCLI
+        from django.conf import settings
+        cli = SauronCLI(entrada=lambda _: self.usuario.username, saida=lambda _: None)
+        dispositivo = TOTPDevice.objects.get(user=self.usuario)
+        codigo = str(totp(dispositivo.bin_key)).zfill(dispositivo.digits)
+        with patch('inventario.cli.getpass', side_effect=['senha-teste-123', codigo]):
+            self.assertTrue(cli.login())
+        cli._reauth_cli -= settings.SAURON_REAUTH_SEGUNDOS + 1
+        with patch('inventario.cli.getpass', return_value='errada'), \
+                patch.object(get_user_model(), 'check_password', return_value=False) as conferir:
+            for _ in range(6):
+                self.assertFalse(cli._exigir('inventario.change_ativo'))
+            self.assertEqual(conferir.call_count, 5)
+
+    def test_cli_reautenticacao_correta_preserva_falha_anterior(self):
+        from inventario.cli import SauronCLI
+        from inventario.infraestrutura.limites_login import digest
+        from inventario.models import LimiteLogin
+        from django.conf import settings
+        cli = SauronCLI(entrada=lambda _: self.usuario.username, saida=lambda _: None)
+        dispositivo = TOTPDevice.objects.get(user=self.usuario)
+        codigo = str(totp(dispositivo.bin_key)).zfill(dispositivo.digits)
+        with patch('inventario.cli.getpass', side_effect=['senha-teste-123', codigo]):
+            self.assertTrue(cli.login())
+        cli._reauth_cli -= settings.SAURON_REAUTH_SEGUNDOS + 1
+        with patch('inventario.cli.getpass', side_effect=['errada', 'senha-teste-123']), \
+                patch.object(cli, '_validar_mfa_cli', return_value=True):
+            self.assertFalse(cli._exigir('inventario.change_ativo'))
+            self.assertTrue(cli._exigir('inventario.change_ativo'))
+        par = LimiteLogin.objects.get(chave='par:' + digest(self.usuario.username + '|terminal-local'))
+        self.assertEqual(par.quantidade, 1)
+        self.assertEqual(par.reservas_pendentes, [])
+
     def test_cli_dispositivo_recuperado_revoga_sessao(self):
         from inventario.cli import SauronCLI
         cli = SauronCLI(entrada=lambda _: '', saida=lambda _: None)

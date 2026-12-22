@@ -115,3 +115,18 @@ conta sintética e verifica que uma leitura autorizada passa a ser negada depois
 da troca. Operações já iniciadas não são interrompidas retroativamente.
 
 Referência: [Django — invalidação de sessão após troca de senha](https://docs.djangoproject.com/en/5.2/topics/auth/default/#session-invalidation-on-password-change).
+
+## SEG-LOGIN-008 — limite na reautenticação do terminal
+
+**Severidade:** média para um terminal com sessão aberta. Antes, a solicitação
+de senha para operações sensíveis aceitava tentativas ilimitadas sem consultar
+o limitador do login. Agora usa as mesmas reservas persistentes e compartilhadas
+da origem `terminal-local`; uma falha continua contabilizada mesmo após uma
+tentativa posterior bem-sucedida. O bloqueio pode afetar outras sessões locais
+da mesma conta por até 15 minutos; o limite de contas por origem também é
+compartilhado pelas sessões locais. Isso não substitui proteção física do terminal.
+
+Os testes `test_cli_reautenticacao_limita_verificacoes_de_senha` e
+`test_cli_reautenticacao_correta_preserva_falha_anterior` verificam bloqueio
+antes do cálculo de senha e preservação das falhas. O MFA permanece necessário.
+Referência: [OWASP — autenticação e limitação de tentativas](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#login-throttling).
