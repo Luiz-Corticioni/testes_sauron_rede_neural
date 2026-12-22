@@ -159,6 +159,15 @@ tela. O link para investigações aparece em cada incidência somente com as
 permissões correspondentes. Pertencer a um perímetro é uma declaração e não
 confirma impacto nem indisponibilidade.
 
+## Contexto na ficha de serviço
+
+A ficha apresenta até 100 ativos, 50 incidências e 20 relatórios de scanner do
+perímetro declarado, com avisos quando há mais registros. Uma incidência pode
+ser aberta na fila com seleção exata e filtro do próprio serviço. Se o
+perímetro mudar ou a incidência estiver corrigida, ela pode não aparecer na
+fila; uma seleção vazia não demonstra que o registro deixou de existir. Essa
+associação é declarada e não comprova impacto real no serviço.
+
 ## API de leitura
 
 A API v1 já expõe consultas específicas com paginação limitada e permissões.

@@ -25,6 +25,36 @@ class ServicosNegocio(BancoTesteComBackup):
         self.assertContains(resposta, 'CVE-2021-44228')
         self.assertContains(resposta, 'não comprova conectividade')
         self.assertContains(resposta, 'Analisar alcance e evidências')
+
+    def test_ficha_abre_incidencia_exata_no_contexto_do_servico(self):
+        self.client.post(reverse('servico_negocio_novo'), self.dados)
+        servico = ServicoNegocio.objects.get(nome='Vendas')
+        resposta = self.client.get(reverse('servico_negocio', args=[servico.pk]))
+        self.assertContains(resposta, f'?incidencia={self.i.pk}&amp;servico={servico.pk}', html=False)
+        fila = self.client.get(reverse('fila_decisoes'), {'incidencia': self.i.pk, 'servico': servico.pk})
+        self.assertEqual([item['incidencia'].pk for item in fila.context['itens']], [self.i.pk])
+        MembroPerimetro.objects.filter(perimetro=self.perimetro, ativo=self.a).delete()
+        fila = self.client.get(reverse('fila_decisoes'), {'incidencia': self.i.pk, 'servico': servico.pk})
+        self.assertEqual(fila.context['pagina'].paginator.count, 0)
+
+    def test_ficha_sinaliza_quando_ativos_e_incidencias_sao_truncados(self):
+        from inventario.models import Ativo, Incidencia, Vulnerabilidade
+        self.client.post(reverse('servico_negocio_novo'), self.dados)
+        servico = ServicoNegocio.objects.get(nome='Vendas')
+        ativos = [Ativo(id=f'Z{n:06}', id_numerico=10000+n, tipo='1', nome=f'Ativo {n}',
+                        hostname=f'ativo-contexto-{n}', fabricante='Exemplo', sala=self.sala) for n in range(100)]
+        Ativo.objects.bulk_create(ativos)
+        MembroPerimetro.objects.bulk_create([MembroPerimetro(perimetro=self.perimetro, ativo=a) for a in ativos])
+        vulnerabilidades = [Vulnerabilidade(id=f'VUL-CTX-{n:04}', descricao='Teste', categoria='RCE', cvss=5)
+                            for n in range(50)]
+        Vulnerabilidade.objects.bulk_create(vulnerabilidades)
+        Incidencia.objects.bulk_create([Incidencia(id=f'INC-CTX-{n:04}', ativo=self.a, vulnerabilidade=v)
+                                       for n, v in enumerate(vulnerabilidades)])
+        resposta = self.client.get(reverse('servico_negocio', args=[servico.pk]))
+        self.assertEqual(len(resposta.context['membros']), 100)
+        self.assertEqual(len(resposta.context['incidencias']), 50)
+        self.assertContains(resposta, 'outros ativos no perímetro além dos 100 exibidos')
+        self.assertContains(resposta, 'outras incidências no perímetro além das 50 exibidas')
         grafo = self.client.get(reverse('grafo_relacoes'), {'tipo': 'NEGOCIO', 'escopo': self.perimetro.nome,
                                                            'origem': self.a.pk, 'limite': 50})
         self.assertContains(grafo, 'Grafo limitado aos membros operacionais')

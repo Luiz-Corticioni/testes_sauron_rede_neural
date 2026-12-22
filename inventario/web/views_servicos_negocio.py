@@ -56,8 +56,8 @@ def formulario(request, pk=None):
 @require_GET
 def detalhe(request, pk):
     servico = get_object_or_404(ServicoNegocio.objects.select_related('perimetro', 'criado_por'), pk=pk)
-    membros = servico.perimetro.membros.select_related('ativo').order_by('ativo_id')[:100]
-    contexto = {'servico': servico, 'membros': membros}
+    membros = list(servico.perimetro.membros.select_related('ativo').order_by('ativo_id')[:101])
+    contexto = {'servico': servico, 'membros': membros[:100], 'membros_limitados': len(membros) > 100}
     fontes = None
     if request.user.has_perms(('inventario.view_incidencia', 'inventario.view_vulnerabilidade')):
         from inventario.aplicacao.estado_fontes import painel_confiabilidade, resumo_fontes
@@ -76,9 +76,11 @@ def detalhe(request, pk):
         except (ValidationError, ValueError):
             contexto['qualidade_erro'] = 'Não foi possível avaliar a qualidade deste perímetro; revise os limites e dados.'
     if request.user.has_perms(('inventario.view_incidencia', 'inventario.view_vulnerabilidade')):
-        contexto['incidencias'] = Incidencia.objects.filter(
+        incidencias = list(Incidencia.objects.filter(
             ativo_id__in=servico.perimetro.membros.values('ativo_id')).select_related(
-                'ativo', 'vulnerabilidade').order_by('-vulnerabilidade__cvss', 'pk')[:50]
+                'ativo', 'vulnerabilidade').order_by('-vulnerabilidade__cvss', 'pk')[:51])
+        contexto['incidencias'] = incidencias[:50]
+        contexto['incidencias_limitadas'] = len(incidencias) > 50
     if request.user.has_perms(LEITURA_DOCUMENTOS):
         relatorios = list(RelatorioScanner.objects.filter(
             ativo_id__in=servico.perimetro.membros.values('ativo_id')
