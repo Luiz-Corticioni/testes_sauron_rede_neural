@@ -12,6 +12,12 @@ passagem limitada de contexto; não implementam multiempresa ou serviços separa
   `alethion-qualidade-20261213:local`, com Python 3.12 e código montado somente
   para leitura, sem rede externa. Os testes ignorados incluem dependências de
   ambiente ou fixtures não disponíveis; não equivalem a testes aprovados.
+* Suíte Django completa em PostgreSQL 16 descartável, no commit `2a94e19`:
+  **1.043 testes, 5 ignorados, nenhuma falha**, em aproximadamente 654 segundos.
+  O PostgreSQL e o cliente de testes usaram rede interna sem portas publicadas;
+  os recursos temporários foram removidos. O banco temporário não usou TLS e a
+  conta possuía privilégios para criar bancos de teste; não representa o perfil
+  operacional nem a infraestrutura do servidor universitário.
 * Os conjuntos direcionados a fila/scanner, ficha de serviço, perfis de scanner,
   relações com serviços e passagem de ativo para cenário financeiro passaram em
   SQLite e PostgreSQL 16 descartáveis. No ensaio de perfis, a fixture externa
@@ -42,8 +48,8 @@ compatibilidade geral com arquivos de todas as versões dessas ferramentas.
 
 ## Fora do alcance
 
-Não foram feitas avaliação com pessoas, homologação no servidor universitário,
-teste de capacidade em produção ou execução da suíte completa em PostgreSQL
-nesta etapa. Dados organizacionais reais, conexões externas e isolamento entre
+Não foram feitas avaliação com pessoas, homologação no servidor universitário
+ou teste de capacidade em produção nesta etapa. Dados organizacionais reais,
+conexões externas e isolamento entre
 organizações não foram validados. Os testes reduzem o risco de regressão, mas
 não demonstram ausência de defeitos nem usabilidade em contexto real.
