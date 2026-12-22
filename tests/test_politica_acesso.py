@@ -169,6 +169,20 @@ class PoliticaAcesso(BancoTeste):
         self.assertFalse(cli._exigir('inventario.view_ativo'))
         self.assertIsNone(cli.usuario)
 
+    def test_cli_troca_de_senha_revoga_sessao_autenticada(self):
+        from inventario.cli import SauronCLI
+        cli = SauronCLI(entrada=lambda _: self.usuario.username, saida=lambda _: None)
+        dispositivo = TOTPDevice.objects.get(user=self.usuario)
+        codigo = str(totp(dispositivo.bin_key)).zfill(dispositivo.digits)
+        with patch('inventario.cli.getpass', side_effect=['senha-teste-123', codigo]):
+            self.assertTrue(cli.login())
+        self.assertTrue(cli._exigir('inventario.view_ativo', interativo=False))
+        usuario = get_user_model().objects.get(pk=self.usuario.pk)
+        usuario.set_password('OutraSenhaForte456!')
+        usuario.save(update_fields=['password'])
+        self.assertFalse(cli._exigir('inventario.view_ativo', interativo=False))
+        self.assertIsNone(cli.usuario)
+
     def test_cli_dispositivo_recuperado_revoga_sessao(self):
         from inventario.cli import SauronCLI
         cli = SauronCLI(entrada=lambda _: '', saida=lambda _: None)

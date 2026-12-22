@@ -151,6 +151,7 @@ class SauronCLI(
     def login(self) -> bool:
         self.saida("\nEntre para acessar os dados e executar operações conforme seu perfil.")
         self.usuario = None
+        self._auth_hash_cli = None
         usuario = self._texto("Usuário")
         senha = getpass("Senha: ")
         from inventario.infraestrutura.limites_login import reservar, concluir
@@ -175,6 +176,7 @@ class SauronCLI(
             return False
         concluir(reserva, True)
         self.usuario = autenticado
+        self._auth_hash_cli = autenticado.get_session_auth_hash()
         self._inicio_cli = self._ultima_cli = self._reauth_cli = time.monotonic()
         registrar_evento("LOGIN_CLI", "Autenticacao", usuario)
         self._ok(f"Sessão iniciada como {autenticado.username}.")
@@ -255,6 +257,14 @@ class SauronCLI(
             self.usuario = None
             self._falha("Conta desativada ou removida.")
             return False
+        if hasattr(self, '_inicio_cli'):
+            from django.utils.crypto import constant_time_compare
+            autenticacao = getattr(self, '_auth_hash_cli', None)
+            if not autenticacao or not constant_time_compare(autenticacao, atual.get_session_auth_hash()):
+                self.usuario = None
+                self._auth_hash_cli = None
+                self._falha("Credencial alterada; entre novamente.")
+                return False
         self.usuario = atual
         if getattr(self, "_mfa_cli_id", None):
             from django_otp.models import Device

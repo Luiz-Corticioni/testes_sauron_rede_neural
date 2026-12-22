@@ -103,3 +103,15 @@ da criação dos registros de par e de usuário. O teste
 novos nomes bloqueados não aumentam a tabela de limites. A verificação continua
 protegida pela mesma trava transacional compartilhada. O bloqueio ainda registra
 eventos de auditoria e não substitui controles de tráfego na infraestrutura.
+
+## SEG-LOGIN-007 — revogação da sessão do terminal após troca de senha
+
+**Severidade:** média. Uma sessão de terminal já autenticada continuava a
+autorizar operações após uma troca administrativa de senha. A cada operação
+protegida, o terminal agora compara a credencial de sessão produzida pelo
+Django no login com a do usuário atual; se mudou, encerra a sessão. O teste
+`test_cli_troca_de_senha_revoga_sessao_autenticada` usa senha e TOTP reais em
+conta sintética e verifica que uma leitura autorizada passa a ser negada depois
+da troca. Operações já iniciadas não são interrompidas retroativamente.
+
+Referência: [Django — invalidação de sessão após troca de senha](https://docs.djangoproject.com/en/5.2/topics/auth/default/#session-invalidation-on-password-change).
