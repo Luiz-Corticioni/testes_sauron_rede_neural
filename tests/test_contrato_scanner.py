@@ -1,4 +1,7 @@
 import json
+import hashlib
+import os
+from pathlib import Path
 
 from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase
@@ -9,6 +12,18 @@ from inventario.dominio.contrato_scanner import ResultadoExtracaoScanner
 
 
 class ContratoScannerTeste(SimpleTestCase):
+    def test_fixture_publica_osv_normaliza_aliases_sem_duplicar_achados(self):
+        caminho = os.environ.get('SAURON_OSV_FIXTURE') or Path(__file__).parent / 'fixtures' / 'osv_scanner_publico_39c075a.json'
+        bruto = Path(caminho).read_bytes()
+        self.assertEqual(hashlib.sha256(bruto).hexdigest(),
+                         '9c10ec5f7e7b73ee23015c43764a805c73bb232893626f22977bc95bc888b0e9')
+        resultado = extrair_relatorio(bruto, 'osv', '2026-01-01T12:00:00Z')
+        self.assertEqual(resultado.ignorados, 0)
+        self.assertEqual(resultado.achados, [
+            {'cve': 'CVE-2021-3121', 'pacote': 'Go:github.com/gogo/protobuf', 'versao': '1.3.1'},
+            {'cve': 'CVE-2022-24713', 'pacote': 'crates.io:regex', 'versao': '1.5.1'},
+        ])
+
     def test_perfis_catalogados_possuem_extrator_funcional(self):
         from inventario.dominio.contrato_scanner import PERFIS_SCANNER
         exemplos = {

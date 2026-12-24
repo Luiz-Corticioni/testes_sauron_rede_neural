@@ -1,4 +1,7 @@
 import json
+import hashlib
+import os
+from pathlib import Path
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from inventario.aplicacao.scanner_osv import extrair_osv
@@ -107,3 +110,30 @@ class ScannerOSV(BancoTeste):
         _, achados, ignorados, _ = extrair_osv(json.dumps(self.documento).encode(), self.data)
         self.assertEqual(ignorados, 0)
         self.assertEqual({item['pacote'] for item in achados}, {'a:b%3Ac', 'a%3Ab:c'})
+
+
+class ScannerOSVFixturePublica(BancoTeste):
+    def test_previa_confirmacao_e_reimportacao_da_fixture_publica(self):
+        from inventario.aplicacao.identidade_scanner import consultar
+        from inventario.aplicacao.scanner import gravar
+        caminho = os.environ.get('SAURON_OSV_FIXTURE') or Path(__file__).parent / 'fixtures' / 'osv_scanner_publico_39c075a.json'
+        bruto = Path(caminho).read_bytes()
+        sha = hashlib.sha256(bruto).hexdigest()
+        self.assertEqual(sha, '9c10ec5f7e7b73ee23015c43764a805c73bb232893626f22977bc95bc888b0e9')
+        dados = {'ativo': self.a.pk, 'escopo': 'laboratório', 'origem': 'fixture pública',
+                 'formato': 'osv', 'observado_em': '2026-01-01T12:00:00Z'}
+        def arquivo():
+            return SimpleUploadedFile('osv.json', bruto, content_type='application/json')
+        previa = self.client.post('/scanner/', dados | {'arquivo': arquivo()})
+        self.assertEqual(len(previa.context['previa']['achados']), 2)
+        self.assertFalse(RelatorioScanner.objects.exists())
+        token = previa.context['form'].initial['confirmacao']
+        self.assertEqual(self.client.post('/scanner/', dados | {'arquivo': arquivo(), 'confirmacao': token}).status_code, 302)
+        relatorio = RelatorioScanner.objects.get()
+        self.assertEqual({a['cve'] for a in relatorio.achados}, {'CVE-2021-3121', 'CVE-2022-24713'})
+        self.assertEqual(consultar(self.usuario, relatorio, 0, sha)['estado'], 'indisponivel')
+        mesmo, novo = gravar(self.a.pk, dados['escopo'], dados['origem'], bruto, self.usuario,
+                              formato='osv', observado_em=dados['observado_em'])
+        self.assertFalse(novo)
+        self.assertEqual(mesmo.pk, relatorio.pk)
+        self.assertEqual(relatorio.arquivos_origem.count(), 1)

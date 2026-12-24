@@ -58,10 +58,11 @@ e não permite comparação histórica de relatórios Grype. A importação é o
 não executa o scanner, e a igualdade de PURL não confirma aplicabilidade ou
 instalação. A compatibilidade está limitada a esse formato, não às possíveis
 versões e estruturas futuras de Grype. Referência: [exemplo de saída Grype](https://github.com/anchore/grype/issues/1378).
-O ensaio opcional `tests.test_scanner_grype.GrypeFixtureOficialTeste` usa a
+O ensaio `tests.test_scanner_grype.GrypeFixtureOficialTeste` usa a
 [fixture pública do projeto Grype fixada neste commit](https://github.com/anchore/grype/blob/6b0f2cddd74bdd45a7381c2466465ecccfacb768/grype/presenter/json/testdata/snapshot/TestJsonImgsPresenter.golden),
 com SHA-256 `d58dcfae420582f83169fd930021692f9dc1553b74dff99a82028334f0eb5b24`.
-Defina `SAURON_GRYPE_FIXTURE` com o caminho local para executá-lo. Trata-se de
+O arquivo versionado é usado por padrão; `SAURON_GRYPE_FIXTURE` pode apontar
+para outra cópia idêntica. Trata-se de
 fixture do fabricante, não de uma varredura real nem de homologação abrangente.
 
 ## Como usar

@@ -1,2 +1,4 @@
 *.sh text eol=lf
 Dockerfile text eol=lf
+tests/fixtures/osv_scanner_publico_39c075a.json -text
+tests/fixtures/grype_publico_6b0f2cd.json -text

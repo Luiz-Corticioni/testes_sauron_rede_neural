@@ -1,0 +1,60 @@
+# Contratos de importação do hub
+
+Revisão de 24/12/2026. Esta tabela descreve os perfis implementados, não
+compatibilidade geral com todas as versões dos produtos. As importações são
+offline; não executam scanners nem estabelecem conexão com fornecedores. O
+resultado e sua associação ao inventário continuam sujeitos à revisão humana.
+
+| Entrada | Perfil aceito e data | Identidade e limites relevantes |
+|---|---|---|
+| Scanner Trivy | JSON com `SchemaVersion` 2; `CreatedAt` com fuso. | Até 2 MiB, 500 grupos e 5.000 itens. Normaliza CVE direta, pacote e versão. Comparação de relatórios requer identidade de alvo e cobertura compatíveis. PURL explícita é comparada por arquivo dentro do perfil. |
+| Scanner OSV-Scanner | JSON com lista `results`; data da varredura informada por quem importa com fuso. | Até 2 MiB, 500 grupos e 5.000 itens. CVEs diretas ou em aliases são deduplicadas por CVE, ecossistema/nome e versão. PURLs explícitas são verificadas em ecossistemas delimitados; não se inventa uma PURL a partir do nome. Não há comparação geral de relatórios OSV. |
+| Scanner Grype | JSON com lista `matches`; data declarada com fuso. | Até 2 MiB e 5.000 itens. Reconhece CVEs diretas; não infere CVE de aliases indiretos. PURL explícita é analisada por arquivo. Não há comparação geral de relatórios Grype. |
+| SBOM | CycloneDX JSON 1.5/1.6 no perfil de componentes planos. | Até 2 MiB e 300 componentes, com referência, versão e PURL; serviços e componentes aninhados não são aceitos nesse perfil. Vínculos declarados não comprovam instalação. |
+| VEX | OpenVEX JSON com contexto v0.2.0, sem resolução JSON-LD externa. | Declarações e referências seguem o perfil validado; não encerram incidências automaticamente. Veja [componentes e identidade](IDENTIDADE_COMPONENTES_SCANNER.md). |
+| Observações | Perfis `trivy`, `grype`, `openvas`, `nessus`, `glpi_csv`, `glpi_json`, `firewall` e `wazuh`. | Entrada separada da importação de scanner: até 2 MiB e 5.000 observações, com extração e retenção delimitadas por perfil. Uma observação não se torna incidência automaticamente. Veja [Wazuh](IMPORTACAO_WAZUH.md). |
+
+Os perfis usam validação própria, recusam estruturas inválidas e identificam
+itens ignorados quando aplicável. Ausência em um resultado não comprova correção
+ou cobertura completa. A comparação CPE atualmente é textual entre SBOM e
+cadastro; não implementa correspondência semântica CPE nem comparação com o
+scanner. A igualdade de PURL ou hash não autentica a origem nem prova instalação.
+As regras completas e limites de extração estão nos testes e em
+[identidade de componentes](IDENTIDADE_COMPONENTES_SCANNER.md).
+
+## Fixtures públicas fixadas
+
+Em 24/12/2026 foram utilizados arquivos públicos, agora incluídos em
+`tests/fixtures` com atribuição de origem e licença. Ambos são verificados por
+SHA-256 antes da leitura. Não são
+varreduras de uma organização e não demonstram compatibilidade universal.
+
+| Origem | Arquivo fixado | SHA-256 | Verificação |
+|---|---|---|---|
+| Projeto OSV-Scanner, commit `39c075afd740cfff8a573a85e51547500e22147d` | [`test-vuln-results-a.json`](https://github.com/google/osv-scanner/blob/39c075afd740cfff8a573a85e51547500e22147d/internal/output/testdata/test-vuln-results-a.json) | `9c10ec5f7e7b73ee23015c43764a805c73bb232893626f22977bc95bc888b0e9` | Dois achados distintos; aliases repetidos de uma CVE não criam terceiro achado. A fixture não declara PURLs: identidade fica indisponível. Prévia, confirmação e reimportação foram testadas. |
+| Projeto Grype, commit `6b0f2cddd74bdd45a7381c2466465ecccfacb768` | [`TestJsonImgsPresenter.golden`](https://github.com/anchore/grype/blob/6b0f2cddd74bdd45a7381c2466465ecccfacb768/grype/presenter/json/testdata/snapshot/TestJsonImgsPresenter.golden) | `d58dcfae420582f83169fd930021692f9dc1553b74dff99a82028334f0eb5b24` | Teste existente exercitou importação e identidade, sem inferir cobertura. |
+
+Para repetir, execute `python manage.py test tests.test_contrato_scanner
+tests.test_scanner_osv tests.test_scanner_grype` no ambiente de teste. Os arquivos
+versionados são usados por padrão; `SAURON_OSV_FIXTURE` e `SAURON_GRYPE_FIXTURE`
+podem indicar outras cópias dos mesmos arquivos, sujeitas à mesma verificação de
+hash. Ausência ou alteração dos arquivos causa falha explícita no teste.
+
+## Evidência e pendências
+
+Os conjuntos de scanner, identidade e contratos foram executados em SQLite e
+PostgreSQL descartáveis com as duas fixtures: 66 testes em cada banco, com três
+ignorados somente em SQLite. O teste adicional de prévia/reimportação da fixture
+OSV e o de normalização passaram nos dois bancos. Também foram executados 46
+testes de documentos, comparação SBOM e contratos de observações em cada banco,
+todos aprovados.
+
+Depois de incorporar as fixtures, os mesmos oito módulos foram executados
+em conjunto sem variáveis de fixture: 113 testes passaram em SQLite (três
+ignorados por exigirem PostgreSQL) e 113 passaram em PostgreSQL descartável.
+
+A documentação oficial do [OSV-Scanner sobre saída JSON](https://github.com/google/osv-scanner/blob/main/docs/output.md)
+apresenta a estrutura geral, que pode mudar; o commit fixado acima é a referência
+da fixture exercitada. Faltam exportações reais autorizadas para cada ambiente,
+revisão das demais versões e homologação externa. A ausência de uma fixture
+real em determinado perfil não é substituída por um exemplo sintético.

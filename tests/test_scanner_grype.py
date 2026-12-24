@@ -134,10 +134,10 @@ class GrypeScannerTeste(BancoTeste):
         self.assertNotIn('segredo', str(diagnostico))
 
 
-@skipUnless(os.environ.get('SAURON_GRYPE_FIXTURE'), 'Forneça a fixture pública fixada do Grype.')
 class GrypeFixtureOficialTeste(BancoTeste):
     def test_fixture_oficial_e_importada_sem_inferir_cobertura(self):
-        bruto = Path(os.environ['SAURON_GRYPE_FIXTURE']).read_bytes()
+        caminho = os.environ.get('SAURON_GRYPE_FIXTURE') or Path(__file__).parent / 'fixtures' / 'grype_publico_6b0f2cd.json'
+        bruto = Path(caminho).read_bytes()
         self.assertEqual(hashlib.sha256(bruto).hexdigest(), 'd58dcfae420582f83169fd930021692f9dc1553b74dff99a82028334f0eb5b24')
         relatorio, _ = gravar(self.a.pk, 'laboratório', 'fixture oficial', bruto, self.usuario,
                               formato='grype', observado_em='2026-11-01T12:00:00Z')

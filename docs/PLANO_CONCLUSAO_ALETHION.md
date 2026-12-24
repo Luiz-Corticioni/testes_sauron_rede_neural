@@ -83,7 +83,7 @@ com suas permissões. A validação com usuários e dados autorizados ainda falt
 
 **Prioridade:** essencial. **Pode avançar com fixtures autorizadas ou sintéticas.**
 
-- [ ] Inventariar contratos efetivos de Trivy, OSV, Grype, SBOM/VEX e
+- [x] Inventariar contratos efetivos de Trivy, OSV, Grype, SBOM/VEX e
   observações: versões, campos, origem, comparação e formatos não suportados.
   Corrigir guias atuais divergentes sem reescrever relatórios históricos.
 - [ ] Ampliar testes de PURL, ecossistema, versão, duplicatas, aliases, alvo,
@@ -97,6 +97,11 @@ com suas permissões. A validação com usuários e dados autorizados ainda falt
 **Aceite:** perfis anunciados com contrato e testes de sucesso/rejeição; fixtures
 indisponíveis permanecem pendentes. **Arquivos:** `contrato_scanner.py`,
 `scanner*.py`, `identidade_scanner.py`, [identidade](IDENTIDADE_COMPONENTES_SCANNER.md).
+
+**Resultado local parcial:** [matriz dos contratos](CONTRATOS_IMPORTACAO_HUB.md)
+e exemplos públicos fixados de OSV e Grype, com hash e licença, adicionados aos
+testes. A cobertura ampliada e a análise dos demais perfis e exportações reais
+autorizadas continuam pendentes; não se presume compatibilidade universal.
 
 ## Etapa 3 — Fontes e conectores
 
