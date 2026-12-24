@@ -19,6 +19,15 @@ SMTP, TLS, restauração de backup, reinício ou capacidade; tampouco é
 homologação do servidor universitário. O uso do cache não equivale a uma
 construção limpa com dependências e atualizações baixadas novamente.
 
+Em ensaio separado, os módulos `tests.test_restauracao_postgres`,
+`tests.test_backup`, `tests.test_revisao_backup` e
+`tests.test_inspecionar_backup` executaram 22 testes em cada banco: todos
+passaram em PostgreSQL isolado e dois testes específicos de PostgreSQL foram
+ignorados em SQLite. O conjunto inclui restauração lógica direta em PostgreSQL
+descartável e recusa de cópias incompatíveis ou com cadeia de auditoria
+alterada. Não restaura arquivos externos, configurações, chaves ou âncoras da
+instalação real e não verifica recuperação integral em produção.
+
 Na mesma inspeção, projetos locais antigos já existentes apresentavam web e
 agendador `unhealthy`. Em um deles, o heartbeat tinha data de 22/12 enquanto o
 relógio do contêiner indicava 24/12; os processos permaneciam ativos, e havia

@@ -202,7 +202,9 @@ aguarda etapa 10. **Arquivos:** `compose.postgres.yaml`, `scripts/carga_compose/
 descartável iniciada com preparação, migrações, healthchecks e HTTP local
 verificados. Um heartbeat expirado foi encontrado em projeto antigo, sem causa
 determinada. Veja [ensaio Compose](ENSAIO_COMPOSE_POSTGRES_2026-12-24.md).
-Continuam pendentes restauração, reinício, capacidade e a homologação externa.
+Restauração lógica foi exercitada separadamente com dados sintéticos. Continuam
+pendentes a recuperação integral com arquivos e chaves, reinício, capacidade e
+a homologação externa.
 
 ## Etapa 7 — Interface, marca e documentação
 
