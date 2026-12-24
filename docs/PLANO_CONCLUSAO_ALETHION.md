@@ -100,8 +100,11 @@ indisponíveis permanecem pendentes. **Arquivos:** `contrato_scanner.py`,
 
 **Resultado local parcial:** [matriz dos contratos](CONTRATOS_IMPORTACAO_HUB.md)
 e exemplos públicos fixados de OSV e Grype, com hash e licença, adicionados aos
-testes. A cobertura ampliada e a análise dos demais perfis e exportações reais
-autorizadas continuam pendentes; não se presume compatibilidade universal.
+testes. A identidade rejeita metadados de PURL inválidos e a reimportação de
+bytes idênticos reconcilia dados divergentes da versão atual com auditoria e
+rollback. Os três perfis foram exercitados, assim como a separação por arquivo.
+A análise dos demais perfis e exportações reais autorizadas continua pendente;
+não se presume compatibilidade universal.
 
 ## Etapa 3 — Fontes e conectores
 

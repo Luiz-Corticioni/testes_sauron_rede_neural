@@ -87,8 +87,22 @@ def comparar(registro, purl_cadastrada):
         return 'indisponivel'
     if not purls:
         return 'indisponivel'
+    try:
+        if len(set(purls)) != len(purls):
+            return 'indisponivel'
+        for purl in purls:
+            versao = PackageURL.from_string(purl).version
+            if not versao or purl_suportada(purl, versao) != purl:
+                return 'indisponivel'
+    except (ValueError, TypeError, RecursionError):
+        return 'indisponivel'
     if len(purls) != 1 or registro['ausentes'] or registro['nao_suportadas'] or registro['excedidas']:
         return 'ambiguo'
-    if not purl_cadastrada:
+    if purl_cadastrada is None or purl_cadastrada == '':
         return 'sem_cadastro'
+    try:
+        if purl_exata(purl_cadastrada) != purl_cadastrada:
+            return 'indisponivel'
+    except (ValueError, TypeError, RecursionError):
+        return 'indisponivel'
     return 'igual' if purls[0] == purl_cadastrada else 'diferente'

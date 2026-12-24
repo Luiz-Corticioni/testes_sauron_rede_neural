@@ -167,21 +167,25 @@ def _gravar(ativo_id, escopo, origem, conteudo, usuario, formato='trivy', observ
         arquivo, arquivo_novo = ArquivoRelatorioScanner.objects.get_or_create(relatorio=relatorio,
             sha256_arquivo=hashlib.sha256(conteudo).hexdigest(), defaults={'recebido_por': usuario})
         identificadores_novos = False
+        reconciliados = False
         if formato in ('trivy', 'osv', 'grype'):
             from inventario.aplicacao.scanner_grype import VERSAO_PURL_GRYPE
             from inventario.aplicacao.scanner_osv import VERSAO_PURL_OSV, VERSOES_PURL_OSV_ANTERIORES
             from inventario.dominio.identificadores_scanner import VERSAO
+            versao_atual = {'trivy': VERSAO, 'osv': VERSAO_PURL_OSV, 'grype': VERSAO_PURL_GRYPE}[formato]
             metadados, identificadores_novos = IdentificadoresArquivoScanner.objects.get_or_create(arquivo=arquivo,
-                defaults={'dados': identificadores, 'versao': {'trivy': VERSAO, 'osv': VERSAO_PURL_OSV, 'grype': VERSAO_PURL_GRYPE}[formato]})
+                defaults={'dados': identificadores, 'versao': versao_atual})
             atualizados = formato == 'osv' and not identificadores_novos and metadados.versao in VERSOES_PURL_OSV_ANTERIORES
-            if atualizados:
-                metadados.versao, metadados.dados = VERSAO_PURL_OSV, identificadores
+            reconciliados = (not identificadores_novos and metadados.versao == versao_atual
+                             and metadados.dados != identificadores)
+            if atualizados or reconciliados:
+                metadados.versao, metadados.dados = versao_atual, identificadores
                 metadados.save(update_fields=['versao', 'dados'])
         else:
             atualizados = False
         registrar_evento("IMPORTAR_SCANNER", "RelatorioScanner", relatorio.pk, {"novo": novo, "achados": len(achados),
             "ignorados": ignorados, "arquivo_novo": arquivo_novo, 'identificadores_novos': identificadores_novos,
-            'identificadores_atualizados': atualizados})
+            'identificadores_atualizados': atualizados, 'identificadores_reconciliados': reconciliados})
     return relatorio, novo
 
 

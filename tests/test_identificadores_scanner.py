@@ -451,6 +451,85 @@ class IdentificadoresScannerTeste(BancoTeste):
             self.assertNotIn('segredo', str(resultado['purls']))
         self.assertEqual(comparar({'purls': 'invalido'}, ''), 'indisponivel')
 
+    def test_metadados_invalidos_nao_afirmam_igualdade_nem_sao_exibidos(self):
+        base = {'purls': [], 'ausentes': 0, 'nao_suportadas': 0, 'excedidas': False}
+        for purls in (['texto-invalido'], ['pkg:pypi/lib'], ['pkg:pypi/lib@1', 'pkg:pypi/lib@1'],
+                      ['pkg:pypi/lib@1?vcs_url=segredo'], ['pkg:pypi/lib@1', 'texto-invalido']):
+            with self.subTest(purls=purls):
+                self.assertEqual(comparar(base | {'purls': purls}, purls[0]), 'indisponivel')
+        self.assertEqual(comparar(base | {'purls': ['pkg:pypi/lib@1']}, 'texto-invalido'), 'indisponivel')
+        self.assertEqual(comparar(base | {'purls': ['pkg:pypi/lib@1']}, 0), 'indisponivel')
+
+        software = Software.objects.create(ativo=self.a, nome='lib', versao='1', fornecedor='Equipe', purl='pkg:pypi/lib@1')
+        self.i.software = software
+        self.i.save()
+        self.item['PkgIdentifier'] = {'PURL': 'pkg:pypi/lib@1'}
+        relatorio, arquivo = self.gravar_doc(self.doc)
+        metadados = IdentificadoresArquivoScanner.objects.get(arquivo__sha256_arquivo=arquivo)
+        metadados.dados['achados']['0']['purls'] = ['texto-invalido']
+        metadados.save(update_fields=['dados'])
+        resultado = consultar(self.usuario, relatorio, 0, arquivo, self.i)
+        self.assertEqual(resultado['estado'], 'indisponivel')
+        self.assertEqual(resultado['purls'], [])
+        pagina = self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0]),
+                                 {'arquivo': arquivo, 'incidencia': self.i.pk})
+        self.assertNotContains(pagina, 'PURL declarada coincide exatamente')
+        self.assertNotContains(pagina, 'texto-invalido')
+
+        from inventario.aplicacao.identidade_scanner import assinar_contexto, verificar_contexto
+        from inventario.models import RegistroAuditoria
+        token = assinar_contexto(self.usuario, relatorio, 0, 1, arquivo, self.i, resultado)
+        repetido, novo = gravar(self.a.pk, 'escopo', 'origem', json.dumps(self.doc, sort_keys=True).encode(), self.usuario)
+        self.assertFalse(novo)
+        self.assertEqual(repetido.pk, relatorio.pk)
+        self.assertEqual(consultar(self.usuario, relatorio, 0, arquivo, self.i)['estado'], 'igual')
+        with self.assertRaises(ValidationError):
+            verificar_contexto(token, self.usuario, relatorio, 0, 1, arquivo, self.i)
+        self.assertTrue(RegistroAuditoria.objects.filter(acao='IMPORTAR_SCANNER', detalhes__identificadores_reconciliados=True).exists())
+        self.gravar_doc(self.doc)
+        self.assertEqual(RegistroAuditoria.objects.filter(acao='IMPORTAR_SCANNER', detalhes__identificadores_reconciliados=True).count(), 1)
+
+    def test_reimportacao_reconcilia_por_arquivo_e_reverte_com_falha_de_auditoria(self):
+        from inventario.models import RegistroAuditoria
+        variantes = {
+            'trivy': self.doc | {'Results': [{'Target': 'imagem', 'Vulnerabilities': [
+                self.item | {'PkgIdentifier': {'PURL': 'pkg:pypi/lib@1'}}]}]},
+            'osv': {'results': [{'packages': [{'package': {'name': 'lib', 'version': '1',
+                'ecosystem': 'PyPI', 'purl': 'pkg:pypi/lib@1'},
+                'vulnerabilities': [{'id': 'GHSA-exemplo', 'aliases': ['CVE-2021-44228']}]}]}]},
+            'grype': {'matches': [{'vulnerability': {'id': 'CVE-2021-44228'},
+                'artifact': {'name': 'lib', 'version': '1', 'purl': 'pkg:pypi/lib@1'}}]},
+        }
+        for formato, documento in variantes.items():
+            with self.subTest(formato=formato):
+                bruto = json.dumps(documento, sort_keys=True).encode()
+                argumentos = (self.a.pk, 'escopo', 'laboratório', bruto, self.usuario)
+                opcoes = {'formato': formato, 'observado_em': '2026-11-01T12:00:00Z'}
+                relatorio, novo = gravar(*argumentos, **opcoes)
+                self.assertTrue(novo)
+                meta = IdentificadoresArquivoScanner.objects.get(arquivo__relatorio=relatorio)
+                esperado = meta.dados
+                segundo_bruto = json.dumps(documento, indent=1).encode()
+                segundos = (self.a.pk, 'escopo', 'laboratório', segundo_bruto, self.usuario)
+                self.assertEqual(gravar(*segundos, **opcoes)[0].pk, relatorio.pk)
+                meta.dados = {'estado': 'danificado'}
+                meta.save(update_fields=['dados'])
+                gravar(*segundos, **opcoes)
+                meta.refresh_from_db()
+                self.assertEqual(meta.dados, {'estado': 'danificado'})
+                with patch('inventario.aplicacao.scanner.registrar_evento', side_effect=RuntimeError('falha')):
+                    with self.assertRaises(RuntimeError):
+                        gravar(*argumentos, **opcoes)
+                meta.refresh_from_db()
+                self.assertEqual(meta.dados, {'estado': 'danificado'})
+                mesmo, novo = gravar(*argumentos, **opcoes)
+                self.assertFalse(novo)
+                self.assertEqual(mesmo.pk, relatorio.pk)
+                meta.refresh_from_db()
+                self.assertEqual(meta.dados, esperado)
+                evento = RegistroAuditoria.objects.filter(acao='IMPORTAR_SCANNER', entidade_id=str(relatorio.pk)).latest('pk')
+                self.assertTrue(evento.detalhes['identificadores_reconciliados'])
+
     def test_metadados_antigos_exigem_reenvio_identico_e_sao_auditados(self):
         self.item['PkgIdentifier'] = {'PURL': 'pkg:pypi/lib@1'}
         relatorio, arquivo_hash = self.gravar_doc(self.doc)

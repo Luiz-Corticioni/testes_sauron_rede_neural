@@ -53,6 +53,11 @@ Depois de incorporar as fixtures, os mesmos oito módulos foram executados
 em conjunto sem variáveis de fixture: 113 testes passaram em SQLite (três
 ignorados por exigirem PostgreSQL) e 113 passaram em PostgreSQL descartável.
 
+Após reforçar a validação e a reimportação de metadados por arquivo, esses
+módulos e a suíte de decisões executaram 139 testes: passaram em SQLite com
+quatro exclusivos de PostgreSQL ignorados e passaram integralmente em
+PostgreSQL descartável. A revisão humana continua necessária.
+
 A documentação oficial do [OSV-Scanner sobre saída JSON](https://github.com/google/osv-scanner/blob/main/docs/output.md)
 apresenta a estrutura geral, que pode mudar; o commit fixado acima é a referência
 da fixture exercitada. Faltam exportações reais autorizadas para cada ambiente,

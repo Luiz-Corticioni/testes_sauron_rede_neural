@@ -215,7 +215,7 @@ def consultar(usuario, relatorio, indice, sha256, incidencia=None):
         if registro['excedidas']:
             motivos.append('Limite de PURLs distintas excedido')
         resultado['motivos_ambiguidade'] = motivos
-    if isinstance(registro, dict) and isinstance(registro.get('purls'), list) and len(registro['purls']) <= 8:
+    if estado != 'indisponivel' and isinstance(registro, dict) and isinstance(registro.get('purls'), list) and len(registro['purls']) <= 8:
         if all(isinstance(p, str) and len(p) <= 512 for p in registro['purls']):
             resultado['purls'] = registro['purls']
     return resultado
