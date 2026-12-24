@@ -36,10 +36,26 @@ def catalogo(request):
         for titulo, habilitado in [('Jira', settings.SAURON_TICKETS_JIRA_ENABLED), ('GLPI', settings.SAURON_TICKETS_GLPI_ENABLED)]:
             integracoes.append({'titulo': titulo, 'estado': 'Habilitado na configuração' if habilitado else 'Desativado na configuração',
                 'detalhe': 'Configuração não comprova credenciais válidas, conectividade ou homologação.', 'rota': None})
+    historico = []
+    if usuario.has_perm('inventario.view_registroauditoria'):
+        if usuario.has_perms(DOCUMENTOS_LEITURA):
+            historico.append(_ultimo_evento_importacao('Scanner',
+                Q(acao='IMPORTAR_SCANNER', entidade='RelatorioScanner') |
+                Q(acao='FALHA_SCANNER', entidade='ImportacaoScanner')))
+        if usuario.has_perms(OBSERVACOES):
+            historico.append(_ultimo_evento_importacao('Observações',
+                Q(acao='IMPORTAR_OBSERVACOES', entidade='ObservacaoImportada') |
+                Q(acao='FALHA_OBSERVACOES', entidade='ImportacaoObservacoes')))
     resposta = render(request, 'inventario/hub_catalogo.html', {'modulos': visiveis, 'integracoes': integracoes,
-        'percursos': percursos_visiveis(usuario)})
+        'percursos': percursos_visiveis(usuario), 'historico_fontes': historico})
     resposta['Cache-Control'] = 'no-store'
     return resposta
+
+
+def _ultimo_evento_importacao(nome, filtros):
+    evento = RegistroAuditoria.objects.filter(filtros).order_by('-ocorrido_em', '-pk').first()
+    return {'nome': nome, 'evento': evento, 'resultado': (
+        'Falha registrada' if evento and evento.acao.startswith('FALHA_') else 'Importação confirmada')}
 
 
 @require_GET

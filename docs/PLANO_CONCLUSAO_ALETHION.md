@@ -121,6 +121,12 @@ autorizadas continuam pendentes; não se presume compatibilidade universal.
 sem reenvio automático não confirmado. **Arquivos:** `views_hub.py`,
 `observacoes.py`, `tickets.py`, [Wazuh](IMPORTACAO_WAZUH.md).
 
+**Resultado local parcial:** o catálogo resume eventos auditados por fluxo,
+com restrição por permissões e sem tratá-los como estado de saúde; Jira e GLPI
+foram exercitados com servidor simulado e testes de resultado incerto. Veja
+[fontes e conectores](FONTES_CONECTORES_HUB.md). A revisão completa dos demais
+perfis e a homologação com serviços reais ainda estão pendentes.
+
 ## Etapa 4 — Modelos, comparações e 3D
 
 **Prioridade:** essencial para resultados interpretáveis. **Pode avançar localmente.**

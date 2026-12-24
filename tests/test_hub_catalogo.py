@@ -7,6 +7,45 @@ from .base import BancoTeste
 
 
 class CatalogoHubTeste(BancoTeste):
+    def test_ultimos_eventos_sao_limitados_ao_fluxo_e_nao_indicam_saude(self):
+        from inventario.infraestrutura.auditoria import registrar_evento, usar_usuario
+        with usar_usuario(self.usuario):
+            registrar_evento('IMPORTAR_SCANNER', 'RelatorioScanner', '1', {})
+            registrar_evento('FALHA_SCANNER', 'ImportacaoScanner', 'lote', {})
+            registrar_evento('IMPORTAR_OBSERVACOES', 'ObservacaoImportada', 'lote', {})
+            registrar_evento('IMPORTAR_SCANNER', 'OutraEntidade', '1', {})
+        from inventario.models import RegistroAuditoria
+        quantidade_antes = RegistroAuditoria.objects.count()
+        pagina = self.client.get(reverse('hub_catalogo'))
+        self.assertEqual(RegistroAuditoria.objects.count(), quantidade_antes)
+        itens = {item['nome']: item for item in pagina.context['historico_fontes']}
+        self.assertEqual(itens['Scanner']['resultado'], 'Falha registrada')
+        self.assertEqual(itens['Observações']['resultado'], 'Importação confirmada')
+        self.assertContains(pagina, 'Resumo por fluxo, não por fornecedor')
+        self.assertContains(pagina, 'não comprovam a situação atual')
+
+    def test_resumo_exige_auditoria_e_permissao_de_cada_fonte(self):
+        from inventario.aplicacao.documentos import LEITURA as DOCUMENTOS
+        usuario = get_user_model().objects.create_user('auditor-resumo')
+        codigos = [p.split('.')[1] for p in DOCUMENTOS] + ['view_registroauditoria']
+        usuario.user_permissions.add(*Permission.objects.filter(content_type__app_label='inventario', codename__in=codigos))
+        self.autenticar(usuario)
+        pagina = self.client.get(reverse('hub_catalogo'))
+        self.assertEqual([item['nome'] for item in pagina.context['historico_fontes']], ['Scanner'])
+        self.assertContains(pagina, 'nenhum evento disponível')
+        usuario.user_permissions.remove(Permission.objects.get(content_type__app_label='inventario', codename='view_registroauditoria'))
+        pagina = self.client.get(reverse('hub_catalogo'))
+        self.assertEqual(pagina.context['historico_fontes'], [])
+        self.assertNotContains(pagina, 'Últimos eventos de importação registrados')
+
+    def test_auditor_sem_acesso_a_fontes_mantem_link_de_historico_vazio(self):
+        usuario = get_user_model().objects.create_user('auditor-sem-fontes')
+        usuario.user_permissions.add(Permission.objects.get(content_type__app_label='inventario', codename='view_registroauditoria'))
+        self.autenticar(usuario)
+        pagina = self.client.get(reverse('hub_catalogo'))
+        self.assertEqual(pagina.context['historico_fontes'], [])
+        self.assertContains(pagina, reverse('hub_historico_importacoes'))
+
     def test_percursos_ligam_areas_existentes_sem_prometer_automatizacao(self):
         pagina = self.client.get(reverse('hub_catalogo'))
         percursos = pagina.context['percursos']

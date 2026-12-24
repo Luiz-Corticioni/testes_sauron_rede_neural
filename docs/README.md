@@ -22,6 +22,7 @@ etapas, seus critérios de aceite e as validações adiadas.
 | Consultar diretrizes e regressões de segurança | [Testes de segurança](DIRETRIZES_TESTES_SEGURANCA.md) |
 | Entender os nomes e acessos das áreas do hub | [Áreas do Alethion](GUIA_MODULOS_ALETHION.md) |
 | Conferir formatos de importação e fixtures verificadas | [Contratos de importação](CONTRATOS_IMPORTACAO_HUB.md) |
+| Entender eventos e limites dos conectores | [Fontes e conectores](FONTES_CONECTORES_HUB.md) |
 | Conhecer a pesquisa e as pendências do comparador de risco | [Comparador e pendências](COMPARADOR_RISCO_E_PENDENCIAS.md) |
 | Entender sensibilidade conjunta e suas hipóteses | [Sensibilidade global financeira](SENSIBILIDADE_GLOBAL_FINANCEIRA.md) |
 | Ver o experimento histórico com fontes públicas | [Avaliação pública EPSS e KEV](AVALIACAO_PUBLICA_EPSS_KEV.md) |
