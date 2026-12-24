@@ -62,6 +62,12 @@ módulos e a suíte de decisões executaram 139 testes: passaram em SQLite com
 quatro exclusivos de PostgreSQL ignorados e passaram integralmente em
 PostgreSQL descartável. A revisão humana continua necessária.
 
+O fluxo `tests.test_trivy_relatorios_reais` também foi repetido nos dois bancos
+com o par de relatórios Trivy 0.76.2 do laboratório já documentado. Os hashes
+conferiram e os testes passaram com contas sintéticas de perfis distintos. Os
+arquivos permanecem fora do repositório; não representam dados da universidade
+ou avaliação com pessoas. Veja [o ensaio original](ENSAIO_TRIVY_REAL_2026-12-06.md).
+
 A suíte de documentos e comparação de SBOM executou 40 testes em cada banco
 após a inclusão do exemplo CycloneDX. Após acrescentar o exemplo OpenVEX,
 três testes específicos de fixtures e de versões desconhecidas passaram em

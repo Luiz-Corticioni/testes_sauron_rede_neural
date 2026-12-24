@@ -338,7 +338,11 @@ class DocumentosIntegrados(BancoTesteComBackup):
             "inventario.infraestrutura.cve_client._baixar_json",
             side_effect=AssertionError("Sem rede"),
         ):
-            self.assertContains(self.client.get("/documentos/"), "Scanner A")
+            pagina = self.client.get("/documentos/")
+            self.assertContains(pagina, "Scanner A")
+            self.assertContains(pagina, 'Importar relatório Trivy, OSV-Scanner ou Grype offline')
+            self.assertContains(pagina, 'href="/scanner/"')
+            self.assertEqual(self.client.get('/scanner/').status_code, 200)
             self.assertContains(self.client.get(url), PURL)
             download = self.client.get(url + "baixar/")
             self.assertEqual(download.status_code, 200)
@@ -352,6 +356,7 @@ class DocumentosIntegrados(BancoTesteComBackup):
         )
         self.autenticar(u)
         self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertNotContains(self.client.get('/documentos/'), 'href="/scanner/"')
         self.assertEqual(self.client.post(url).status_code, 403)
         with self.assertRaises(PermissionDenied):
             importar(self.a.pk, dados(sbom()), u, "app", "origem", True)
