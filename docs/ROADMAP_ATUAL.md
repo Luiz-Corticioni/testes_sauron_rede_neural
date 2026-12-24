@@ -4,6 +4,9 @@ Atualizado em 14/12/2026 na branch de evolução do comparador. Este documento d
 presente de validação real; relatórios históricos preservam seus resultados de
 teste e não certificam versões posteriores.
 
+Para a sequência executável e os critérios de aceite, consulte o
+[plano de conclusão do Alethion](PLANO_CONCLUSAO_ALETHION.md).
+
 | Área | Estado e próximos passos |
 |---|---|
 | Fundamentos | Cadastro demonstrativo, paginação de risco, credenciais de leitura e licença Apache 2.0 existentes. Um ensaio WSGI com banco temporário e cálculo real foi realizado em 10 mil e 100 mil ativos; não mede TCP, TLS ou concorrência. Existe [ensaio de restauração direta em PostgreSQL descartável](ENSAIO_RESTAURACAO_POSTGRESQL.md), sem SQLite intermediário; recuperação operacional em produção ainda não foi homologada. A publicação do backup verifica os bytes e evita sobrescrita ou arquivo final parcialmente escrito; não substitui restauração nem garante persistência em falha de energia. |

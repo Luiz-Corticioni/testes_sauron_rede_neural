@@ -10,6 +10,9 @@ O [roadmap atual](ROADMAP_ATUAL.md) reúne o estado das fases, limitações e
 próximas validações. Euler, contágio, sistema imune e iscas são recursos de
 laboratório ou demonstração e seus resultados não comprovam eventos reais.
 
+O [plano de conclusão](PLANO_CONCLUSAO_ALETHION.md) organiza as próximas
+etapas, seus critérios de aceite e as validações adiadas.
+
 [Correções e validações das pendências](RELATORIO_PENDENCIAS_2026-11-24.md).
 
 ## Começar e operar

@@ -1,0 +1,250 @@
+# Plano de conclusão do Alethion
+
+**Atualizado:** 24/12/2026. **Base:** branch `evolucao-rastreabilidade-contexto`,
+commit `5c284c5`, antes da publicação deste plano. Esta é a fila de trabalho
+para as próximas etapas; não declara que elas já foram concluídas.
+
+O objetivo é entregar um hub utilizável para **uma organização por instalação**:
+inventário, fontes, evidências, decisões, serviços, grafos, cenários financeiros
+e comunicação devem formar uma jornada verificável. As áreas são módulos de uma
+aplicação Django, não serviços independentes. A revisão específica de ataques e
+login foi colocada de lado pelo solicitante e não é etapa ativa deste plano.
+
+Uma entrega operacional só poderá ser declarada concluída após validação no
+ambiente de destino e avaliação com pessoas. Essas atividades continuam adiadas
+até haver acesso à universidade e participantes. Multiempresa exige implementação
+e validação próprias; sua definição arquitetural não é funcionalidade pronta.
+O plano reúne as pendências identificadas, mas novos problemas podem surgir.
+
+## Base já existente
+
+- Há áreas nomeadas, percursos e transferências pontuais de contexto entre ativo,
+  scanner, serviço, fila e cadastro financeiro. Seleções e premissas exigem
+  confirmação. Veja [arquitetura](ARQUITETURA_HUB_MODULOS.md).
+- Existem importações offline delimitadas de Trivy, OSV-Scanner e Grype,
+  SBOM/VEX, observações e perfil Wazuh; o produto não executa esses scanners
+  automaticamente nem garante compatibilidade com todas as versões.
+- Há fila consultiva, investigações, grafos, simulações e relatórios. Evidência,
+  identidade, decisões e impacto declarado têm limites explícitos.
+- No ensaio de 22/12 passaram 1.041 testes em SQLite, com 23 ignorados, e 1.043
+  em PostgreSQL, com 5 ignorados, em commits diferentes. Veja o
+  [relatório](ENSAIO_HUB_INTEGRACAO_2026-12-22.md); não é homologação de produção.
+- Em uma rajada sintética de 100 acessos houve nove falhas de MFA e latência
+  elevada; outras rajadas tiveram resultados distintos. A causa de cada falha e
+  a capacidade de produção não estão estabelecidas. Veja [carga](ENSAIO_CARGA_VARIAVEL_2026-12-22.md).
+
+## Regras de execução
+
+1. Trabalhar em ordem, dividindo etapas grandes em alterações pequenas. Antes
+   de editar, conferir branch, alterações locais, código e testes da área.
+2. Para cada entrega, implementar, rever criticamente, testar comportamento e
+   limites, documentar o resultado e corrigir falhas. Defeitos reproduzidos
+   devem gerar regressões úteis; testes ignorados devem ser identificados.
+3. Testar persistência e consultas nos dois bancos descartáveis quando ambos
+   forem suportados. Não usar bases reais para ensaios nem afirmar paridade
+   geral a partir de um teste parcial.
+4. Após cada **grande etapa concluída**, conferir `git status` e a branch remota,
+   fazer commits descritivos e executar `git push` para a branch de trabalho.
+   `git pull` recebe mudanças; não publica. Não usar `--force` nem sobrescrever
+   trabalho remoto; integrar divergências com cuidado.
+5. Conferir CI e artefatos do commit exato; registrar sucesso, falha, execução
+   pendente e testes ignorados. Não repetir ensaios caros sem alteração ou dúvida
+   que justifique. Atualizar este plano com evidências e próximos passos.
+6. Economizar tokens: ler primeiro os arquivos e testes da etapa, fazer buscas
+   direcionadas e agrupar leituras independentes. Usar modelo local em tarefas
+   adequadas apenas se disponível, sem enviar segredos, e validar suas sugestões.
+   Consultar fontes atuais quando a etapa exigir formato, versão ou dado externo.
+
+## Etapa 1 — Jornada integrada e contexto
+
+**Prioridade:** essencial. **Pode começar agora.**
+
+- [ ] Percorrer ativo → evidência → revisão → incidência → fila → serviço →
+  análise, na ida e na volta; identificar pesquisas repetidas e contexto perdido.
+- [ ] Passar somente identificadores necessários, com sugestões editáveis,
+  confirmação e comportamento claro para dados ausentes, alterados ou inacessíveis.
+- [ ] Consolidar resumos da ficha do ativo e do serviço, respeitando permissões,
+  datas, limitações e indicação de listas truncadas ou históricas.
+- [ ] Testar jornadas por perfis sintéticos, incluindo prévia, retorno, contexto
+  alterado, autorização e ausência de gravação em GET.
+
+**Aceite:** jornada reproduzível sem associação indevida, criação automática de
+decisões ou links inacessíveis; pontos não transportados são informados.
+**Arquivos:** `inventario/hub/`, `inventario/web/views_*`,
+`tests/test_hub_jornada_vertical.py`, [fluxo](FLUXO_EVIDENCIA_DECISAO.md).
+
+## Etapa 2 — Identidade e importações
+
+**Prioridade:** essencial. **Pode avançar com fixtures autorizadas ou sintéticas.**
+
+- [ ] Inventariar contratos efetivos de Trivy, OSV, Grype, SBOM/VEX e
+  observações: versões, campos, origem, comparação e formatos não suportados.
+  Corrigir guias atuais divergentes sem reescrever relatórios históricos.
+- [ ] Ampliar testes de PURL, ecossistema, versão, duplicatas, aliases, alvo,
+  CPE e vínculos ativo/componente/CVE. Preservar revisão humana e distinguir
+  comparação textual de equivalência semântica.
+- [ ] Mostrar estados ambíguos, arquivos inválidos, recortes limitados e dados
+  históricos ausentes; verificar idempotência e reimportação suportadas.
+- [ ] Preparar fixtures públicas fixadas ou arquivos reais autorizados para
+  perfis sem exemplo, registrando versão, proveniência e limitações.
+
+**Aceite:** perfis anunciados com contrato e testes de sucesso/rejeição; fixtures
+indisponíveis permanecem pendentes. **Arquivos:** `contrato_scanner.py`,
+`scanner*.py`, `identidade_scanner.py`, [identidade](IDENTIDADE_COMPONENTES_SCANNER.md).
+
+## Etapa 3 — Fontes e conectores
+
+**Prioridade:** essencial para recursos anunciados. **Conexões reais dependem de ambiente.**
+
+- [ ] Revisar catálogo e diagnóstico: formato, configuração, última execução
+  conhecida, falha ou desconhecido e caminho para nova prévia. Configuração
+  habilitada não comprova conectividade ou saúde.
+- [ ] Consolidar limites, origem, retenção e reenvio de importações existentes,
+  inclusive observações Wazuh offline.
+- [ ] Testar Jira/GLPI com servidores simulados, inclusive falhas, repetição e
+  resultados incertos; não enviar a serviços reais sem configuração autorizada.
+- [ ] Só adicionar outro conector com caso de uso, contrato e fonte de testes;
+  a homologação com fornecedor continua separada.
+
+**Aceite:** distinguir sucesso, rejeição, incerteza e ausência de informação,
+sem reenvio automático não confirmado. **Arquivos:** `views_hub.py`,
+`observacoes.py`, `tickets.py`, [Wazuh](IMPORTACAO_WAZUH.md).
+
+## Etapa 4 — Modelos, comparações e 3D
+
+**Prioridade:** essencial para resultados interpretáveis. **Pode avançar localmente.**
+
+- [ ] Verificar Monte Carlo e 3D com Aurora normal/conturbada e cenários novos,
+  sem amarrar cálculo ou gráfico a uma empresa específica.
+- [ ] Testar dados ausentes, entradas inválidas, unidades, eixos, amostras,
+  semente, percentis, faixas e custos; não recalcular a simulação por mudar
+  apenas câmera ou ponto explorado.
+- [ ] Consolidar comparação e sensibilidade com premissas, versão, ambiente,
+  origem e qualidade declarada. Não apresentar P95 como máximo, EPSS como
+  probabilidade de perda da empresa ou hipótese como previsão.
+- [ ] Conferir no caso MGM fontes, datas, moeda e números públicos, distinguindo
+  estimativas; manter documentos e página consistentes.
+- [ ] Executar backtest com histórico adequado quando autorizado; até então
+  preservar os resultados sintéticos e públicos com seus limites.
+
+**Aceite:** testes matemáticos e de interface cobrem cenários genéricos e
+ausências; calibração e validação independente não são presumidas. **Arquivos:**
+`montecarlo*.py`, `cenario_financeiro.py`, [comparador](COMPARADOR_RISCO_E_PENDENCIAS.md),
+[backtest](PROTOCOLO_BACKTEST_FILA_ATUAL.md).
+
+## Etapa 5 — Relatórios e comunicação
+
+**Prioridade:** essencial. **Depende das etapas 1–4.**
+
+- [ ] Conferir que relatórios técnico e executivo usam recorte, fontes, datas,
+  permissões e contexto coerentes com suas telas de origem.
+- [ ] Identificar dados ausentes, itens truncados, hipóteses e versões; testar
+  exportação, reabertura e registros incompletos ou modificados.
+- [ ] Preparar explicações para público técnico e de negócio com exemplos
+  sintéticos; revisar legibilidade, teclado e contraste.
+
+**Aceite:** dados e limites verificáveis em testes funcionais; interpretação
+por pessoas permanece para a etapa 10. **Arquivos:** `relatorio_tecnico.py`,
+`visao_executiva.py` e templates.
+
+## Etapa 6 — PostgreSQL, operação e capacidade
+
+**Prioridade:** essencial para implantação. **Ensaios locais podem começar agora.**
+
+- [ ] Documentar Compose PostgreSQL recomendado e finalidade dos demais;
+  testar build, migrações, inicialização, healthchecks, agendador, reinício,
+  volumes e terminal em ambiente descartável.
+- [ ] Exercitar backup, restauração e retorno em cópias; identificar dados,
+  arquivos e chaves necessários. Não limpar ou migrar uma instalação real.
+- [ ] Investigar latência e retornos de MFA sob carga: definir critério e perfil
+  de máquina, repetir cargas graduais, registrar recursos/erros e comparar
+  configurações sem reduzir controles para fabricar resultado.
+- [ ] Medir jornadas e concorrência com dados sintéticos representativos;
+  documentar gargalos sem extrapolar para a universidade.
+- [ ] Revisar `.env`, SMTP, endereço de rede, atualização e recuperação, sem
+  expor segredos; validar comandos em instalação descartável.
+
+**Aceite:** procedimento local reproduzível e limitações registradas; produção
+aguarda etapa 10. **Arquivos:** `compose.postgres.yaml`, `scripts/carga_compose/`,
+[banco](BANCO_BACKUP_RECUPERACAO.md), [retorno](PLANO_TROCA_ROLLBACK_POSTGRESQL.md).
+
+## Etapa 7 — Interface, marca e documentação
+
+**Prioridade:** essencial. **Pode avançar em paralelo quando independente.**
+
+- [ ] Revisar navegação e nomes Skopos, Atlas, Lumen, Krisis, Mneme, Nexus,
+  Tyche, Praxis, Logos, Lab e Core, preservando funcionalidades.
+- [ ] Identificar textos legados visíveis de Sauron; preservar variáveis,
+  caminhos e compatibilidade necessários à atualização.
+- [ ] Consolidar README, índice e manual: instalação, menus, jornada, operação,
+  limites, recuperação e apresentação. Conferir links e comandos alterados.
+- [ ] Preparar demonstração Aurora, cenário alternativo e MGM com dados
+  fictícios identificados e referências públicas quando aplicável.
+
+**Aceite:** guias executáveis em ambiente limpo, com documentos atuais
+distintos de relatórios históricos. **Arquivos:** `README.md`, `docs/README.md`,
+`GUIA_MODULOS_ALETHION.md`, templates.
+
+## Etapa 8 — Fechamento técnico e publicação
+
+**Prioridade:** essencial. **Depende das etapas 1–7.**
+
+- [ ] Executar verificações completas relevantes nos dois bancos, interface e
+  JavaScript, lint, migrações e build/execução Docker; registrar omissões.
+- [ ] Reexecutar jornada integrada e perfis na candidata; registrar commit,
+  comandos, ambiente e resultados, inclusive falhas.
+- [ ] Conferir CI e artefatos do commit exato, documentação e árvore limpa;
+  corrigir regressões antes de considerar a versão candidata.
+- [ ] Publicar na branch de destino acordada. Não presumir que a evolução já
+  está na `main`; preparar instruções de atualização e retorno antes da implantação.
+
+**Aceite:** evidências reproduzíveis sustentam o escopo entregue e mostram
+pendências externas. Testes não garantem ausência de defeitos.
+
+## Etapa 9 — Multiempresa e comparação entre organizações
+
+**Prioridade:** expansão solicitada; não é requisito para uma instalação por
+organização. **Definir requisitos antes de escolher arquitetura.**
+
+- [ ] Decidir entre instalações independentes e várias organizações na mesma
+  instalação, considerando operação, acesso, recuperação e custos.
+- [ ] Se compartilhamento for necessário, implementar organizações e vínculos,
+  migração dos registros e escopo em módulos, arquivos, filas, caches, tarefas,
+  relatórios, backups e APIs.
+- [ ] Comparar organizações apenas sobre conjuntos autorizados, com períodos,
+  unidades, premissas e dados ausentes explícitos.
+- [ ] Testar duas organizações sintéticas ponta a ponta, incluindo relações,
+  histórico, exportação, restauração e troca de contexto.
+
+**Aceite:** critérios do [contrato](CONTRATO_ORGANIZACOES_HUB.md) demonstrados.
+Até lá, não anunciar multiempresa ou comparação isolada como implementadas.
+
+## Etapa 10 — Homologação e avaliação com usuários
+
+**Estado:** adiada a pedido do usuário; não bloqueia o trabalho local.
+
+- [ ] Com acesso autorizado, validar implantação, migrações, acesso externo,
+  SMTP, tarefas, backup, restauração e retorno no servidor universitário.
+- [ ] Executar carga representativa sem afetar terceiros e registrar limites.
+- [ ] Aplicar o [protocolo com participantes](PROTOCOLO_AVALIACAO_USUARIOS_HUB.md),
+  registrar dificuldades e repetir após as correções.
+- [ ] Homologar conectores e relatórios reais apenas com dados e contas
+  autorizados; documentar o que foi e o que não foi verificado.
+
+**Aceite:** responsáveis confirmam operação e uso, falhas relevantes são
+tratadas e limitações remanescentes ficam registradas.
+
+## Registro inicial
+
+| Etapa | Estado | Próxima ação |
+|---|---|---|
+| 1. Jornada | Parcial | Mapear a próxima perda de contexto e corrigir. |
+| 2. Identidade | Parcial | Conciliar contratos, testes e fixtures faltantes. |
+| 3. Conectores | Parcial | Revisar estados e testes offline. |
+| 4. Modelos e 3D | Parcial | Validar cenários genéricos e limites. |
+| 5. Relatórios | Parcial | Comparar recortes, premissas e exportações. |
+| 6. Operação e capacidade | Parcial | Investigar a latência em carga sintética. |
+| 7. Interface e documentação | Parcial | Identificar inconsistências visíveis. |
+| 8. Fechamento | Pendente | Executar na versão candidata. |
+| 9. Multiempresa | Contrato proposto; não implementada | Definir necessidade e desenho. |
+| 10. Servidor e usuários | Adiada | Aguardar acesso e participantes. |
