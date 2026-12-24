@@ -36,6 +36,7 @@ etapas, seus critérios de aceite e as validações adiadas.
 | Consultar os testes locais da revisão anterior | [Validação local de 07/12/2026](VALIDACAO_LOCAL_2026-12-07.md) |
 | Preparar apresentação de 30 minutos e responder perguntas técnicas | [Roteiro de apresentação](ROTEIRO_APRESENTACAO.md) |
 | Repetir o ensaio de backup em PostgreSQL descartável | [Restauração PostgreSQL](ENSAIO_RESTAURACAO_POSTGRESQL.md) |
+| Conferir o ensaio local recente do Compose PostgreSQL | [Ensaio de 24/12/2026](ENSAIO_COMPOSE_POSTGRES_2026-12-24.md) |
 | Consultar evidências históricas da entrega de 01/12 | [Validação da entrega](VALIDACAO_ENTREGA_2026-12-01.md) |
 | Comparar testes e migração em SQLite e PostgreSQL | [Paridade PostgreSQL](PARIDADE_POSTGRESQL_2026-12-02.md) |
 | Triar incidências e comparar dois relatórios Trivy | [Fila e comparação Trivy](EVOLUCAO_FILA_TRIVY.md) |

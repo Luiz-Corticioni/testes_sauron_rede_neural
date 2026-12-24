@@ -198,6 +198,12 @@ pessoas; um teste automatizado não valida a interpretação do relatório.
 aguarda etapa 10. **Arquivos:** `compose.postgres.yaml`, `scripts/carga_compose/`,
 [banco](BANCO_BACKUP_RECUPERACAO.md), [retorno](PLANO_TROCA_ROLLBACK_POSTGRESQL.md).
 
+**Resultado local parcial:** imagem construída e instalação PostgreSQL
+descartável iniciada com preparação, migrações, healthchecks e HTTP local
+verificados. Um heartbeat expirado foi encontrado em projeto antigo, sem causa
+determinada. Veja [ensaio Compose](ENSAIO_COMPOSE_POSTGRES_2026-12-24.md).
+Continuam pendentes restauração, reinício, capacidade e a homologação externa.
+
 ## Etapa 7 — Interface, marca e documentação
 
 **Prioridade:** essencial. **Pode avançar em paralelo quando independente.**

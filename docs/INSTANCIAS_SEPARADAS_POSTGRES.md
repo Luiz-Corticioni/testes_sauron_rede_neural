@@ -43,6 +43,20 @@ que possam sobrescrever `SAURON_ENV_FILE`, `DATABASE_URL`, `DATABASE_ADMIN_URL`,
 `POSTGRES_PASSWORD` ou portas. `config --quiet` só verifica a sintaxe; ele não
 garante que as credenciais, o banco ou os volumes sejam os pretendidos.
 
+No PowerShell, inclusive uma variável existente com valor vazio pode prevalecer
+sobre o arquivo e fazer o Compose informar que uma variável obrigatória está
+ausente. Em um **novo processo de PowerShell dedicado à implantação**, remova
+somente as variáveis que se pretende obter do arquivo privado:
+
+```powershell
+$nomesCompose = 'SAURON_ENV_FILE', 'DATABASE_URL', 'DATABASE_ADMIN_URL', 'POSTGRES_PASSWORD', 'SAURON_POSTGRES_PORT', 'SAURON_BIND_ADDRESS'
+foreach ($nome in $nomesCompose) { Remove-Item -LiteralPath "Env:$nome" -ErrorAction SilentlyContinue }
+```
+
+Isso afeta o processo atual, não modifica o `.env` nem a configuração persistida
+do Windows. Não imprima `docker compose config`, variáveis de ambiente ou URLs
+com credenciais ao diagnosticar.
+
 Valide sem imprimir o conteúdo das configurações, pois ele contém segredos:
 
 ```sh
