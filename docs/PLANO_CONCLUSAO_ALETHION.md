@@ -105,11 +105,11 @@ bytes idênticos reconcilia dados divergentes da versão atual com auditoria e
 rollback. Os três perfis foram exercitados, assim como a separação por arquivo.
 Uma versão cadastrada divergente da PURL impede afirmar igualdade e invalida
 o contexto anterior de decisão.
-Um exemplo público CycloneDX 1.5 cobre prévia e importação; exemplo OpenVEX com
-subcomponentes é recusado explicitamente, pois esse perfil não é suportado.
-Faltam exemplos públicos ou arquivos reais autorizados para os demais perfis,
-inclusive um exemplo OpenVEX que o perfil consiga importar. Esses testes não
-demonstram compatibilidade universal ou homologação externa.
+Um exemplo público CycloneDX 1.5 e um OpenVEX com PURLs exatas cobrem prévia e
+importação; outro exemplo OpenVEX com subcomponentes é recusado explicitamente,
+pois esse perfil não é suportado. Faltam exemplos públicos ou arquivos reais
+autorizados para outros perfis. Esses testes não demonstram compatibilidade
+universal ou homologação externa.
 
 ## Etapa 3 — Fontes e conectores
 

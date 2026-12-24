@@ -35,6 +35,7 @@ varreduras de uma organização e não demonstram compatibilidade universal.
 | Projeto Grype, commit `6b0f2cddd74bdd45a7381c2466465ecccfacb768` | [`TestJsonImgsPresenter.golden`](https://github.com/anchore/grype/blob/6b0f2cddd74bdd45a7381c2466465ecccfacb768/grype/presenter/json/testdata/snapshot/TestJsonImgsPresenter.golden) | `d58dcfae420582f83169fd930021692f9dc1553b74dff99a82028334f0eb5b24` | Teste existente exercitou importação e identidade, sem inferir cobertura. |
 | Projeto CycloneDX sbom-utility, commit `28ab4d577b7f7c26474714e034afbe540009d11c` | [`cdx-1-5-mature-example-1.json`](https://github.com/CycloneDX/sbom-utility/blob/28ab4d577b7f7c26474714e034afbe540009d11c/test/cyclonedx/1.5/cdx-1-5-mature-example-1.json) | `236f2aaa25674d34a7a5d9ca765a185cb4bc7fa18951a3e9967d919172c8c1db` | Exemplo público 1.5 com dois componentes; prévia web, confirmação e reimportação exercitadas. Não é exportação autorizada de uma instalação real. |
 | Projeto OpenVEX go-vex, commit `0bd1a91e57cd13a7bb84900692320c28f10905fd` | [`v0.2.0.json`](https://github.com/openvex/go-vex/blob/0bd1a91e57cd13a7bb84900692320c28f10905fd/pkg/vex/testdata/v0.2.0.json) | `b4bd86d5855f94bcac0a92d3100ae7b85d050bd2e5fb9037a200e5f5f0b073a2` | Exemplo público contém subcomponentes: o perfil atual o recusa explicitamente, sem gravar declarações ou alterar incidências. Não demonstra suporte geral a OpenVEX. |
+| Projeto OpenVEX vexctl, commit `fb21c788cc321be3d5c00cd262e18ca336ffbd94` | [`demo.vex.json`](https://github.com/openvex/vexctl/blob/fb21c788cc321be3d5c00cd262e18ca336ffbd94/examples/openvex/demo.vex.json) | `73bfcc55f59010862753cecea559f81ff25633eb572061b7b054617f2282cae7` | Um status declarado `fixed` para dois produtos com arquiteturas diferentes. Prévia e reimportação preservam as duas declarações, sem corrigir incidências automaticamente. |
 
 Para repetir, execute `python manage.py test tests.test_contrato_scanner
 tests.test_scanner_osv tests.test_scanner_grype tests.test_documentos_componentes`
@@ -64,7 +65,8 @@ PostgreSQL descartável. A revisão humana continua necessária.
 A suíte de documentos e comparação de SBOM executou 40 testes em cada banco
 após a inclusão do exemplo CycloneDX. Após acrescentar o exemplo OpenVEX,
 três testes específicos de fixtures e de versões desconhecidas passaram em
-cada banco. O exemplo OpenVEX exercita rejeição, não importação bem-sucedida.
+cada banco. Um exemplo OpenVEX exercita rejeição por subcomponentes; outro,
+do vexctl, exercita importação e reimportação de duas declarações.
 Após conferir a versão cadastrada contra a PURL do software, 90 testes de
 identidade, scanners e decisões passaram em cada banco; quatro testes exclusivos
 de PostgreSQL foram ignorados em SQLite.

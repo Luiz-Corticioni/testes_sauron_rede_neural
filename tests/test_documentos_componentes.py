@@ -122,6 +122,34 @@ class PerfilDocumento(SimpleTestCase):
 
 
 class DocumentosIntegrados(BancoTesteComBackup):
+    def test_openvex_publico_positivo_preserva_declaracao_sem_alterar_incidencias(self):
+        bruto = (Path(__file__).parent / 'fixtures' / 'openvex_vexctl_fb21c78.json').read_bytes()
+        self.assertEqual(hashlib.sha256(bruto).hexdigest(), '73bfcc55f59010862753cecea559f81ff25633eb572061b7b054617f2282cae7')
+        _, _, documento = carregar(bruto)
+        self.assertEqual(documento['tipo'], 'VEX')
+        self.assertEqual(len(documento['declaracoes']), 2)
+        self.assertEqual({d['cve_id'] for d in documento['declaracoes']}, {'CVE-2014-123456'})
+        self.assertEqual({d['status'] for d in documento['declaracoes']}, {'fixed'})
+        self.assertEqual({d['purl'] for d in documento['declaracoes']},
+                         {'pkg:apk/distro/git@2.39.0-r1?arch=armv7', 'pkg:apk/distro/git@2.39.0-r1?arch=x86_64'})
+        antes = list(Incidencia.objects.values_list('pk', 'status'))
+        campos = {'ativo': self.a.pk, 'escopo': 'Laboratório', 'origem': 'Exemplo público vexctl'}
+        def arquivo():
+            return SimpleUploadedFile('vex.json', bruto, content_type='application/json')
+        previa = self.client.post('/documentos/', campos | {'arquivo': arquivo()})
+        self.assertContains(previa, 'Prévia concluída')
+        self.assertFalse(DocumentoInventario.objects.exists())
+        resposta = self.client.post('/documentos/', campos | {'arquivo': arquivo(), 'aplicar': 'on',
+            'confirmacao': previa.context['form'].initial['confirmacao']})
+        criado = resposta.context['resultado']
+        self.assertTrue(criado['novo'])
+        repetido = importar(self.a.pk, bruto, self.usuario, campos['escopo'], campos['origem'], aplicar=True)
+        self.assertFalse(repetido['novo'])
+        self.assertEqual(repetido['documento'], criado['documento'])
+        self.assertEqual(DeclaracaoVEX.objects.count(), 2)
+        self.assertEqual(set(DeclaracaoVEX.objects.values_list('status', flat=True)), {'fixed'})
+        self.assertEqual(list(Incidencia.objects.values_list('pk', 'status')), antes)
+
     def test_openvex_publico_com_subcomponentes_e_recusado_sem_gravacao(self):
         bruto = (Path(__file__).parent / 'fixtures' / 'openvex_publico_0bd1a91.json').read_bytes()
         self.assertEqual(hashlib.sha256(bruto).hexdigest(), 'b4bd86d5855f94bcac0a92d3100ae7b85d050bd2e5fb9037a200e5f5f0b073a2')

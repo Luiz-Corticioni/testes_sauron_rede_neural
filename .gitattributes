@@ -4,3 +4,4 @@ tests/fixtures/osv_scanner_publico_39c075a.json -text
 tests/fixtures/grype_publico_6b0f2cd.json -text
 tests/fixtures/cyclonedx_publico_28ab4d5.json -text
 tests/fixtures/openvex_publico_0bd1a91.json -text
+tests/fixtures/openvex_vexctl_fb21c78.json -text
