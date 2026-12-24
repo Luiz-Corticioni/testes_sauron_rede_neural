@@ -100,6 +100,19 @@ class VisaoExecutiva(BancoTeste):
         self.assertContains(resposta, 'frequência — não informada')
         self.assertContains(resposta, 'perdas — não informada')
 
+    def test_resultado_invalido_e_identificado_na_tela_e_na_exportacao(self):
+        execucao = self.criar_cenario()
+        execucao.resultado['perda']['P95'] = -1
+        execucao.save(update_fields=['resultado'])
+        aviso = f'execução #{execucao.pk} não contém resultado financeiro válido'
+        pagina = self.client.get('/executivo/', {'execucao': execucao.pk})
+        self.assertContains(pagina, aviso)
+        resposta = self.client.post('/executivo/exportar/', {'destino': 'arquivo_local', 'execucao': execucao.pk})
+        self.assertContains(resposta, aviso)
+        self.assertNotContains(resposta, 'Perda média:')
+        evento = RegistroAuditoria.objects.filter(acao='EXPORTAR_EXECUTIVO').latest('id')
+        self.assertEqual(evento.detalhes['execucao'], execucao.pk)
+
     def test_invalidacao_de_permissao_na_trava(self):
         leitor = get_user_model().objects.create_user("revogado")
         permissoes = [p.split(".")[1] for p in LEITURA] + ["change_incidencia"]

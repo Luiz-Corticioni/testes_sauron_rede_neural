@@ -1,4 +1,5 @@
 import hashlib
+from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.test import Client
@@ -8,6 +9,14 @@ from .base import BancoTeste
 
 
 class RelatorioTecnicoTeste(BancoTeste):
+    def test_exportacao_explica_limite_e_quantidade_nao_exibida(self):
+        with patch('inventario.aplicacao.relatorio_tecnico.LIMITE', 1):
+            resposta = self.client.post(reverse('exportar_tecnico'))
+        self.assertContains(resposta, 'Exibidos 1 de 2 registros não corrigidos (limite 1)')
+        self.assertContains(resposta, 'exportação sem os filtros da tela')
+        evento = RegistroAuditoria.objects.filter(acao='EXPORTAR_TECNICO').latest('id')
+        self.assertEqual((evento.detalhes['exibidos'], evento.detalhes['total']), (1, 2))
+
     def test_exportacao_auditada_e_sem_mutacao(self):
         antes = list(Incidencia.objects.values_list("pk", "status"))
         resposta = self.client.post(reverse("exportar_tecnico"))

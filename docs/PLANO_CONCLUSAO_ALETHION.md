@@ -171,6 +171,12 @@ e o backtest com histórico adequado; esses testes não demonstram calibração.
 por pessoas permanece para a etapa 10. **Arquivos:** `relatorio_tecnico.py`,
 `visao_executiva.py` e templates.
 
+**Resultado local parcial:** a tela e a exportação distinguem uma execução
+existente com resultado financeiro inválido da ausência de execução. Há teste
+do limite e do total auditado no relatório técnico. Permanecem a revisão de
+acessibilidade, a reabertura e comparação de outros registros e a avaliação com
+pessoas; um teste automatizado não valida a interpretação do relatório.
+
 ## Etapa 6 — PostgreSQL, operação e capacidade
 
 **Prioridade:** essencial para implantação. **Ensaios locais podem começar agora.**
