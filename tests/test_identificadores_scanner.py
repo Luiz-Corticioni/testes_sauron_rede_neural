@@ -538,6 +538,27 @@ class IdentificadoresScannerTeste(BancoTeste):
                 evento = RegistroAuditoria.objects.filter(acao='IMPORTAR_SCANNER', entidade_id=str(relatorio.pk)).latest('pk')
                 self.assertFalse(evento.detalhes['identificadores_reconciliados'])
 
+    def test_purl_cadastrada_com_versao_divergente_nao_afirma_igualdade(self):
+        from inventario.aplicacao.identidade_scanner import assinar_contexto, verificar_contexto
+        from inventario.models import AchadoComponente
+        software = Software.objects.create(ativo=self.a, nome='lib', versao='1', fornecedor='Equipe', purl='pkg:pypi/lib@1')
+        self.i.software = software
+        self.i.save()
+        AchadoComponente.objects.create(incidencia=self.i, software=software, cve_id=self.v.cve_id)
+        self.item['PkgIdentifier'] = {'PURL': 'pkg:pypi/lib@1'}
+        relatorio, arquivo = self.gravar_doc(self.doc)
+        antes = consultar(self.usuario, relatorio, 0, arquivo, self.i)
+        self.assertEqual(antes['estado'], 'igual')
+        self.assertEqual(antes['componentes']['itens'][0]['comparacao'], 'igual')
+        token = assinar_contexto(self.usuario, relatorio, 0, 1, arquivo, self.i, antes)
+        Software.objects.filter(pk=software.pk).update(versao='2')
+        self.i.refresh_from_db()
+        resultado = consultar(self.usuario, relatorio, 0, arquivo, self.i)
+        self.assertEqual(resultado['estado'], 'indisponivel')
+        self.assertEqual(resultado['componentes']['itens'][0]['comparacao'], 'indisponivel')
+        with self.assertRaises(ValidationError):
+            verificar_contexto(token, self.usuario, relatorio, 0, 1, arquivo, self.i)
+
     def test_metadados_antigos_exigem_reenvio_identico_e_sao_auditados(self):
         self.item['PkgIdentifier'] = {'PURL': 'pkg:pypi/lib@1'}
         relatorio, arquivo_hash = self.gravar_doc(self.doc)

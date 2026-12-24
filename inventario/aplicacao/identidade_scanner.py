@@ -193,8 +193,9 @@ def consultar(usuario, relatorio, indice, sha256, incidencia=None):
         return resultado
     registro = metadados.dados['achados'].get(str(indice))
     for componente in resultado['componentes']['itens']:
-        componente['comparacao'] = comparar(registro, componente['purl'])
+        componente['comparacao'] = comparar(registro, componente['purl'], componente['versao'])
     cadastro = ''
+    versao_cadastro = None
     achado = relatorio.achados[indice] if isinstance(relatorio.achados, list) and 0 <= indice < len(relatorio.achados) else None
     cve = achado.get('cve') if isinstance(achado, dict) else None
     if (incidencia and isinstance(cve, str) and incidencia.vulnerabilidade.cve_id
@@ -202,7 +203,8 @@ def consultar(usuario, relatorio, indice, sha256, incidencia=None):
             and incidencia.ativo_id == relatorio.ativo_id and incidencia.software_id
             and incidencia.software.ativo_id == relatorio.ativo_id):
         cadastro = incidencia.software.purl or ''
-    estado = comparar(registro, cadastro)
+        versao_cadastro = incidencia.software.versao
+    estado = comparar(registro, cadastro, versao_cadastro)
     resultado.update(estado=estado, cadastro=cadastro)
     if estado == 'ambiguo':
         motivos = []

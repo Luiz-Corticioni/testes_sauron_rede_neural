@@ -65,6 +65,9 @@ A suíte de documentos e comparação de SBOM executou 40 testes em cada banco
 após a inclusão do exemplo CycloneDX. Após acrescentar o exemplo OpenVEX,
 três testes específicos de fixtures e de versões desconhecidas passaram em
 cada banco. O exemplo OpenVEX exercita rejeição, não importação bem-sucedida.
+Após conferir a versão cadastrada contra a PURL do software, 90 testes de
+identidade, scanners e decisões passaram em cada banco; quatro testes exclusivos
+de PostgreSQL foram ignorados em SQLite.
 
 A documentação oficial do [OSV-Scanner sobre saída JSON](https://github.com/google/osv-scanner/blob/main/docs/output.md)
 apresenta a estrutura geral, que pode mudar; o commit fixado acima é a referência

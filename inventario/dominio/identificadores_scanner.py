@@ -75,7 +75,7 @@ def extrair_trivy(conteudo, achados):
     return {'estado': 'analisado', 'achados': resultado}
 
 
-def comparar(registro, purl_cadastrada):
+def comparar(registro, purl_cadastrada, versao_cadastrada=None):
     if not isinstance(registro, dict) or set(registro) != {'purls', 'ausentes', 'nao_suportadas', 'excedidas'}:
         return 'indisponivel'
     purls = registro['purls']
@@ -101,7 +101,7 @@ def comparar(registro, purl_cadastrada):
     if purl_cadastrada is None or purl_cadastrada == '':
         return 'sem_cadastro'
     try:
-        if purl_exata(purl_cadastrada) != purl_cadastrada:
+        if purl_exata(purl_cadastrada, versao_cadastrada) != purl_cadastrada:
             return 'indisponivel'
     except (ValueError, TypeError, RecursionError):
         return 'indisponivel'

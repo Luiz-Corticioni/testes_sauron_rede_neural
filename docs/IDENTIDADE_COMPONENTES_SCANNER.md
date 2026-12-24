@@ -70,7 +70,9 @@ fixture do fabricante, não de uma varredura real nem de homologação abrangent
 Ao consultar metadados já gravados, o sistema revalida o perfil e a forma
 normalizada das PURLs. Identificadores malformados, duplicados ou fora do perfil
 resultam em comparação indisponível, inclusive quando coincidem como texto com
-o cadastro. A reimportação autorizada dos mesmos bytes recompõe metadados
+o cadastro. A versão na PURL cadastrada também deve coincidir com a versão do
+software vinculado; divergência torna a comparação indisponível. A reimportação
+autorizada dos mesmos bytes recompõe metadados
 divergentes da versão atual e registra a reconciliação na auditoria; perfis de
 versão desconhecida não são substituídos. Revise a evidência novamente; o hash
 não comprova a autenticidade da fonte.
