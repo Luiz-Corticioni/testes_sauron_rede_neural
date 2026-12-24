@@ -94,3 +94,18 @@ class NucleoMonteCarlo(SimpleTestCase):
         self.assertEqual(visual["dias_base"], 30)
         zerado = self.rodar(entradas, corrigidas=["CVE-1", "outra"], incluir_visual=True)
         self.assertEqual(zerado["superficie_visual"]["p95_referencia"], 0)
+
+    def test_superficie_generica_preserva_unidades_e_extremos(self):
+        import numpy as np
+        entradas = [self.entrada(ativo="Empresa diferente", cve="outro-identificador", epss=.27)]
+        resultado = self.rodar(entradas, incluir_visual=True, seed=31)
+        visual = resultado['superficie_visual']
+        amostras = np.asarray(visual['amostras_ordenadas'])
+        self.assertEqual(visual['moeda'], 'R$')
+        self.assertEqual(visual['selecionado'], {'dias': 30, 'reducao': 0})
+        self.assertAlmostEqual(visual['p5_referencia'], np.percentile(amostras, 5))
+        self.assertAlmostEqual(visual['p95_referencia'], np.percentile(amostras, 95))
+        for linha in visual['valores'] + visual['p95']:
+            self.assertEqual(linha[0], 0)
+        self.assertTrue(all(valor == 0 for valor in visual['valores'][-1] + visual['p95'][-1]))
+        self.assertEqual(resultado, self.rodar(entradas, incluir_visual=True, seed=31))

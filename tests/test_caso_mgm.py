@@ -23,9 +23,20 @@ class ModeloCasoMGM(SimpleTestCase):
         self.assertEqual(visual["limiar"], 10)
         self.assertAlmostEqual(visual["p5_referencia"], np.percentile(amostras, 5))
         self.assertAlmostEqual(visual["p95_referencia"], np.percentile(amostras, 95))
-        for invalida in ([], [float("nan")], [[1., 2.]]):
+        for invalida in ([], [float("nan")], [[1., 2.]], 1.):
             with self.subTest(amostras=invalida), self.assertRaises(ValueError):
                 preparar_faixa_visual(invalida, 10)
+        for limiar in (True, float("nan"), float("inf"), "10", None):
+            with self.subTest(limiar=limiar), self.assertRaises(ValueError):
+                preparar_faixa_visual(amostras, limiar)
+
+    def test_resumo_visual_nao_modifica_amostra_ao_ordenar(self):
+        amostras = np.array([3., 1., 2., 1.])
+        original = amostras.copy()
+        visual = preparar_faixa_visual(amostras, np.float64(2))
+        np.testing.assert_array_equal(amostras, original)
+        self.assertEqual(visual['amostras_ordenadas'], [1., 1., 2., 3.])
+        self.assertLessEqual(visual['p5_referencia'], visual['p95_referencia'])
 
     def test_faixa_vem_do_mesmo_sorteio_e_tem_resultado_consistente(self):
         from inventario.matematica.montecarlo import pert

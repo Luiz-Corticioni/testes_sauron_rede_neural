@@ -149,6 +149,13 @@ ausências; calibração e validação independente não são presumidas. **Arqu
 `montecarlo*.py`, `cenario_financeiro.py`, [comparador](COMPARADOR_RISCO_E_PENDENCIAS.md),
 [backtest](PROTOCOLO_BACKTEST_FILA_ATUAL.md).
 
+**Resultado local parcial:** a preparação da faixa visual recusa limiar não
+finito e amostra inválida, sem modificar as amostras recebidas. Ensaios cobrem
+percentis, moeda, extremos, reprodução e uma entrada genérica, além dos cenários
+Aurora; o teste matemático JavaScript cobre a seleção e a distribuição. Ainda
+faltam a revisão completa das premissas e fontes, a inspeção visual em navegador
+e o backtest com histórico adequado; esses testes não demonstram calibração.
+
 ## Etapa 5 — Relatórios e comunicação
 
 **Prioridade:** essencial. **Depende das etapas 1–4.**
