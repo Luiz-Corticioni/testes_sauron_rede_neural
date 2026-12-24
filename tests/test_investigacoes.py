@@ -13,6 +13,18 @@ from .base import BancoTeste
 
 
 class InvestigacoesTeste(BancoTeste):
+    def test_contexto_leva_ao_ativo_e_a_fila_exata_sem_alterar_incidencia(self):
+        url = reverse('investigacoes_lista', args=[self.i.pk])
+        antes = Incidencia.objects.get(pk=self.i.pk).status
+        pagina = self.client.get(url)
+        self.assertContains(pagina, reverse('detalhe_ativo', args=[self.a.pk]))
+        self.assertContains(pagina, reverse('fila_decisoes') + '?incidencia=' + self.i.pk)
+        self.assertContains(pagina, 'um resultado vazio não comprova')
+        self.assertContains(pagina, 'Outros filtros anteriores, como serviço, não são preservados')
+        fila = self.client.get(reverse('fila_decisoes'), {'incidencia': self.i.pk})
+        self.assertEqual([item['incidencia'].pk for item in fila.context['itens']], [self.i.pk])
+        self.assertEqual(Incidencia.objects.get(pk=self.i.pk).status, antes)
+
     def test_fluxo_web_registra_autoria_e_nao_altera_incidencia(self):
         antes = Incidencia.objects.get(pk=self.i.pk).status
         fila = self.client.get(reverse('fila_decisoes'))

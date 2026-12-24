@@ -1,6 +1,9 @@
 import json
 
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.core.management import call_command
 from django.test import Client
 from django.urls import reverse
 
@@ -9,6 +12,29 @@ from .base import BancoTeste
 
 
 class JornadaVerticalHubTeste(BancoTeste):
+    def test_perfis_acessam_evidencia_e_revisao_conforme_suas_funcoes(self):
+        from inventario.aplicacao.decisao_achado_scanner import decidir
+        from inventario.aplicacao.scanner import gravar, revisar
+        documento = {'SchemaVersion': 2, 'CreatedAt': '2026-01-01T12:00:00Z', 'Results': [
+            {'Vulnerabilities': [{'VulnerabilityID': self.v.cve_id, 'PkgName': 'lib', 'InstalledVersion': '1'}]}]}
+        relatorio, _ = gravar(self.a.pk, 'teste', 'sintético', json.dumps(documento).encode(), self.usuario)
+        revisar(relatorio.pk, 0, 'APLICAVEL', 'Revisão sintética', self.usuario)
+        revisao = relatorio.revisoes.get()
+        arquivo = relatorio.arquivos_origem.get().sha256_arquivo
+        decidir(self.usuario, revisao.pk, self.i.pk, False, 'TRATAR', 'Decisão sintética', arquivo)
+        call_command('configurar_grupos', verbosity=0)
+        for grupo, pode_revisar in [('Gerentes', True), ('Operadores', False), ('Auditores', False)]:
+            with self.subTest(grupo=grupo):
+                usuario = get_user_model().objects.create_user('jornada-' + grupo.lower())
+                usuario.groups.add(Group.objects.get(name=grupo))
+                self.autenticar(usuario)
+                pagina = self.client.get(reverse('investigacoes_lista', args=[self.i.pk]))
+                historico = reverse('scanner_historico', args=[relatorio.pk, 0])
+                self.assertContains(pagina, historico)
+                self.assertEqual(self.client.get(historico).status_code, 200)
+                self.assertEqual(self.client.get(reverse('scanner_revisao', args=[relatorio.pk, 0])).status_code,
+                                 200 if pode_revisar else 403)
+
     def test_ativo_evidencia_fila_servico_e_cenario_compartilham_contexto_sem_automatizar_decisao(self):
         perimetro = PerimetroRelacoes.objects.create(nome='jornada-hub', descricao='Sintético',
             criada_por=self.usuario, atualizada_por=self.usuario)
@@ -41,6 +67,23 @@ class JornadaVerticalHubTeste(BancoTeste):
         self.assertContains(detalhe, reverse('servico_negocio', args=[servico.pk]))
         revisao = cliente.get(reverse('scanner_revisao', args=[relatorio.pk, 0]))
         self.assertContains(revisao, reverse('fila_decisoes') + '?incidencia=' + self.i.pk)
+        revisao_url = reverse('scanner_revisao', args=[relatorio.pk, 0])
+        revisao_gravada = cliente.post(revisao_url, {'acao': 'revisar', 'classificacao': 'APLICAVEL',
+            'justificativa': 'Revisão sintética', 'csrfmiddlewaretoken': csrf})
+        self.assertEqual(revisao_gravada.status_code, 302)
+        revisao_atual = relatorio.revisoes.get()
+        pagina_decisao = cliente.get(revisao_url, {'incidencia': self.i.pk})
+        inicial = pagina_decisao.context['decisao_form'].initial
+        arquivo_hash = relatorio.arquivos_origem.get().sha256_arquivo
+        decisao = cliente.post(revisao_url, {'acao': 'decidir', 'revisao_id': revisao_atual.pk,
+            'incidencia_id': self.i.pk, 'decisao': 'TRATAR', 'justificativa': 'Decisão sintética',
+            'arquivo_sha256': arquivo_hash, 'contexto_identidade': inicial['contexto_identidade'],
+            'confirmar': 'on', 'csrfmiddlewaretoken': csrf})
+        self.assertEqual(decisao.status_code, 302)
+        investigacoes = cliente.get(reverse('investigacoes_lista', args=[self.i.pk]))
+        self.assertContains(investigacoes, reverse('scanner_historico', args=[relatorio.pk, 0]))
+        self.assertContains(investigacoes, reverse('fila_decisoes') + '?incidencia=' + self.i.pk)
+        self.assertContains(investigacoes, 'Decisão sintética')
         fila = cliente.get(reverse('fila_decisoes'), {'incidencia': self.i.pk, 'servico': servico.pk})
         self.assertEqual([item['incidencia'].pk for item in fila.context['itens']], [self.i.pk])
         self.i.refresh_from_db()

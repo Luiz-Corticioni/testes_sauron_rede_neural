@@ -41,6 +41,9 @@ nem uma alteração automática do estado de tratamento da incidência.
    a criação de sugestão é recusada até que o catálogo seja regularizado.
 6. Na lista de investigações da incidência, pessoas com permissão de leitura de
    documentos veem a decisão, autor, justificativas, revisão, relatório e hash.
+   Um link abre o histórico do achado específico; outro retorna à fila com a
+   incidência exata. Outros filtros anteriores, como serviço, não são preservados
+   e precisam ser selecionados novamente.
    Uma revisão posterior ou divergência do ativo/CVE atual é sinalizada. Uma
    investigação e o tratamento da incidência continuam usando seus próprios
    fluxos e permissões. O histórico não afirma que uma mudança posterior de

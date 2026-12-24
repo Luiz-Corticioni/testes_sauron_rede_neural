@@ -57,21 +57,27 @@ O plano reúne as pendências identificadas, mas novos problemas podem surgir.
 
 ## Etapa 1 — Jornada integrada e contexto
 
-**Prioridade:** essencial. **Pode começar agora.**
+**Prioridade:** essencial. **Concluída no recorte local testado; avaliação real adiada.**
 
-- [ ] Percorrer ativo → evidência → revisão → incidência → fila → serviço →
+- [x] Percorrer ativo → evidência → revisão → incidência → fila → serviço →
   análise, na ida e na volta; identificar pesquisas repetidas e contexto perdido.
-- [ ] Passar somente identificadores necessários, com sugestões editáveis,
+- [x] Passar somente identificadores necessários, com sugestões editáveis,
   confirmação e comportamento claro para dados ausentes, alterados ou inacessíveis.
-- [ ] Consolidar resumos da ficha do ativo e do serviço, respeitando permissões,
+- [x] Consolidar resumos da ficha do ativo e do serviço, respeitando permissões,
   datas, limitações e indicação de listas truncadas ou históricas.
-- [ ] Testar jornadas por perfis sintéticos, incluindo prévia, retorno, contexto
+- [x] Testar jornadas por perfis sintéticos, incluindo prévia, retorno, contexto
   alterado, autorização e ausência de gravação em GET.
 
 **Aceite:** jornada reproduzível sem associação indevida, criação automática de
 decisões ou links inacessíveis; pontos não transportados são informados.
 **Arquivos:** `inventario/hub/`, `inventario/web/views_*`,
 `tests/test_hub_jornada_vertical.py`, [fluxo](FLUXO_EVIDENCIA_DECISAO.md).
+
+**Resultado local:** investigação retorna à incidência exata na fila e abre o
+histórico do achado vinculado; o filtro anterior de serviço não acompanha esse
+retorno e é informado na tela. A jornada sintética exercita importação, prévia,
+decisão humana, investigação e fila; gerente, operador e auditor foram testados
+com suas permissões. A validação com usuários e dados autorizados ainda falta.
 
 ## Etapa 2 — Identidade e importações
 
@@ -238,7 +244,7 @@ tratadas e limitações remanescentes ficam registradas.
 
 | Etapa | Estado | Próxima ação |
 |---|---|---|
-| 1. Jornada | Parcial | Mapear a próxima perda de contexto e corrigir. |
+| 1. Jornada | Concluída no recorte local testado | Avaliar com usuários na etapa 10. |
 | 2. Identidade | Parcial | Conciliar contratos, testes e fixtures faltantes. |
 | 3. Conectores | Parcial | Revisar estados e testes offline. |
 | 4. Modelos e 3D | Parcial | Validar cenários genéricos e limites. |

@@ -184,6 +184,9 @@ class DecisaoAchadoScannerTeste(BancoTeste):
         self.assertContains(pagina, 'Componente exige análise')
         self.assertContains(pagina, self.hash_arquivo)
         self.assertContains(pagina, reverse('scanner_detalhe', args=[self.relatorio.pk]))
+        historico_url = reverse('scanner_historico', args=[self.relatorio.pk, self.revisao.indice])
+        self.assertContains(pagina, historico_url)
+        self.assertEqual(self.client.get(historico_url).status_code, 200)
         self.assertContains(pagina, 'Não comprovam exploração')
         self.assertEqual(registro.autor_id, self.usuario.pk)
         revisar(self.relatorio.pk, 0, 'INCONCLUSIVO', 'Necessária nova análise', self.usuario)
@@ -290,6 +293,21 @@ class DecisaoAchadoScannerTeste(BancoTeste):
         pagina = self.client.get(reverse('investigacoes_lista', args=[self.i.pk]))
         self.assertEqual(pagina.status_code, 200)
         self.assertNotContains(pagina, 'Justificativa privada')
+
+    def test_leitor_de_evidencia_abre_historico_sem_permissao_de_revisar(self):
+        from inventario.aplicacao.documentos import LEITURA as LEITURA_DOCUMENTOS
+        from inventario.aplicacao.investigacoes import LEITURA as LEITURA_INVESTIGACOES
+        self.decidir(self.usuario, self.revisao.pk, self.i.pk, False, 'TRATAR', 'Decisão de teste')
+        usuario = get_user_model().objects.create_user('leitor-jornada')
+        nomes = {p.split('.')[1] for p in (*LEITURA_DOCUMENTOS, *LEITURA_INVESTIGACOES)}
+        usuario.user_permissions.set(Permission.objects.filter(content_type__app_label='inventario', codename__in=nomes))
+        self.autenticar(usuario)
+        pagina = self.client.get(reverse('investigacoes_lista', args=[self.i.pk]))
+        historico = reverse('scanner_historico', args=[self.relatorio.pk, self.revisao.indice])
+        self.assertContains(pagina, historico)
+        resposta = self.client.get(historico)
+        self.assertContains(resposta, 'Detalhes das revisões exigem permissões adicionais')
+        self.assertEqual(self.client.get(reverse('scanner_revisao', args=[self.relatorio.pk, self.revisao.indice])).status_code, 403)
 
     def test_fila_exibe_decisao_historica_e_respeita_permissao(self):
         self.decidir(self.usuario, self.revisao.pk, self.i.pk, False, 'TRATAR', 'Contexto restrito')
