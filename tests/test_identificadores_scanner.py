@@ -529,6 +529,14 @@ class IdentificadoresScannerTeste(BancoTeste):
                 self.assertEqual(meta.dados, esperado)
                 evento = RegistroAuditoria.objects.filter(acao='IMPORTAR_SCANNER', entidade_id=str(relatorio.pk)).latest('pk')
                 self.assertTrue(evento.detalhes['identificadores_reconciliados'])
+                meta.versao = 'perfil.desconhecido/99'
+                meta.dados = {'estado': 'externo'}
+                meta.save(update_fields=['versao', 'dados'])
+                gravar(*argumentos, **opcoes)
+                meta.refresh_from_db()
+                self.assertEqual((meta.versao, meta.dados), ('perfil.desconhecido/99', {'estado': 'externo'}))
+                evento = RegistroAuditoria.objects.filter(acao='IMPORTAR_SCANNER', entidade_id=str(relatorio.pk)).latest('pk')
+                self.assertFalse(evento.detalhes['identificadores_reconciliados'])
 
     def test_metadados_antigos_exigem_reenvio_identico_e_sao_auditados(self):
         self.item['PkgIdentifier'] = {'PURL': 'pkg:pypi/lib@1'}

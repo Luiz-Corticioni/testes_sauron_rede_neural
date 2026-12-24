@@ -25,7 +25,7 @@ As regras completas e limites de extração estão nos testes e em
 ## Fixtures públicas fixadas
 
 Em 24/12/2026 foram utilizados arquivos públicos, agora incluídos em
-`tests/fixtures` com atribuição de origem e licença. Ambos são verificados por
+`tests/fixtures` com atribuição de origem e licença. Todos são verificados por
 SHA-256 antes da leitura. Não são
 varreduras de uma organização e não demonstram compatibilidade universal.
 
@@ -33,9 +33,12 @@ varreduras de uma organização e não demonstram compatibilidade universal.
 |---|---|---|---|
 | Projeto OSV-Scanner, commit `39c075afd740cfff8a573a85e51547500e22147d` | [`test-vuln-results-a.json`](https://github.com/google/osv-scanner/blob/39c075afd740cfff8a573a85e51547500e22147d/internal/output/testdata/test-vuln-results-a.json) | `9c10ec5f7e7b73ee23015c43764a805c73bb232893626f22977bc95bc888b0e9` | Dois achados distintos; aliases repetidos de uma CVE não criam terceiro achado. A fixture não declara PURLs: identidade fica indisponível. Prévia, confirmação e reimportação foram testadas. |
 | Projeto Grype, commit `6b0f2cddd74bdd45a7381c2466465ecccfacb768` | [`TestJsonImgsPresenter.golden`](https://github.com/anchore/grype/blob/6b0f2cddd74bdd45a7381c2466465ecccfacb768/grype/presenter/json/testdata/snapshot/TestJsonImgsPresenter.golden) | `d58dcfae420582f83169fd930021692f9dc1553b74dff99a82028334f0eb5b24` | Teste existente exercitou importação e identidade, sem inferir cobertura. |
+| Projeto CycloneDX sbom-utility, commit `28ab4d577b7f7c26474714e034afbe540009d11c` | [`cdx-1-5-mature-example-1.json`](https://github.com/CycloneDX/sbom-utility/blob/28ab4d577b7f7c26474714e034afbe540009d11c/test/cyclonedx/1.5/cdx-1-5-mature-example-1.json) | `236f2aaa25674d34a7a5d9ca765a185cb4bc7fa18951a3e9967d919172c8c1db` | Exemplo público 1.5 com dois componentes; prévia web, confirmação e reimportação exercitadas. Não é exportação autorizada de uma instalação real. |
+| Projeto OpenVEX go-vex, commit `0bd1a91e57cd13a7bb84900692320c28f10905fd` | [`v0.2.0.json`](https://github.com/openvex/go-vex/blob/0bd1a91e57cd13a7bb84900692320c28f10905fd/pkg/vex/testdata/v0.2.0.json) | `b4bd86d5855f94bcac0a92d3100ae7b85d050bd2e5fb9037a200e5f5f0b073a2` | Exemplo público contém subcomponentes: o perfil atual o recusa explicitamente, sem gravar declarações ou alterar incidências. Não demonstra suporte geral a OpenVEX. |
 
 Para repetir, execute `python manage.py test tests.test_contrato_scanner
-tests.test_scanner_osv tests.test_scanner_grype` no ambiente de teste. Os arquivos
+tests.test_scanner_osv tests.test_scanner_grype tests.test_documentos_componentes`
+no ambiente de teste. Os arquivos
 versionados são usados por padrão; `SAURON_OSV_FIXTURE` e `SAURON_GRYPE_FIXTURE`
 podem indicar outras cópias dos mesmos arquivos, sujeitas à mesma verificação de
 hash. Ausência ou alteração dos arquivos causa falha explícita no teste.
@@ -57,6 +60,11 @@ Após reforçar a validação e a reimportação de metadados por arquivo, esses
 módulos e a suíte de decisões executaram 139 testes: passaram em SQLite com
 quatro exclusivos de PostgreSQL ignorados e passaram integralmente em
 PostgreSQL descartável. A revisão humana continua necessária.
+
+A suíte de documentos e comparação de SBOM executou 40 testes em cada banco
+após a inclusão do exemplo CycloneDX. Após acrescentar o exemplo OpenVEX,
+três testes específicos de fixtures e de versões desconhecidas passaram em
+cada banco. O exemplo OpenVEX exercita rejeição, não importação bem-sucedida.
 
 A documentação oficial do [OSV-Scanner sobre saída JSON](https://github.com/google/osv-scanner/blob/main/docs/output.md)
 apresenta a estrutura geral, que pode mudar; o commit fixado acima é a referência

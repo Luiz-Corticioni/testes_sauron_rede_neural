@@ -3,10 +3,12 @@
 Os arquivos abaixo são cópias integrais de dados de teste públicos. Seus bytes
 são preservados pelo Git e conferidos por SHA-256 nos testes. Não representam
 varreduras de organizações nem demonstram compatibilidade com todas as versões.
-Os dois projetos disponibilizam os arquivos sob Apache License 2.0, cuja cópia
+Os projetos disponibilizam os arquivos abaixo sob Apache License 2.0, cuja cópia
 acompanha este repositório em [LICENSE](../../LICENSE).
 
 | Arquivo local | Origem fixada | SHA-256 |
 | --- | --- | --- |
 | `osv_scanner_publico_39c075a.json` | [OSV-Scanner, commit 39c075afd740cfff8a573a85e51547500e22147d](https://github.com/google/osv-scanner/blob/39c075afd740cfff8a573a85e51547500e22147d/internal/output/testdata/test-vuln-results-a.json); [licença](https://github.com/google/osv-scanner/blob/39c075afd740cfff8a573a85e51547500e22147d/LICENSE) | `9c10ec5f7e7b73ee23015c43764a805c73bb232893626f22977bc95bc888b0e9` |
 | `grype_publico_6b0f2cd.json` | [Grype, commit 6b0f2cddd74bdd45a7381c2466465ecccfacb768](https://github.com/anchore/grype/blob/6b0f2cddd74bdd45a7381c2466465ecccfacb768/grype/presenter/json/testdata/snapshot/TestJsonImgsPresenter.golden); [licença](https://github.com/anchore/grype/blob/6b0f2cddd74bdd45a7381c2466465ecccfacb768/LICENSE) | `d58dcfae420582f83169fd930021692f9dc1553b74dff99a82028334f0eb5b24` |
+| `cyclonedx_publico_28ab4d5.json` | [CycloneDX sbom-utility, commit 28ab4d577b7f7c26474714e034afbe540009d11c](https://github.com/CycloneDX/sbom-utility/blob/28ab4d577b7f7c26474714e034afbe540009d11c/test/cyclonedx/1.5/cdx-1-5-mature-example-1.json); [licença](https://github.com/CycloneDX/sbom-utility/blob/28ab4d577b7f7c26474714e034afbe540009d11c/LICENSE) | `236f2aaa25674d34a7a5d9ca765a185cb4bc7fa18951a3e9967d919172c8c1db` |
+| `openvex_publico_0bd1a91.json` | [OpenVEX go-vex, commit 0bd1a91e57cd13a7bb84900692320c28f10905fd](https://github.com/openvex/go-vex/blob/0bd1a91e57cd13a7bb84900692320c28f10905fd/pkg/vex/testdata/v0.2.0.json); [licença](https://github.com/openvex/go-vex/blob/0bd1a91e57cd13a7bb84900692320c28f10905fd/LICENSE) | `b4bd86d5855f94bcac0a92d3100ae7b85d050bd2e5fb9037a200e5f5f0b073a2` |

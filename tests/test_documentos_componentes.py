@@ -1,6 +1,8 @@
 from copy import deepcopy
 from datetime import timedelta
+import hashlib
 import json
+from pathlib import Path
 from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
@@ -120,6 +122,46 @@ class PerfilDocumento(SimpleTestCase):
 
 
 class DocumentosIntegrados(BancoTesteComBackup):
+    def test_openvex_publico_com_subcomponentes_e_recusado_sem_gravacao(self):
+        bruto = (Path(__file__).parent / 'fixtures' / 'openvex_publico_0bd1a91.json').read_bytes()
+        self.assertEqual(hashlib.sha256(bruto).hexdigest(), 'b4bd86d5855f94bcac0a92d3100ae7b85d050bd2e5fb9037a200e5f5f0b073a2')
+        with self.assertRaisesMessage(ValueError, 'sem subcomponentes implícitos'):
+            carregar(bruto)
+        antes = list(Incidencia.objects.values_list('pk', 'status'))
+        resposta = self.client.post('/documentos/', {'ativo': self.a.pk, 'escopo': 'Laboratório',
+            'origem': 'Exemplo público OpenVEX', 'arquivo': SimpleUploadedFile('vex.json', bruto)})
+        self.assertContains(resposta, 'sem subcomponentes implícitos')
+        self.assertFalse(DocumentoInventario.objects.exists())
+        self.assertFalse(DeclaracaoVEX.objects.exists())
+        self.assertEqual(list(Incidencia.objects.values_list('pk', 'status')), antes)
+
+    def test_sbom_publica_15_previa_importacao_e_reimportacao(self):
+        bruto = (Path(__file__).parent / 'fixtures' / 'cyclonedx_publico_28ab4d5.json').read_bytes()
+        self.assertEqual(hashlib.sha256(bruto).hexdigest(), '236f2aaa25674d34a7a5d9ca765a185cb4bc7fa18951a3e9967d919172c8c1db')
+        _, _, sbom_publica = carregar(bruto)
+        self.assertEqual({item['purl'] for item in sbom_publica['itens']},
+                         {'pkg:npm/sample@2.0.0', 'pkg:npm/body-parser@1.19.0'})
+        antes = list(Incidencia.objects.values_list('pk', 'status'))
+        argumentos = (self.a.pk, bruto, self.usuario, 'Laboratório', 'Exemplo público CycloneDX')
+        campos = {'ativo': self.a.pk, 'escopo': 'Laboratório', 'origem': 'Exemplo público CycloneDX'}
+        def arquivo():
+            return SimpleUploadedFile('sbom.json', bruto, content_type='application/json')
+        previa = self.client.post('/documentos/', campos | {'arquivo': arquivo()})
+        self.assertContains(previa, 'Prévia concluída')
+        self.assertEqual(previa.context['resultado']['componentes'], 2)
+        self.assertFalse(DocumentoInventario.objects.exists())
+        confirmado = self.client.post('/documentos/', campos | {'arquivo': arquivo(), 'aplicar': 'on',
+            'confirmacao': previa.context['form'].initial['confirmacao']})
+        criado = confirmado.context['resultado']
+        self.assertIsNotNone(criado)
+        repetido = importar(*argumentos, aplicar=True)
+        self.assertTrue(criado['novo'])
+        self.assertFalse(repetido['novo'])
+        self.assertEqual(criado['documento'], repetido['documento'])
+        self.assertEqual(DocumentoInventario.objects.count(), 1)
+        self.assertEqual(Software.objects.count(), 2)
+        self.assertEqual(list(Incidencia.objects.values_list('pk', 'status')), antes)
+
     def importar(self, d=None, **opcoes):
         return importar(
             self.a.pk,

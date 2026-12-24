@@ -103,6 +103,8 @@ e exemplos públicos fixados de OSV e Grype, com hash e licença, adicionados ao
 testes. A identidade rejeita metadados de PURL inválidos e a reimportação de
 bytes idênticos reconcilia dados divergentes da versão atual com auditoria e
 rollback. Os três perfis foram exercitados, assim como a separação por arquivo.
+Um exemplo público CycloneDX 1.5 cobre prévia e importação; exemplo OpenVEX com
+subcomponentes é recusado explicitamente, pois esse perfil não é suportado.
 A análise dos demais perfis e exportações reais autorizadas continua pendente;
 não se presume compatibilidade universal.
 
