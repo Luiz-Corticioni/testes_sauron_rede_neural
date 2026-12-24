@@ -86,10 +86,10 @@ com suas permissões. A validação com usuários e dados autorizados ainda falt
 - [x] Inventariar contratos efetivos de Trivy, OSV, Grype, SBOM/VEX e
   observações: versões, campos, origem, comparação e formatos não suportados.
   Corrigir guias atuais divergentes sem reescrever relatórios históricos.
-- [ ] Ampliar testes de PURL, ecossistema, versão, duplicatas, aliases, alvo,
+- [x] Ampliar testes de PURL, ecossistema, versão, duplicatas, aliases, alvo,
   CPE e vínculos ativo/componente/CVE. Preservar revisão humana e distinguir
   comparação textual de equivalência semântica.
-- [ ] Mostrar estados ambíguos, arquivos inválidos, recortes limitados e dados
+- [x] Mostrar estados ambíguos, arquivos inválidos, recortes limitados e dados
   históricos ausentes; verificar idempotência e reimportação suportadas.
 - [ ] Preparar fixtures públicas fixadas ou arquivos reais autorizados para
   perfis sem exemplo, registrando versão, proveniência e limitações.
@@ -107,8 +107,9 @@ Uma versão cadastrada divergente da PURL impede afirmar igualdade e invalida
 o contexto anterior de decisão.
 Um exemplo público CycloneDX 1.5 cobre prévia e importação; exemplo OpenVEX com
 subcomponentes é recusado explicitamente, pois esse perfil não é suportado.
-A análise dos demais perfis e exportações reais autorizadas continua pendente;
-não se presume compatibilidade universal.
+Faltam exemplos públicos ou arquivos reais autorizados para os demais perfis,
+inclusive um exemplo OpenVEX que o perfil consiga importar. Esses testes não
+demonstram compatibilidade universal ou homologação externa.
 
 ## Etapa 3 — Fontes e conectores
 
