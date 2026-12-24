@@ -1,5 +1,5 @@
 {% extends 'inventario/base.html' %}
-{% block title %}Histórico de importações · Sauron{% endblock %}
+{% block title %}Histórico de importações · Alethion{% endblock %}
 {% block content %}
 <section class="page-heading"><div><span class="kicker">OPERAÇÃO DAS FONTES</span><h1>Histórico de importações</h1><p>Eventos de auditoria existentes para os formatos que sua conta pode consultar.</p></div></section>
 <article class="panel"><p>Esta lista não é um histórico completo de conectores: exibe importações de scanner e observações confirmadas e falhas de formulário com arquivo, prévia ou gravação registradas após as atualizações. Formulários sem arquivo, falhas históricas anteriores e chamadas a fornecedores não são detalhados aqui; falhas de auditoria podem impedir o registro. Eventos antigos só aparecem se tiverem sido auditados.</p><p>O histórico não armazena o arquivo para reprocessamento e não comprova a integridade das fontes. Uma nova tentativa exige fornecer o arquivo novamente; nenhum envio é repetido automaticamente. Consulte a auditoria para verificação da cadeia.</p><p><a href="{% url 'hub_catalogo' %}">Voltar ao catálogo</a></p></article>

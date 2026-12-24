@@ -47,6 +47,7 @@ class VisaoExecutiva(BancoTeste):
         self.assertEqual(resumo["mudanca"]["variacao"], 5)
         resposta = self.client.post("/executivo/exportar/", {"destino": "diretoria", "execucao": execucao.pk})
         self.assertEqual(resposta.status_code, 200)
+        self.assertContains(resposta, 'Alethion — relatório executivo')
         self.assertContains(resposta, "não é intervalo de confiança")
         self.assertContains(resposta, "não é a perda máxima")
         self.assertContains(resposta, "frequência — Estimativa")

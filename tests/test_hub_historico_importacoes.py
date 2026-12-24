@@ -23,6 +23,7 @@ class HistoricoImportacoesTeste(BancoTeste):
         self.eventos()
         pagina = self.client.get(reverse('hub_historico_importacoes'))
         self.assertEqual(pagina.status_code, 200)
+        self.assertContains(pagina, 'Histórico de importações · Alethion')
         self.assertEqual(pagina['Cache-Control'], 'no-store')
         self.assertContains(pagina, reverse('scanner_detalhe', args=[17]))
         self.assertContains(pagina, 'Falha de observações')

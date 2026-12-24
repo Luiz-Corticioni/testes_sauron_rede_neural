@@ -20,6 +20,7 @@ class RelatorioTecnicoTeste(BancoTeste):
     def test_exportacao_auditada_e_sem_mutacao(self):
         antes = list(Incidencia.objects.values_list("pk", "status"))
         resposta = self.client.post(reverse("exportar_tecnico"))
+        self.assertContains(resposta, 'Alethion — relatório técnico de incidências')
         self.assertContains(resposta, self.i.pk)
         self.assertContains(resposta, "Ausência de sinal não comprova segurança")
         self.assertEqual(resposta["Cache-Control"], "no-store")

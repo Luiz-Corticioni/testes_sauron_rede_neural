@@ -221,6 +221,11 @@ Continuam pendentes restauração, reinício, capacidade e a homologação exter
 distintos de relatórios históricos. **Arquivos:** `README.md`, `docs/README.md`,
 `GUIA_MODULOS_ALETHION.md`, templates.
 
+**Resultado local parcial:** os relatórios técnico e executivo exportados e o
+título do histórico de importações exibem Alethion. Permanecem referências
+visíveis ao nome anterior em outras telas; identificadores técnicos e formatos
+históricos ainda usam o nome legado para preservar compatibilidade.
+
 ## Etapa 8 — Fechamento técnico e publicação
 
 **Prioridade:** essencial. **Depende das etapas 1–7.**
