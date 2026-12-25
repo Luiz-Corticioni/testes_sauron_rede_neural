@@ -71,7 +71,7 @@ def inventario_completo(using="default"):
     # Coleções explicitamente revisadas; novos modelos não entram por acidente.
     permitidos = {"ativo", "sala", "software", "vulnerabilidade", "incidencia", "dependencia",
                   "relacaoativos", "perimetrorelacoes", "membroperimetro", "revisaocobertura", "incidente", "certificadodigital", "historicoincidencia", "snapshotrisco",
-                  "anticorpo", "tolerancia", "sugestaoimune", "alerta", "observacaoepss", "avaliacaossvc", "documentoinventario", "itemsbom", "avisosbom", "achadocomponente", "declaracaovex"}
+                  "anticorpo", "tolerancia", "sugestaoimune", "alerta", "observacaoepss", "avaliacaossvc", "documentoinventario", "itemsbom", "avisosbom", "revisaoaliassbom", "achadocomponente", "declaracaovex"}
     colecoes = {
         modelo._meta.model_name: [dados_objeto(objeto) for objeto in
                                  modelo.objects.using(using).order_by("pk").iterator()]

@@ -5,11 +5,11 @@ from django.core import signing
 from django.db.models import Prefetch
 from django.http import HttpResponse
 import hashlib
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_GET
 from inventario.aplicacao.documentos import importar, indexar_documento, reconciliar, ESCRITA
 from inventario.dominio.documentos import MAX_BYTES, carregar
-from inventario.models import Ativo, AvisoSBOM, DocumentoInventario
+from inventario.models import Ativo, AvisoSBOM, DocumentoInventario, RevisaoAliasSBOM
 from inventario.web.paginacao import paginar
 
 
@@ -113,6 +113,59 @@ def avisos(request):
         registros = registros.filter(identificador=identificador) if len(identificador) <= 30 else registros.none()
     resposta = render(request, 'inventario/avisos_sbom.html', {**paginar(registros, request),
         'software_filtro': software, 'identificador_filtro': identificador})
+    resposta['Cache-Control'] = 'no-store'
+    return resposta
+
+
+class RevisaoAliasForm(forms.Form):
+    cve = forms.ChoiceField(label='Referência CVE declarada')
+    classificacao = forms.ChoiceField(choices=RevisaoAliasSBOM.CLASSIFICACOES, label='Avaliação desta referência')
+    justificativa = forms.CharField(max_length=500, label='Fundamentação da revisão', widget=forms.Textarea)
+    confirmacao = forms.CharField(widget=forms.HiddenInput)
+
+    def __init__(self, *args, candidatos=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['cve'].choices = [(codigo, codigo) for codigo in candidatos]
+
+
+@require_http_methods(['GET', 'POST'])
+def revisao_alias(request, pk):
+    import uuid
+    from django.contrib import messages
+    from inventario.aplicacao.aliases_sbom import contexto_aviso, revisar_alias
+
+    aviso = get_object_or_404(AvisoSBOM.objects.select_related('item__software', 'item__documento'), pk=pk,
+                              identificador__startswith='GHSA-')
+    pode = request.user.has_perms(ESCRITA)
+    if request.method == 'POST' and not pode:
+        raise PermissionDenied
+    contexto, erro = None, None
+    try:
+        contexto = contexto_aviso(aviso)
+    except ValidationError as exc:
+        erro = '; '.join(exc.messages)
+    inicial = {}
+    if contexto and pode:
+        inicial['confirmacao'] = signing.dumps({'usuario': request.user.pk, 'aviso': aviso.pk,
+            'contexto': contexto, 'nonce': str(uuid.uuid4())}, salt='revisao-alias-sbom-v1')
+    form = RevisaoAliasForm(request.POST or None, candidatos=aviso.cves_referenciadas if contexto else (), initial=inicial)
+    if request.method == 'POST' and contexto and form.is_valid():
+        try:
+            token = signing.loads(form.cleaned_data['confirmacao'], salt='revisao-alias-sbom-v1', max_age=600)
+            if (not isinstance(token, dict) or set(token) != {'usuario', 'aviso', 'contexto', 'nonce'}
+                    or token['usuario'] != request.user.pk or token['aviso'] != aviso.pk):
+                raise ValidationError('Confirmação inválida; abra novamente a revisão.')
+            _, nova = revisar_alias(aviso.pk, form.cleaned_data['cve'], form.cleaned_data['classificacao'],
+                                    form.cleaned_data['justificativa'], token['contexto'], token['nonce'], request.user)
+            messages.success(request, 'Revisão registrada.' if nova else 'Esta revisão já havia sido registrada.')
+            return redirect('revisao_alias_sbom', pk=aviso.pk)
+        except signing.BadSignature:
+            form.add_error(None, 'Confirmação inválida ou expirada; abra novamente a revisão.')
+        except ValidationError as exc:
+            form.add_error(None, exc)
+    revisoes = aviso.revisoes_alias.select_related('autor').order_by('-criada_em', '-pk')
+    resposta = render(request, 'inventario/revisao_alias_sbom.html', {**paginar(revisoes, request),
+        'aviso': aviso, 'contexto': contexto, 'erro': erro, 'pode_revisar': pode, 'form': form})
     resposta['Cache-Control'] = 'no-store'
     return resposta
 

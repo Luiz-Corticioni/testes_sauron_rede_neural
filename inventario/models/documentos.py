@@ -43,6 +43,23 @@ class AvisoSBOM(models.Model):
         constraints = [models.UniqueConstraint(fields=["item", "identificador"], name="aviso_sbom_item_id_unico")]
 
 
+class RevisaoAliasSBOM(models.Model):
+    CLASSIFICACOES = [('EQUIVALENTE', 'Equivalência sustentada'),
+                      ('NAO_EQUIVALENTE', 'Não equivalente'), ('INCONCLUSIVO', 'Inconclusivo')]
+    aviso = models.ForeignKey(AvisoSBOM, on_delete=models.PROTECT, related_name='revisoes_alias')
+    cve_id = models.CharField(max_length=30)
+    classificacao = models.CharField(max_length=20, choices=CLASSIFICACOES)
+    justificativa = models.CharField(max_length=500)
+    contexto_sha256 = models.CharField(max_length=64)
+    confirmacao_id = models.UUIDField(unique=True)
+    autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    criada_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ['-criada_em', '-pk']
+
+
 class AchadoComponente(models.Model):
     software = models.ForeignKey("Software", on_delete=models.PROTECT, related_name="achados_componentes")
     cve_id = models.CharField(max_length=30)

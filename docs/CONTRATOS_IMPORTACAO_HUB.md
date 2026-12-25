@@ -96,7 +96,7 @@ O teste anterior de rejeição da SBOM com GHSA foi substituído pela validaçã
 novo fluxo de declarações. Os avisos são derivados do JSON normalizado arquivado,
 com verificação de integridade no detalhe. O JSON contém referências originais,
 disponíveis no download e no backup; o hash não autentica o fornecedor. Ainda não
-há revisão de aliases nem reconciliação automática com CVEs, EPSS ou KEV. O
+há reconciliação automática com CVEs, EPSS ou KEV. O
 índice SBOM permite filtrar avisos por componente ou identificador, vinculando
 cada entrada ao item e documento original. CVEs em `references` são exibidas
 como referências declaradas, não como equivalência comprovada. A indexação de
@@ -104,8 +104,33 @@ documentos novos ocorre na importação; para documentos antigos, a pessoa
 autorizada pode selecionar “Indexar avisos deste documento” na tela do documento,
 ou reimportar os mesmos bytes. A integridade é verificada; divergência entre o
 índice existente e o documento interrompe a operação. A migração `0064_avisosbom`
-cria o índice vazio e não altera registros antigos automaticamente. As revisões
-humanas e a indexação dos arquivos de scanner ainda não estão implementadas.
+cria o índice vazio e não altera registros antigos automaticamente. A migração
+`0065_revisaoaliassbom` acrescenta o histórico de revisão humana de referências
+GHSA–CVE de SBOM. A indexação dos arquivos de scanner ainda não está implementada.
+
+### Revisar uma referência GHSA de SBOM
+
+No índice, abra o GHSA desejado. Uma pessoa com permissões de escrita de
+documentos pode classificar uma CVE citada pela fonte como equivalência
+sustentada, não equivalente ou inconclusiva, sempre com justificativa. O sistema
+verifica o hash do documento e a coerência do item e do índice antes de permitir
+a revisão. A confirmação é ligada ao usuário e ao contexto, expira em dez minutos
+e o reenvio idêntico não cria outra revisão. A auditoria registra autor, decisão,
+contexto e hash da justificativa; o texto fica no histórico e no backup.
+
+A revisão pertence ao aviso específico, ao componente e ao documento: não
+comprova autenticidade da fonte, não cria equivalência global nem modifica
+incidências, EPSS ou KEV. O histórico indica quando o contexto atual mudou ou
+ficou indisponível. Sem CVE citada no documento, não há candidato para revisar
+nesse fluxo. GHSA de arquivos de scanner e PYSEC continuam sem revisão de alias
+nesta etapa. O backup lógico inclui o índice e as revisões; a recuperação integral
+da instalação ainda exige arquivos e segredos externos.
+
+Na validação local desta etapa, passaram 63 testes em PostgreSQL descartável
+e 63 em SQLite (um teste de concorrência exclusivo de PostgreSQL foi ignorado
+em SQLite). A primeira execução PostgreSQL revelou incompatibilidade de
+`select_for_update` com junção opcional; o bloqueio foi limitado ao aviso e a
+suíte foi repetida. Isso não substitui homologação com dados reais.
 Os 104 testes dirigidos de documentos, identidade, backup e regressão passaram
 em PostgreSQL e SQLite, com dois testes específicos de PostgreSQL ignorados em
 SQLite. Após acrescentar casos de integridade e backup anterior à migração,
