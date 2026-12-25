@@ -169,6 +169,16 @@ eixo zero da distribuição para respeitar a moeda do cenário. Faltam a revisã
 completa das premissas e fontes, inspeção visual dos demais cenários e backtest
 com histórico adequado; esses testes não demonstram calibração.
 
+Em 25/12/2026, nova conferência das divulgações da [MGM à SEC em 2023](https://www.sec.gov/Archives/edgar/data/789570/000119312523251667/d461062d8k.htm)
+e [2025](https://www.sec.gov/Archives/edgar/data/789570/000078957025000074/mgm-20250930.htm),
+da [Clorox](https://investors.thecloroxcompany.com/news/news-details/2025/Clorox-Reports-Q4-and-FY25-Results-Provides-FY26-Outlook/)
+e da [UnitedHealth](https://www.unitedhealthgroup.com/content/dam/UHG/PDF/investors/2024/UNH-Q4-2024-Form-10-K.pdf)
+confirmou as rubricas principais apresentadas na página. A extração textual dos
+dois PDFs confirmou a distinção entre o impacto estimado no EBITDAR, despesas e
+acordo, e entre valores públicos e hipóteses da simulação. Não foi refeita a
+revisão visual de todas as páginas nem verificada cada afirmação ou referência;
+os PDFs estáticos ainda usam o nome anterior, indicado agora na interface.
+
 ## Etapa 5 — Relatórios e comunicação
 
 **Prioridade:** essencial. **Depende das etapas 1–4.**
