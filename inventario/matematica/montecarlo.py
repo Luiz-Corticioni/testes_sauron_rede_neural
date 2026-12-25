@@ -4,6 +4,7 @@ independência entre vínculos e máximo por ativo exigem validação no ambient
 Não anualiza EPSS, não interpola dias e não inventa EPSS a partir de CVSS.
 """
 from collections import defaultdict
+from collections.abc import Mapping
 import hashlib
 import math
 import numpy as np
@@ -92,6 +93,10 @@ def simular(vulns, custos=None, n=20_000, seed=42, teto=None, corrigidas=None,
     limite_excedencia = numero(limite_excedencia, "Limite de apetite") if limite_excedencia is not None else None
     if not isinstance(vulns, (list, tuple)):
         raise ValueError("Entradas e correções devem ser listas.")
+    if probabilidades is not None and not isinstance(probabilidades, Mapping):
+        raise ValueError("Probabilidades devem ser um mapa por incidência.")
+    if uniformes is not None and not isinstance(uniformes, Mapping):
+        raise ValueError("Sorteios correlacionados devem ser um mapa por incidência.")
     corrigidas = [] if corrigidas is None else corrigidas
     if not isinstance(corrigidas, (list, tuple)) or any(not isinstance(c, str) for c in corrigidas):
         raise ValueError("Correções exigem identificadores de texto.")
@@ -99,6 +104,8 @@ def simular(vulns, custos=None, n=20_000, seed=42, teto=None, corrigidas=None,
     for v in vulns:
         if not isinstance(v, dict) or any(not isinstance(v.get(k), str) or not v[k].strip() for k in ("ativo", "cve")):
             raise ValueError("Cada entrada exige ativo e CVE/ID.")
+        if "id" in v and (not isinstance(v["id"], str) or not v["id"].strip()):
+            raise ValueError("ID da incidência deve ser texto não vazio.")
         chave = (v["ativo"], v["cve"])
         if chave in vistos:
             raise ValueError("Vínculo ativo/CVE duplicado.")
@@ -112,6 +119,8 @@ def simular(vulns, custos=None, n=20_000, seed=42, teto=None, corrigidas=None,
             epss = None if v.get("epss") is None else numero(v["epss"], "EPSS", 0, 1)
         chave_entrada = v.get("id", v["cve"])
         if probabilidades is not None:
+            if chave_entrada not in probabilidades:
+                raise ValueError("Falta probabilidade de cenário para uma incidência.")
             prob = np.asarray(probabilidades[chave_entrada], dtype=float)
             if prob.shape not in ((), (n,)) or not np.all(np.isfinite(prob)) or np.any((prob < 0) | (prob > 1)):
                 raise ValueError("Probabilidade de cenário inválida.")
@@ -137,6 +146,8 @@ def simular(vulns, custos=None, n=20_000, seed=42, teto=None, corrigidas=None,
             rng = np.random.default_rng(int.from_bytes(chave[:16], "big"))
             sorteios = rng.random(n)
             if uniformes is not None:
+                if v.get("id", v["cve"]) not in uniformes:
+                    raise ValueError("Faltam sorteios correlacionados para uma incidência.")
                 sorteios = np.asarray(uniformes[v.get("id", v["cve"])], dtype=float)
                 if sorteios.shape != (n,) or not np.all(np.isfinite(sorteios)) or np.any((sorteios < 0) | (sorteios > 1)):
                     raise ValueError("Sorteios correlacionados inválidos.")

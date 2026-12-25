@@ -180,6 +180,12 @@ eixo zero da distribuição para respeitar a moeda do cenário. Faltam a revisã
 completa das premissas e fontes, inspeção visual dos demais cenários e backtest
 com histórico adequado; esses testes não demonstram calibração.
 
+O núcleo agora recusa explicitamente mapas de probabilidades ou sorteios com
+tipo ou chave inválidos e IDs de incidência vazios, em vez de propagar exceções
+internas. Foram executados 41 testes do núcleo, modelo v2, integração e cenários
+Aurora em cada banco descartável; todos passaram. A mudança valida entradas,
+sem alterar a regra matemática de cenários válidos.
+
 Em 25/12/2026, nova conferência das divulgações da [MGM à SEC em 2023](https://www.sec.gov/Archives/edgar/data/789570/000119312523251667/d461062d8k.htm)
 e [2025](https://www.sec.gov/Archives/edgar/data/789570/000078957025000074/mgm-20250930.htm),
 da [Clorox](https://investors.thecloroxcompany.com/news/news-details/2025/Clorox-Reports-Q4-and-FY25-Results-Provides-FY26-Outlook/)

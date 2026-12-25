@@ -66,6 +66,15 @@ class NucleoMonteCarlo(SimpleTestCase):
         with self.assertRaises(ValueError):
             self.rodar([self.entrada(), self.entrada()])
 
+    def test_mapas_de_sorteios_e_probabilidades_exigem_chaves_validas(self):
+        entrada = self.entrada(id='incidencia-1')
+        for kw in ({'probabilidades': {}}, {'probabilidades': []}, {'uniformes': {}}, {'uniformes': []}):
+            with self.subTest(kw=kw), self.assertRaises(ValueError):
+                self.rodar([entrada], **kw)
+        for identificador in ('', None, ['id']):
+            with self.subTest(id=identificador), self.assertRaises(ValueError):
+                self.rodar([self.entrada(id=identificador)])
+
 
     def test_ganhos_marginais_conferem_com_correcao(self):
         entradas = [self.entrada(cve="alta", epss=.04),
