@@ -106,14 +106,40 @@ ou reimportar os mesmos bytes. A integridade é verificada; divergência entre o
 índice existente e o documento interrompe a operação. A migração `0064_avisosbom`
 cria o índice vazio e não altera registros antigos automaticamente. A migração
 `0065_revisaoaliassbom` acrescenta o histórico de revisão humana de referências
-GHSA–CVE de SBOM. A indexação dos arquivos de scanner ainda não está implementada.
+GHSA–CVE de SBOM. A migração `0066_aliasscanner_revisaoaliasscanner` acrescenta
+índice e revisões para pares OSV preservados; outros scanners ainda não estão
+incluídos nesse fluxo.
 
 O perfil `sauron.osv-purl/5` também preserva pares GHSA–CVE declarados no mesmo
 registro de vulnerabilidade OSV, por arquivo e pacote, com limite de 5.000 pares.
 Identificadores em registros distintos não são associados. Perfis anteriores não
 contêm esses pares; para coletá-los é necessário reenviar os mesmos bytes. Os
-avisos do perfil `/4` continuam consultáveis. Os pares são alegações da fonte,
-ainda não são indexados nem revisáveis e não alteram incidências.
+avisos do perfil `/4` continuam consultáveis. Os pares são alegações da fonte e
+não alteram incidências.
+
+### Indexar e revisar pares declarados pelo OSV
+
+Novas importações OSV indexam pares automaticamente. Para registros já no perfil
+`/5`, abra os avisos do arquivo e selecione **Indexar pares OSV preservados**;
+perfis anteriores exigem reenvio dos bytes originais. O índice pode ser filtrado
+por GHSA e abre uma revisão com justificativa e histórico, restrita ao arquivo,
+ativo e pacote declarados. Confirmações expiram em dez minutos e reenvios
+idênticos são idempotentes. Metadados ausentes ou divergentes bloqueiam novas
+revisões; mudanças são sinalizadas no histórico. O índice não associa o pacote a
+um software cadastrado nem cria equivalência global, incidência, EPSS ou KEV.
+
+O hash do arquivo não autentica a origem, e os bytes originais do scanner não são
+armazenados: a aplicação verifica a consistência com os metadados preservados,
+não consegue revalidar o arquivo sem reenvio. Uma revisão não comprova que o
+pacote está instalado. Trivy e Grype ainda não fornecem pares para este fluxo.
+Exportações de inventário incluem agora relatórios e metadados de scanners,
+aliases e revisões; trate esses dados conforme a sensibilidade da instalação.
+No ensaio local passaram 78 testes de scanner, identidade e backup nos dois
+bancos descartáveis, com três testes específicos de PostgreSQL ignorados em
+SQLite. Após ampliar o contexto da revisão, oito testes dirigidos passaram em
+PostgreSQL; em SQLite passaram sete testes dirigidos, com um ignorado por exigir
+PostgreSQL, além do teste posterior de isolamento entre arquivos. O ensaio cobre
+concorrência, reenvio, divergência, auditoria e backup lógico, não homologação.
 
 ### Revisar uma referência GHSA de SBOM
 
@@ -129,8 +155,7 @@ A revisão pertence ao aviso específico, ao componente e ao documento: não
 comprova autenticidade da fonte, não cria equivalência global nem modifica
 incidências, EPSS ou KEV. O histórico indica quando o contexto atual mudou ou
 ficou indisponível. Sem CVE citada no documento, não há candidato para revisar
-nesse fluxo. GHSA de arquivos de scanner e PYSEC continuam sem revisão de alias
-nesta etapa. O backup lógico inclui o índice e as revisões; a recuperação integral
+nesse fluxo. PYSEC continua sem revisão de alias neste fluxo. O backup lógico inclui o índice e as revisões; a recuperação integral
 da instalação ainda exige arquivos e segredos externos.
 
 Na validação local desta etapa, passaram 63 testes em PostgreSQL descartável

@@ -183,6 +183,9 @@ def _gravar(ativo_id, escopo, origem, conteudo, usuario, formato='trivy', observ
             if atualizados or reconciliados:
                 metadados.versao, metadados.dados = versao_atual, identificadores
                 metadados.save(update_fields=['versao', 'dados'])
+            if formato == 'osv' and metadados.versao == versao_atual and metadados.dados == identificadores:
+                from inventario.aplicacao.aliases_scanner import _indexar
+                _indexar(arquivo)
         else:
             atualizados = False
         registrar_evento("IMPORTAR_SCANNER", "RelatorioScanner", relatorio.pk, {"novo": novo, "achados": len(achados),

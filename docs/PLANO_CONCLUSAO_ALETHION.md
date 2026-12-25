@@ -118,14 +118,15 @@ reenvio para coleta. Um índice por item de SBOM permite consultar GHSA/PYSEC e
 as CVEs referenciadas sem presumir equivalência; documentos anteriores à migração
 exigem indexação explícita. Uma revisão humana com justificativa e histórico
 permite avaliar CVEs citadas em avisos GHSA de SBOM sem alterar incidências.
-Índice e revisão de aliases de scanners permanecem pendentes; os perfis diferem
-nos dados que retêm por arquivo.
+Índice e revisão de aliases de scanners têm suporte parcial para pares OSV; os
+perfis diferem nos dados que retêm por arquivo, e Trivy e Grype seguem pendentes.
 O perfil OSV `/5` preserva pares GHSA–CVE declarados no mesmo registro, sem
 vincular identificadores de registros distintos. O reenvio dos bytes originais
 atualiza o perfil anterior; avisos `/4` continuam visíveis. Em ensaio local,
 59 testes de OSV e identidade passaram em PostgreSQL e SQLite, com dois testes
-específicos de PostgreSQL ignorados no SQLite. Os pares ainda não são indexados
-nem submetidos à revisão humana de aliases de scanner.
+específicos de PostgreSQL ignorados no SQLite. Os pares OSV agora têm índice e
+revisão por arquivo e pacote, com contexto dos metadados; arquivos anteriores
+ao perfil `/5` exigem reenvio. O arquivo original não fica armazenado.
 Um exemplo público CycloneDX 1.5 e um OpenVEX com PURLs exatas cobrem prévia e
 importação; outro exemplo OpenVEX com subcomponentes é recusado explicitamente,
 pois esse perfil não é suportado. Faltam exemplos públicos ou arquivos reais

@@ -182,6 +182,8 @@ class PublicacaoBackup(BancoTesteComBackup):
             'inventario_identificadoresarquivoscanner': '0059_identificadoresarquivoscanner',
             'inventario_avisosbom': '0064_avisosbom',
             'inventario_revisaoaliassbom': '0065_revisaoaliassbom',
+            'inventario_aliasscanner': '0066_aliasscanner_revisaoaliasscanner',
+            'inventario_revisaoaliasscanner': '0066_aliasscanner_revisaoaliasscanner',
         }
         with override_settings(SAURON_BACKUP_KEY=Fernet.generate_key().decode(), SAURON_BACKUP_DESTINO_ADICIONAL=''):
             for tabela, migracao in casos.items():

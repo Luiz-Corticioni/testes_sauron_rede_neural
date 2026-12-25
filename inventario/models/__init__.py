@@ -25,7 +25,7 @@ from inventario.models.cobertura import PerimetroRelacoes, MembroPerimetro, Revi
 from inventario.models.honeypot import SensorHoneypot, EventoHoneypot, RevisaoEventoHoneypot, PoliticaRetencaoHoneypot
 from inventario.models.cenario_financeiro import CenarioFinanceiro, ExecucaoSensibilidade
 from inventario.models.scanner import (RelatorioScanner, RevisaoAchadoScanner, ArquivoRelatorioScanner,
-    DecisaoAchadoScanner, IdentificadoresArquivoScanner)
+    DecisaoAchadoScanner, IdentificadoresArquivoScanner, AliasScanner, RevisaoAliasScanner)
 from inventario.models.fair import CenarioFAIR, ExecucaoFAIR
 from inventario.models.servicos_negocio import ServicoNegocio
 from inventario.models.credenciais_api import CredencialAPI, LimiteOrigemAPI

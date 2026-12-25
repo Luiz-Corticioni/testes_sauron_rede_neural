@@ -46,6 +46,36 @@ class IdentificadoresArquivoScanner(models.Model):
         default_permissions = ()
 
 
+class AliasScanner(models.Model):
+    """Par declarado em um arquivo, sem vínculo presumido com o inventário."""
+    arquivo = models.ForeignKey(ArquivoRelatorioScanner, on_delete=models.PROTECT, related_name='aliases')
+    ghsa = models.CharField(max_length=30, db_index=True)
+    cve = models.CharField(max_length=30, db_index=True)
+    pacote = models.CharField(max_length=200)
+    versao = models.CharField(max_length=200)
+    chave = models.CharField(max_length=64)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [models.UniqueConstraint(fields=['arquivo', 'chave'], name='scanner_alias_unico')]
+
+
+class RevisaoAliasScanner(models.Model):
+    CLASSIFICACOES = [('EQUIVALENTE', 'Equivalência sustentada'), ('NAO_EQUIVALENTE', 'Não equivalente'),
+                      ('INCONCLUSIVO', 'Inconclusivo')]
+    alias = models.ForeignKey(AliasScanner, on_delete=models.PROTECT, related_name='revisoes')
+    classificacao = models.CharField(max_length=20, choices=CLASSIFICACOES)
+    justificativa = models.CharField(max_length=500)
+    contexto_sha256 = models.CharField(max_length=64)
+    confirmacao_id = models.UUIDField(unique=True)
+    autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    criada_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ['-criada_em', '-pk']
+
+
 class RevisaoAchadoScanner(models.Model):
     CLASSIFICACOES = [("APLICAVEL", "Aplicável"), ("NAO_APLICAVEL", "Não aplicável"), ("INCONCLUSIVO", "Inconclusivo")]
     relatorio = models.ForeignKey(RelatorioScanner, on_delete=models.PROTECT, related_name="revisoes")

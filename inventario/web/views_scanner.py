@@ -3,17 +3,17 @@ import hashlib
 import re
 from django.contrib import messages
 from django.core import signing
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DatabaseError
 from django.db.models import Max, Subquery
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.http import require_GET, require_POST, require_http_methods
 from inventario.aplicacao.scanner import LIMITE, extrair_relatorio, gravar, registrar_falha, revisar
 from inventario.aplicacao.comparacao_scanner import comparar_relatorios
 from inventario.aplicacao.cobertura import LEITURA as LEITURA_COBERTURA
 from inventario.dominio.contrato_scanner import PERFIS_SCANNER
-from inventario.models import AchadoComponente, Ativo, DecisaoAchadoScanner, Incidencia, RelatorioScanner, RevisaoAchadoScanner, ServicoNegocio
+from inventario.models import AchadoComponente, Ativo, DecisaoAchadoScanner, Incidencia, RelatorioScanner, RevisaoAchadoScanner, RevisaoAliasScanner, ServicoNegocio
 from inventario.web.paginacao import paginar
 from inventario.web.contexto_navegacao import ativo_sugerido
 
@@ -181,6 +181,7 @@ def arquivos(request, pk):
 
 @require_GET
 def avisos_arquivo(request, pk, arquivo_pk):
+    from inventario.aplicacao.documentos import ESCRITA
     from inventario.aplicacao.scanner_grype import VERSAO_PURL_GRYPE
     from inventario.aplicacao.scanner_osv import VERSAO_PURL_OSV
     from inventario.dominio.identificadores_scanner import VERSAO
@@ -199,8 +200,82 @@ def avisos_arquivo(request, pk, arquivo_pk):
         avisos = None
     resposta = render(request, 'inventario/scanner_avisos.html', {
         'relatorio': relatorio, 'arquivo': arquivo, 'disponivel': avisos is not None,
+        'pode_indexar': request.user.has_perms(ESCRITA),
         **paginar(avisos or [], request),
     })
+    resposta['Cache-Control'] = 'no-store'
+    return resposta
+
+
+@require_GET
+def aliases(request):
+    from inventario.models import AliasScanner
+    registros = AliasScanner.objects.select_related('arquivo__relatorio__ativo').order_by('ghsa', 'pk')
+    identificador = request.GET.get('identificador', '').strip().upper()
+    if identificador:
+        registros = registros.filter(ghsa=identificador) if len(identificador) <= 30 else registros.none()
+    resposta = render(request, 'inventario/scanner_aliases.html', {**paginar(registros, request),
+                       'identificador': identificador})
+    resposta['Cache-Control'] = 'no-store'
+    return resposta
+
+
+@require_POST
+def indexar_aliases(request, pk, arquivo_pk):
+    from inventario.aplicacao.aliases_scanner import indexar_arquivo
+    from inventario.models import ArquivoRelatorioScanner
+    arquivo = get_object_or_404(ArquivoRelatorioScanner, pk=arquivo_pk, relatorio_id=pk, relatorio__formato='osv')
+    try:
+        novos = indexar_arquivo(arquivo.pk, request.user)
+        messages.success(request, f'{novos} pares adicionados ao índice.')
+    except ValidationError as exc:
+        messages.error(request, '; '.join(exc.messages))
+    return redirect('scanner_avisos_arquivo', pk=pk, arquivo_pk=arquivo_pk)
+
+
+class RevisaoAliasScannerForm(forms.Form):
+    classificacao = forms.ChoiceField(choices=RevisaoAliasScanner.CLASSIFICACOES, label='Avaliação desta declaração')
+    justificativa = forms.CharField(max_length=500, label='Fundamentação da revisão', widget=forms.Textarea)
+    confirmacao = forms.CharField(widget=forms.HiddenInput)
+
+
+@require_http_methods(['GET', 'POST'])
+def revisao_alias_scanner(request, pk):
+    import uuid
+    from inventario.aplicacao.aliases_scanner import contexto_alias, revisar_alias
+    from inventario.aplicacao.documentos import ESCRITA
+    from inventario.models import AliasScanner
+    alias = get_object_or_404(AliasScanner.objects.select_related('arquivo__relatorio__ativo'), pk=pk)
+    pode = request.user.has_perms(ESCRITA)
+    if request.method == 'POST' and not pode:
+        raise PermissionDenied
+    contexto, erro = None, None
+    try:
+        contexto = contexto_alias(alias)
+    except ValidationError as exc:
+        erro = '; '.join(exc.messages)
+    inicial = {}
+    if contexto and pode:
+        inicial['confirmacao'] = signing.dumps({'usuario': request.user.pk, 'alias': alias.pk,
+            'contexto': contexto, 'nonce': str(uuid.uuid4())}, salt='revisao-alias-scanner-v1')
+    form = RevisaoAliasScannerForm(request.POST or None, initial=inicial)
+    if request.method == 'POST' and contexto and form.is_valid():
+        try:
+            token = signing.loads(form.cleaned_data['confirmacao'], salt='revisao-alias-scanner-v1', max_age=600)
+            if (not isinstance(token, dict) or set(token) != {'usuario', 'alias', 'contexto', 'nonce'}
+                    or token['usuario'] != request.user.pk or token['alias'] != alias.pk):
+                raise ValidationError('Confirmação inválida; abra novamente a revisão.')
+            _, nova = revisar_alias(alias.pk, form.cleaned_data['classificacao'], form.cleaned_data['justificativa'],
+                                    token['contexto'], token['nonce'], request.user)
+            messages.success(request, 'Revisão registrada.' if nova else 'Esta revisão já havia sido registrada.')
+            return redirect('revisao_alias_scanner', pk=alias.pk)
+        except signing.BadSignature:
+            form.add_error(None, 'Confirmação inválida ou expirada; abra novamente a revisão.')
+        except ValidationError as exc:
+            form.add_error(None, exc)
+    revisoes = alias.revisoes.select_related('autor').order_by('-criada_em', '-pk')
+    resposta = render(request, 'inventario/revisao_alias_scanner.html', {**paginar(revisoes, request),
+        'alias': alias, 'contexto': contexto, 'erro': erro, 'pode_revisar': pode, 'form': form})
     resposta['Cache-Control'] = 'no-store'
     return resposta
 
