@@ -200,6 +200,13 @@ do limite e do total auditado no relatório técnico. Permanecem a revisão de
 acessibilidade, a reabertura e comparação de outros registros e a avaliação com
 pessoas; um teste automatizado não valida a interpretação do relatório.
 
+O seletor da visão executiva mantém uma execução antiga selecionada mesmo fora
+das 30 mais recentes, para que a atualização e a exportação não mudem o recorte
+silenciosamente. Um teste abre e exporta uma execução após a criação de 30
+outras e confere a auditoria; os 12 testes dirigidos de relatórios passaram em
+SQLite e PostgreSQL descartáveis. A revisão de acessibilidade e de outros
+registros permanece pendente.
+
 ## Etapa 6 — PostgreSQL, operação e capacidade
 
 **Prioridade:** essencial para implantação. **Ensaios locais podem começar agora.**

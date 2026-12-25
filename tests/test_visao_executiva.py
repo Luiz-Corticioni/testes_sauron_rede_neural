@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from inventario.aplicacao.fair import criar, executar
 from inventario.aplicacao.visao_executiva import LEITURA, exportar, montar
-from inventario.models import CenarioFAIR, MembroPerimetro, PerimetroRelacoes, RegistroAuditoria, ServicoNegocio, SnapshotRisco
+from inventario.models import CenarioFAIR, ExecucaoFAIR, MembroPerimetro, PerimetroRelacoes, RegistroAuditoria, ServicoNegocio, SnapshotRisco
 from .base import BancoTeste
 from .test_fair_fluxo import exemplo
 
@@ -100,6 +100,23 @@ class VisaoExecutiva(BancoTeste):
         self.assertEqual(resposta.status_code, 200)
         self.assertContains(resposta, 'frequência — não informada')
         self.assertContains(resposta, 'perdas — não informada')
+
+    def test_execucao_antiga_permanece_selecionada_e_e_exportada(self):
+        antiga = self.criar_cenario()
+        novas = [ExecucaoFAIR(cenario=antiga.cenario, versao_modelo=antiga.versao_modelo,
+                              n=antiga.n, seed=antiga.seed, premissas_snapshot={**antiga.premissas_snapshot, 'nome': 'Mais recente'},
+                              resultado=antiga.resultado, versao_python=antiga.versao_python,
+                              versao_numpy=antiga.versao_numpy, criado_por=self.usuario) for _ in range(30)]
+        ExecucaoFAIR.objects.bulk_create(novas)
+        pagina = self.client.get('/executivo/', {'execucao': antiga.pk})
+        self.assertEqual(pagina.status_code, 200)
+        self.assertEqual(len(pagina.context['execucoes']), 31)
+        self.assertContains(pagina, f'<option value="{antiga.pk}" selected>')
+        self.assertContains(pagina, f'<input type="hidden" name="execucao" value="{antiga.pk}">')
+        resposta = self.client.post('/executivo/exportar/', {'destino': 'arquivo_local', 'execucao': antiga.pk})
+        self.assertContains(resposta, 'Cenário fictício')
+        self.assertNotContains(resposta, 'Mais recente')
+        self.assertEqual(RegistroAuditoria.objects.filter(acao='EXPORTAR_EXECUTIVO').latest('id').detalhes['execucao'], antiga.pk)
 
     def test_resultado_invalido_e_identificado_na_tela_e_na_exportacao(self):
         execucao = self.criar_cenario()
