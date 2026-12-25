@@ -118,8 +118,8 @@ reenvio para coleta. Um índice por item de SBOM permite consultar GHSA/PYSEC e
 as CVEs referenciadas sem presumir equivalência; documentos anteriores à migração
 exigem indexação explícita. Uma revisão humana com justificativa e histórico
 permite avaliar CVEs citadas em avisos GHSA de SBOM sem alterar incidências.
-Índice e revisão de aliases de scanners têm suporte parcial para pares OSV; os
-perfis diferem nos dados que retêm por arquivo, e Trivy e Grype seguem pendentes.
+Índice e revisão de aliases de scanners têm suporte para pares OSV e relações
+Grype; os perfis diferem nos dados que retêm por arquivo, e Trivy segue pendente.
 O perfil OSV `/5` preserva pares GHSA–CVE declarados no mesmo registro, sem
 vincular identificadores de registros distintos. O reenvio dos bytes originais
 atualiza o perfil anterior; avisos `/4` continuam visíveis. Em ensaio local,

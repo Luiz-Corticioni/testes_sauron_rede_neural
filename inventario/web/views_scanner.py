@@ -190,7 +190,8 @@ def avisos_arquivo(request, pk, arquivo_pk):
     relatorio = get_object_or_404(RelatorioScanner.objects.select_related('ativo'), pk=pk, formato__in=('grype', 'osv', 'trivy'))
     arquivo = get_object_or_404(ArquivoRelatorioScanner, pk=arquivo_pk, relatorio=relatorio)
     versao = {'grype': VERSAO_PURL_GRYPE, 'osv': VERSAO_PURL_OSV, 'trivy': VERSAO}[relatorio.formato]
-    versoes = [versao, 'sauron.osv-purl/4'] if relatorio.formato == 'osv' else [versao]
+    anteriores = {'osv': 'sauron.osv-purl/4', 'grype': 'sauron.grype-purl/2'}
+    versoes = [versao, anteriores[relatorio.formato]] if relatorio.formato in anteriores else [versao]
     metadados = IdentificadoresArquivoScanner.objects.filter(arquivo=arquivo, versao__in=versoes).first()
     avisos = metadados.dados.get('avisos_ghsa') if metadados and isinstance(metadados.dados, dict) else None
     if relatorio.formato == 'trivy' and (not metadados or not isinstance(metadados.dados, dict)
@@ -224,7 +225,7 @@ def aliases(request):
 def indexar_aliases(request, pk, arquivo_pk):
     from inventario.aplicacao.aliases_scanner import indexar_arquivo
     from inventario.models import ArquivoRelatorioScanner
-    arquivo = get_object_or_404(ArquivoRelatorioScanner, pk=arquivo_pk, relatorio_id=pk, relatorio__formato='osv')
+    arquivo = get_object_or_404(ArquivoRelatorioScanner, pk=arquivo_pk, relatorio_id=pk, relatorio__formato__in=('osv', 'grype'))
     try:
         novos = indexar_arquivo(arquivo.pk, request.user)
         messages.success(request, f'{novos} pares adicionados ao índice.')

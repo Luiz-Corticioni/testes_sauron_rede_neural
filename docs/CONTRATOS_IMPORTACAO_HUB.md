@@ -107,8 +107,8 @@ ou reimportar os mesmos bytes. A integridade é verificada; divergência entre o
 cria o índice vazio e não altera registros antigos automaticamente. A migração
 `0065_revisaoaliassbom` acrescenta o histórico de revisão humana de referências
 GHSA–CVE de SBOM. A migração `0066_aliasscanner_revisaoaliasscanner` acrescenta
-índice e revisões para pares OSV preservados; outros scanners ainda não estão
-incluídos nesse fluxo.
+índice e revisões para pares preservados de OSV e Grype; Trivy ainda não está
+incluído nesse fluxo.
 
 O perfil `sauron.osv-purl/5` também preserva pares GHSA–CVE declarados no mesmo
 registro de vulnerabilidade OSV, por arquivo e pacote, com limite de 5.000 pares.
@@ -117,11 +117,12 @@ contêm esses pares; para coletá-los é necessário reenviar os mesmos bytes. O
 avisos do perfil `/4` continuam consultáveis. Os pares são alegações da fonte e
 não alteram incidências.
 
-### Indexar e revisar pares declarados pelo OSV
+### Indexar e revisar pares declarados por scanners
 
-Novas importações OSV indexam pares automaticamente. Para registros já no perfil
-`/5`, abra os avisos do arquivo e selecione **Indexar pares OSV preservados**;
-perfis anteriores exigem reenvio dos bytes originais. O índice pode ser filtrado
+Novas importações OSV e Grype indexam pares automaticamente. Para registros já
+nos perfis OSV `/5` ou Grype `/3`, abra os avisos do arquivo e selecione
+**Indexar pares preservados**; perfis anteriores exigem reenvio dos bytes
+originais. O índice pode ser filtrado
 por GHSA e abre uma revisão com justificativa e histórico, restrita ao arquivo,
 ativo e pacote declarados. Confirmações expiram em dez minutos e reenvios
 idênticos são idempotentes. Metadados ausentes ou divergentes bloqueiam novas
@@ -131,7 +132,19 @@ um software cadastrado nem cria equivalência global, incidência, EPSS ou KEV.
 O hash do arquivo não autentica a origem, e os bytes originais do scanner não são
 armazenados: a aplicação verifica a consistência com os metadados preservados,
 não consegue revalidar o arquivo sem reenvio. Uma revisão não comprova que o
-pacote está instalado. Trivy e Grype ainda não fornecem pares para este fluxo.
+pacote está instalado. Trivy ainda não fornece pares para este fluxo.
+No Grype `/3`, apenas relações explícitas entre o ID principal do match e um ID
+em `relatedVulnerabilities` são preservadas; dois IDs relacionados não são
+associados entre si. Campos inválidos ou acima dos limites são recusados, e a
+presença de uma relação não prova equivalência. A própria [documentação do
+Grype](https://oss.anchore.com/docs/guides/vulnerability/interpreting-results/)
+descreve o uso de IDs relacionados; [um relato público do projeto](https://github.com/anchore/grype/issues/973)
+exemplifica GHSA e CVE relacionados no mesmo match. Os avisos `/2` permanecem
+consultáveis, mas a coleta de pares exige reenvio do arquivo.
+Na ampliação para Grype passaram 84 testes em PostgreSQL descartável e 84 em
+SQLite, com quatro casos específicos de PostgreSQL ignorados em SQLite. Os
+novos casos usam dados sintéticos; o exemplo público Grype existente no projeto
+não contém relações para esse cenário.
 Exportações de inventário incluem agora relatórios e metadados de scanners,
 aliases e revisões; trate esses dados conforme a sensibilidade da instalação.
 No ensaio local passaram 78 testes de scanner, identidade e backup nos dois

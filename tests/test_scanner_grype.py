@@ -90,6 +90,52 @@ class GrypeScannerTeste(BancoTeste):
         self.assertEqual(metadados.versao, VERSAO_PURL_GRYPE)
         self.assertContains(self.client.get(url), 'GHSA-2FQR-MR3J-6WP8')
 
+    def test_pares_relacionados_indexados_e_revisaveis_sem_inferir_entre_irmaos(self):
+        from inventario.models import AliasScanner, Incidencia, RevisaoAliasScanner
+        self.doc['matches'] = [
+            {'vulnerability': {'id': 'GHSA-2fqr-mr3j-6wp8'}, 'artifact': {'name': 'lib', 'version': '1'},
+             'relatedVulnerabilities': [{'id': 'CVE-2024-12345'}, {'id': 'CVE-2024-12345'}]},
+            {'vulnerability': {'id': 'CVE-2024-56789'}, 'artifact': {'name': 'lib', 'version': '1'},
+             'relatedVulnerabilities': [{'id': 'GHSA-54jq-c3m8-4m76'}]},
+            {'vulnerability': {'id': 'OUTRO-123'}, 'artifact': {'name': 'lib', 'version': '1'},
+             'relatedVulnerabilities': [{'id': 'CVE-2024-11111'}, {'id': 'GHSA-6v8p-52mx-9cp9'}]},
+        ]
+        antes = list(Incidencia.objects.values_list('pk', 'status'))
+        relatorio, _ = self.gravar()
+        arquivo = relatorio.arquivos_origem.get()
+        pares = set(AliasScanner.objects.values_list('ghsa', 'cve'))
+        self.assertEqual(pares, {('GHSA-2FQR-MR3J-6WP8', 'CVE-2024-12345'),
+                                 ('GHSA-54JQ-C3M8-4M76', 'CVE-2024-56789')})
+        alias = AliasScanner.objects.get(cve='CVE-2024-12345')
+        url = reverse('revisao_alias_scanner', args=[alias.pk])
+        pagina = self.client.get(url)
+        self.assertContains(pagina, arquivo.sha256_arquivo)
+        form = {'classificacao': 'INCONCLUSIVO', 'justificativa': 'Fonte a conferir',
+                'confirmacao': pagina.context['form'].initial['confirmacao']}
+        self.assertEqual(self.client.post(url, form).status_code, 302)
+        self.assertEqual(RevisaoAliasScanner.objects.get().alias_id, alias.pk)
+        self.assertEqual(list(Incidencia.objects.values_list('pk', 'status')), antes)
+
+    def test_formato_relacionado_invalido_nao_grava_e_formato_antigo_aceita_reenvio(self):
+        from inventario.aplicacao.scanner_grype import VERSAO_PURL_GRYPE
+        self.item['relatedVulnerabilities'] = 'inválido'
+        with self.assertRaises(ValidationError):
+            self.gravar()
+        self.assertFalse(RelatorioScanner.objects.exists())
+        self.item['relatedVulnerabilities'] = [{'id': 'GHSA-2fqr-mr3j-6wp8'}]
+        relatorio, _ = self.gravar()
+        arquivo = relatorio.arquivos_origem.get()
+        meta = arquivo.identificadores
+        meta.versao = 'sauron.grype-purl/2'
+        meta.dados.pop('pares_ghsa_cve')
+        meta.save(update_fields=['versao', 'dados'])
+        self.assertContains(self.client.get(reverse('scanner_avisos_arquivo', args=[relatorio.pk, arquivo.pk])),
+                            'Nenhum GHSA reconhecido')
+        self.assertFalse(self.gravar()[1])
+        meta.refresh_from_db()
+        self.assertEqual(meta.versao, VERSAO_PURL_GRYPE)
+        self.assertEqual(meta.dados['pares_ghsa_cve'][0]['ghsa'], 'GHSA-2FQR-MR3J-6WP8')
+
     def test_avisos_invalidos_nao_sao_reconhecidos_e_a_lista_e_paginada(self):
         aviso = {'vulnerability': {'id': 'GHSA-2fqr-mr3j-6wp8'}, 'artifact': {'name': 'lib', 'version': '1'}}
         self.doc['matches'] = [aviso | {'artifact': {'name': f'lib-{i:02d}', 'version': '1'}} for i in range(30)]

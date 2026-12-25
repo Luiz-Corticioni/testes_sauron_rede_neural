@@ -11,7 +11,8 @@ from inventario.aplicacao.scanner import LIMITE
 from inventario.dominio.observacoes import numero_json_finito, pares_unicos, rejeitar_constante
 
 VERSAO_PURL_GRYPE_ANTERIOR = 'sauron.grype-purl/1'
-VERSAO_PURL_GRYPE = 'sauron.grype-purl/2'
+VERSOES_PURL_GRYPE_ANTERIORES = (VERSAO_PURL_GRYPE_ANTERIOR, 'sauron.grype-purl/2')
+VERSAO_PURL_GRYPE = 'sauron.grype-purl/3'
 
 
 def _documento(conteudo):
@@ -86,7 +87,38 @@ def extrair_purls_grype(conteudo, achados):
                 registro['purls'].append(purl)
     for registro in resultado.values():
         registro['purls'].sort()
-    return {'estado': 'analisado', 'achados': resultado, 'avisos_ghsa': extrair_avisos_grype(conteudo)}
+    return {'estado': 'analisado', 'achados': resultado, 'avisos_ghsa': extrair_avisos_grype(conteudo),
+            'pares_ghsa_cve': extrair_pares_grype(conteudo)}
+
+
+def extrair_pares_grype(conteudo):
+    """Relaciona somente o ID principal com IDs relacionados do mesmo match."""
+    from inventario.dominio.documentos import ADVISORY
+
+    pares = set()
+    for item in _documento(conteudo)['matches']:
+        relacionados = item.get('relatedVulnerabilities', [])
+        if relacionados is None:
+            relacionados = []
+        if (not isinstance(relacionados, list) or len(relacionados) > 1000
+                or not all(isinstance(r, dict) and isinstance(r.get('id'), str) and len(r['id']) <= 200
+                           for r in relacionados)):
+            raise ValidationError('Vulnerabilidades relacionadas Grype inválidas ou acima do limite.')
+        principal = item['vulnerability'].get('id')
+        nome, versao = item['artifact'].get('name'), item['artifact'].get('version')
+        if (not isinstance(principal, str) or not all(isinstance(v, str) and 0 < len(v) <= 200
+                and not any(ord(c) < 32 or ord(c) == 127 for c in v) for v in (nome, versao))):
+            continue
+        for relacionado in relacionados:
+            codigo = relacionado['id']
+            if principal.upper().startswith('GHSA-') and ADVISORY.fullmatch(principal) and re.fullmatch(r'CVE-[0-9]{4}-[0-9]{4,21}', codigo):
+                pares.add((principal.upper(), codigo, nome, versao))
+            elif codigo.upper().startswith('GHSA-') and ADVISORY.fullmatch(codigo) and re.fullmatch(r'CVE-[0-9]{4}-[0-9]{4,21}', principal):
+                pares.add((codigo.upper(), principal, nome, versao))
+            if len(pares) > 5000:
+                raise ValidationError('Limite de 5.000 pares GHSA–CVE únicos excedido.')
+    return [{'ghsa': ghsa, 'cve': cve, 'pacote': nome, 'versao': versao}
+            for ghsa, cve, nome, versao in sorted(pares)]
 
 
 def extrair_avisos_grype(conteudo):

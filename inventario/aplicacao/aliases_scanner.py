@@ -1,4 +1,4 @@
-"""Índice e revisão de declarações OSV preservadas por arquivo, sem criar incidências."""
+"""Índice e revisão de declarações preservadas por arquivo, sem criar incidências."""
 import hashlib
 import json
 import re
@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from inventario.aplicacao.documentos import autorizar
+from inventario.aplicacao.scanner_grype import VERSAO_PURL_GRYPE
 from inventario.aplicacao.scanner_osv import VERSAO_PURL_OSV
 from inventario.dominio.documentos import ADVISORY, texto
 from inventario.infraestrutura.auditoria import registrar_evento, travar_escrita, usar_usuario
@@ -19,12 +20,14 @@ def _hash(valor):
 
 
 def pares_arquivo(arquivo):
-    meta = IdentificadoresArquivoScanner.objects.filter(arquivo=arquivo, versao=VERSAO_PURL_OSV).first()
-    if arquivo.relatorio.formato != 'osv' or not meta or not isinstance(meta.dados, dict):
-        raise ValidationError('Metadados OSV atuais indisponíveis; reimporte o arquivo original.')
+    formato = arquivo.relatorio.formato
+    versao = {'osv': VERSAO_PURL_OSV, 'grype': VERSAO_PURL_GRYPE}.get(formato)
+    meta = IdentificadoresArquivoScanner.objects.filter(arquivo=arquivo, versao=versao).first() if versao else None
+    if not meta or not isinstance(meta.dados, dict):
+        raise ValidationError('Metadados atuais indisponíveis; reimporte o arquivo original.')
     pares = meta.dados.get('pares_ghsa_cve')
     if not isinstance(pares, list) or len(pares) > 5000:
-        raise ValidationError('Pares OSV ausentes ou inválidos; reimporte o arquivo original.')
+        raise ValidationError('Pares de scanner ausentes ou inválidos; reimporte o arquivo original.')
     resultado = {}
     for par in pares:
         if (not isinstance(par, dict) or set(par) != {'ghsa', 'cve', 'pacote', 'versao'}
@@ -33,10 +36,10 @@ def pares_arquivo(arquivo):
                 or not par['ghsa'].startswith('GHSA-') or not ADVISORY.fullmatch(par['ghsa'])
                 or par['ghsa'] != par['ghsa'].upper()
                 or not re.fullmatch(r'CVE-[0-9]{4}-[0-9]{4,21}', par['cve'])):
-            raise ValidationError('Par OSV inválido; indexação recusada.')
+            raise ValidationError('Par de scanner inválido; indexação recusada.')
         chave = _hash(par)
         if chave in resultado:
-            raise ValidationError('Par OSV repetido; indexação recusada.')
+            raise ValidationError('Par de scanner repetido; indexação recusada.')
         resultado[chave] = par
     return meta, resultado
 
