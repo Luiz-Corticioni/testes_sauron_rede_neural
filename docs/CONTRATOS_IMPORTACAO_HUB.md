@@ -7,7 +7,7 @@ resultado e sua associação ao inventário continuam sujeitos à revisão human
 
 | Entrada | Perfil aceito e data | Identidade e limites relevantes |
 |---|---|---|
-| Scanner Trivy | JSON com `SchemaVersion` 2; `CreatedAt` com fuso. | Até 2 MiB, 500 grupos e 5.000 itens. Normaliza CVE direta, pacote e versão. Comparação de relatórios requer identidade de alvo e cobertura compatíveis. PURL explícita é comparada por arquivo dentro do perfil. |
+| Scanner Trivy | JSON com `SchemaVersion` 2; `CreatedAt` com fuso. | Até 2 MiB, 500 grupos e 5.000 itens. Normaliza CVE direta, pacote e versão. GHSA válidos são preservados por arquivo com hash do alvo quando disponível, sem conversão em CVE ou incidência. Comparação requer identidade de alvo e cobertura compatíveis. PURL explícita de CVE é comparada por arquivo. |
 | Scanner OSV-Scanner | JSON com lista `results`; data da varredura informada por quem importa com fuso. | Até 2 MiB, 500 grupos e 5.000 itens. CVEs diretas ou em aliases são deduplicadas por CVE, ecossistema/nome e versão; GHSA em `id` ou `aliases` são preservados por arquivo, sem criar incidências. PURLs explícitas são verificadas em ecossistemas delimitados; não se inventa uma PURL a partir do nome. Não há comparação geral de relatórios OSV. |
 | Scanner Grype | JSON com lista `matches`; data declarada com fuso. | Até 2 MiB e 5.000 itens. CVEs diretas entram no resumo; GHSA válidos são preservados por arquivo como avisos, com pacote e versão, sem inferir CVE ou criar incidências. PURL explícita de CVE é analisada por arquivo. Não há comparação geral de relatórios Grype. |
 | SBOM | CycloneDX JSON 1.5/1.6 no perfil de componentes planos. | Até 2 MiB, 300 componentes e 500 pares componente/identificador. CVEs diretas são reconciliadas; GHSA e PYSEC são exibidos como declarações do documento, sem inferir CVEs ou gerar incidências. Serviços e componentes aninhados não são aceitos. Vínculos declarados não comprovam instalação. |
@@ -98,8 +98,9 @@ com verificação de integridade no detalhe. O JSON contém referências origina
 disponíveis no download e no backup; o hash não autentica o fornecedor. Ainda não
 há indexação de avisos GHSA por componente fora do documento, revisão de aliases
 nem reconciliação automática com CVEs, EPSS ou KEV. Os demais importadores de
-scanner têm contratos próprios. Grype e OSV preservam GHSA por arquivo; o perfil
-Trivy mantém seu comportamento anterior.
+scanner têm contratos próprios. Trivy, Grype e OSV preservam GHSA por arquivo;
+Trivy também guarda hash do alvo quando disponível. Os arquivos originais dos
+scanners não são armazenados e detalhes adicionais exigem reenvio à análise.
 Os testes de documentos, identidade de scanner e backup executaram 97 casos em
 cada banco descartável: todos passaram em PostgreSQL; em SQLite, dois testes
 específicos de PostgreSQL foram ignorados. O ensaio restaurou o conteúdo do
@@ -116,6 +117,10 @@ em SQLite (três ignorados nesse último). Após adicionar a indicação do camp
 origem e o teste de separação entre arquivos, três testes dirigidos passaram nos
 dois bancos. A origem `id` ou `alias` é uma declaração do arquivo, não uma
 confirmação independente de equivalência.
+Após adicionar GHSA ao Trivy, 84 testes de scanners e identidade passaram em
+PostgreSQL e em SQLite (três ignorados em SQLite). A primeira tentativa em
+PostgreSQL não executou testes: a checagem inicial observou o servidor antes
+de ele aceitar TCP; a repetição aguardou `pg_isready -h 127.0.0.1` e passou.
 O teste dirigido da fixture positiva Syft 1.6 passou nos dois bancos.
 As fixtures oficiais de Trivy e Grype também passaram pelo fluxo separado de
 observações em SQLite e PostgreSQL: prévia, importação e repetição preservaram

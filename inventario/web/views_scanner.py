@@ -108,6 +108,10 @@ def importar(request):
                 from inventario.aplicacao.scanner_osv import extrair_avisos_osv
                 avisos = extrair_avisos_osv(conteudo)
                 previa.update(avisos_ghsa=avisos[:50], total_avisos_ghsa=len(avisos))
+            elif formato == 'trivy':
+                from inventario.dominio.identificadores_scanner import extrair_avisos_trivy
+                avisos = extrair_avisos_trivy(conteudo)
+                previa.update(avisos_ghsa=avisos[:50], total_avisos_ghsa=len(avisos))
             form = ScannerForm(initial={"ativo": dados["ativo"], "escopo": dados["escopo"], "origem": dados["origem"],
                                         "formato": formato, "observado_em": dados['observado_em'],
                                         "confirmacao": signing.dumps(vinculo, salt="scanner-previa")})
@@ -179,13 +183,17 @@ def arquivos(request, pk):
 def avisos_arquivo(request, pk, arquivo_pk):
     from inventario.aplicacao.scanner_grype import VERSAO_PURL_GRYPE
     from inventario.aplicacao.scanner_osv import VERSAO_PURL_OSV
+    from inventario.dominio.identificadores_scanner import VERSAO
     from inventario.models import ArquivoRelatorioScanner, IdentificadoresArquivoScanner
 
-    relatorio = get_object_or_404(RelatorioScanner.objects.select_related('ativo'), pk=pk, formato__in=('grype', 'osv'))
+    relatorio = get_object_or_404(RelatorioScanner.objects.select_related('ativo'), pk=pk, formato__in=('grype', 'osv', 'trivy'))
     arquivo = get_object_or_404(ArquivoRelatorioScanner, pk=arquivo_pk, relatorio=relatorio)
-    versao = VERSAO_PURL_GRYPE if relatorio.formato == 'grype' else VERSAO_PURL_OSV
+    versao = {'grype': VERSAO_PURL_GRYPE, 'osv': VERSAO_PURL_OSV, 'trivy': VERSAO}[relatorio.formato]
     metadados = IdentificadoresArquivoScanner.objects.filter(arquivo=arquivo, versao=versao).first()
     avisos = metadados.dados.get('avisos_ghsa') if metadados and isinstance(metadados.dados, dict) else None
+    if relatorio.formato == 'trivy' and (not metadados or not isinstance(metadados.dados, dict)
+                                        or metadados.dados.get('versao_avisos') != 'sauron.trivy-ghsa/1'):
+        avisos = None
     if not isinstance(avisos, list):
         avisos = None
     resposta = render(request, 'inventario/scanner_avisos.html', {

@@ -1,4 +1,5 @@
 """Extrai um perfil limitado de PURL por arquivo Trivy, sem inferir aplicabilidade."""
+import hashlib
 import json
 import re
 from urllib.parse import parse_qsl
@@ -72,7 +73,29 @@ def extrair_trivy(conteudo, achados):
                     registro['purls'].append(purl)
     for registro in resultado.values():
         registro['purls'].sort()
-    return {'estado': 'analisado', 'achados': resultado}
+    return {'estado': 'analisado', 'achados': resultado,
+            'versao_avisos': 'sauron.trivy-ghsa/1', 'avisos_ghsa': extrair_avisos_trivy(conteudo)}
+
+
+def extrair_avisos_trivy(conteudo):
+    """O chamador valida o relatório; GHSA não vira CVE ou incidência."""
+    from inventario.dominio.documentos import ADVISORY
+
+    doc = json.loads(conteudo.decode('utf-8'), object_pairs_hook=pares_unicos,
+                     parse_constant=rejeitar_constante, parse_float=numero_json_finito)
+    avisos = set()
+    for grupo in doc.get('Results', []):
+        alvo = grupo.get('Target')
+        alvo_sha = hashlib.sha256(alvo.encode()).hexdigest() if isinstance(alvo, str) and alvo.strip() and len(alvo) <= 4000 else ''
+        for item in grupo.get('Vulnerabilities', []):
+            codigo, nome, versao = item.get('VulnerabilityID'), item.get('PkgName'), item.get('InstalledVersion')
+            if (not isinstance(codigo, str) or not codigo.upper().startswith('GHSA-') or not ADVISORY.fullmatch(codigo)
+                    or not all(isinstance(v, str) and 0 < len(v) <= 200 and not any(ord(c) < 32 for c in v)
+                               for v in (nome, versao))):
+                continue
+            avisos.add((codigo.upper(), nome, versao, alvo_sha))
+    return [{'id': codigo, 'pacote': nome, 'versao': versao, 'alvo_sha256': alvo}
+            for codigo, nome, versao, alvo in sorted(avisos)]
 
 
 def comparar(registro, purl_cadastrada, versao_cadastrada=None):

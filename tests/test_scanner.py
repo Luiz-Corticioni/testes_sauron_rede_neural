@@ -20,6 +20,40 @@ class ScannerTeste(BancoTeste):
     def upload(self):
         return SimpleUploadedFile("trivy.json", json.dumps(self.doc).encode())
 
+    def test_ghsa_trivy_preserva_alvo_por_arquivo_sem_inferir_cve(self):
+        from django.urls import reverse
+        from inventario.aplicacao.scanner import gravar
+
+        aviso = {'VulnerabilityID': 'GHSA-2fqr-mr3j-6wp8', 'PkgName': 'lib', 'InstalledVersion': '1'}
+        self.doc['Results'].extend([{'Target': 'alvo-a', 'Vulnerabilities': [aviso]},
+                                    {'Target': 'alvo-b', 'Vulnerabilities': [aviso]}])
+        bruto = json.dumps(self.doc).encode()
+        dados = {'ativo': self.a.pk, 'escopo': 'imagem', 'origem': 'Trivy local'}
+        antes = list(Incidencia.objects.values_list('pk', 'status'))
+        previa = self.client.post('/scanner/', dados | {'arquivo': self.upload()})
+        self.assertEqual(previa.context['previa']['total_avisos_ghsa'], 2)
+        self.assertContains(previa, 'GHSA-2FQR-MR3J-6WP8')
+        token = previa.context['form'].initial['confirmacao']
+        self.assertEqual(self.client.post('/scanner/', dados | {'arquivo': self.upload(), 'confirmacao': token}).status_code, 302)
+        relatorio = RelatorioScanner.objects.get()
+        self.assertEqual(len(relatorio.achados), 1)
+        arquivo = relatorio.arquivos_origem.get()
+        avisos = arquivo.identificadores.dados['avisos_ghsa']
+        self.assertEqual(len(avisos), 2)
+        self.assertEqual({a['alvo_sha256'] for a in avisos},
+                         {hashlib.sha256(b'alvo-a').hexdigest(), hashlib.sha256(b'alvo-b').hexdigest()})
+        url = reverse('scanner_avisos_arquivo', args=[relatorio.pk, arquivo.pk])
+        self.assertContains(self.client.get(url), 'GHSA-2FQR-MR3J-6WP8')
+        self.assertNotContains(self.client.get(url), 'alvo-a')
+        self.assertEqual(list(Incidencia.objects.values_list('pk', 'status')), antes)
+        meta = arquivo.identificadores
+        meta.dados.pop('avisos_ghsa')
+        meta.dados.pop('versao_avisos')
+        meta.save(update_fields=['dados'])
+        self.assertContains(self.client.get(url), 'Avisos não coletados')
+        self.assertFalse(gravar(self.a.pk, 'imagem', 'Trivy local', bruto, self.usuario)[1])
+        self.assertContains(self.client.get(url), 'GHSA-2FQR-MR3J-6WP8')
+
     def test_cve_exige_digitos_ascii_e_limite_de_tamanho(self):
         itens = self.doc['Results'][0]['Vulnerabilities']
         for cve in ('CVE-２０２６-1234', 'CVE-2026-١٢٣٤', 'CVE-2026-' + '1' * 22,

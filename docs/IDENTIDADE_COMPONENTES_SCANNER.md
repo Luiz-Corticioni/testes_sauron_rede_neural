@@ -32,8 +32,16 @@ Os dados ficam ligados ao hash do arquivo recebido, não somente à assinatura
 normalizada do relatório. Assim, arquivos com o mesmo resultado normalizado
 podem ter PURLs diferentes. A assinatura, os achados e decisões já existentes
 não são reescritos. Arquivos antigos sem metadados podem ser reimportados com
-os mesmos bytes para análise; a operação é auditada. O perfil
-`sauron.osv-purl/4` também preserva PURLs explicitamente declaradas em
+os mesmos bytes para análise; a operação é auditada.
+
+O perfil Trivy também preserva GHSA válidos por arquivo, pacote, versão e hash do alvo
+quando disponível, no complemento `sauron.trivy-ghsa/1` dos metadados. Alvo
+ausente é mostrado como não informado; o hash não autentica a fonte. Avisos
+não criam CVEs nem incidências e continuam fora do resumo de CVEs. Registros
+antigos sem o complemento exigem reenvio dos mesmos bytes; a atualização é
+auditada. Os outros detalhes do arquivo não são retidos.
+
+O perfil `sauron.osv-purl/4` também preserva PURLs explicitamente declaradas em
 `results[].packages[].package.purl`: aceita perfis restritos de PyPI, npm com ou
 sem escopo, Maven Central (`Maven`, sem sufixo de repositório), Go com caminho
 minúsculo, crates.io, NuGet e RubyGems. Exige nomes e namespaces coerentes e
