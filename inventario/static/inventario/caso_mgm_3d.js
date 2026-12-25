@@ -164,7 +164,7 @@
       hist.forEach((quantidade, i) => grafico.lineTo(100 + (i + .5) * 750 / hist.length, base - 32 * quantidade / frequenciaMaxima));
       grafico.lineTo(850, base); grafico.strokeStyle = cores[linhaIndice]; grafico.lineWidth = 2; grafico.stroke();
     });
-    grafico.fillStyle = '#dfd2c9'; grafico.fillText('US$ 0 mi', 100, 303);
+    grafico.fillStyle = '#dfd2c9'; grafico.fillText(`${dados.moeda || 'US$'} 0 mi`, 100, 303);
     grafico.textAlign = 'right'; grafico.fillText(`${dados.moeda || 'US$'} ${moeda(extremo)} mi`, 850, 303); grafico.textAlign = 'left';
     resumoDistribuicao.textContent = `Redução explorada: ${moeda(r)}%. As alturas representam contagens por faixa, na mesma escala para todas as durações.`;
     tabelaDistribuicao.replaceChildren(...duracoes.map(d => {

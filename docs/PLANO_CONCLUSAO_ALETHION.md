@@ -162,9 +162,12 @@ ausências; calibração e validação independente não são presumidas. **Arqu
 **Resultado local parcial:** a preparação da faixa visual recusa limiar não
 finito e amostra inválida, sem modificar as amostras recebidas. Ensaios cobrem
 percentis, moeda, extremos, reprodução e uma entrada genérica, além dos cenários
-Aurora; o teste matemático JavaScript cobre a seleção e a distribuição. Ainda
-faltam a revisão completa das premissas e fontes, a inspeção visual em navegador
-e o backtest com histórico adequado; esses testes não demonstram calibração.
+Aurora; testes JavaScript cobrem seleção, distribuição, controles e conservação
+das amostras. Uma inspeção local em navegador, com SQLite e dados fictícios,
+exercitou Aurora conturbada e MGM, redução, câmera e restauração; corrigiu-se o
+eixo zero da distribuição para respeitar a moeda do cenário. Faltam a revisão
+completa das premissas e fontes, inspeção visual dos demais cenários e backtest
+com histórico adequado; esses testes não demonstram calibração.
 
 ## Etapa 5 — Relatórios e comunicação
 
