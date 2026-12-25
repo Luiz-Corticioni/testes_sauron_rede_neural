@@ -53,6 +53,7 @@ class AliasScanner(models.Model):
     cve = models.CharField(max_length=30, db_index=True)
     pacote = models.CharField(max_length=200)
     versao = models.CharField(max_length=200)
+    alvo_sha256 = models.CharField(max_length=64, blank=True, default='')
     chave = models.CharField(max_length=64)
 
     class Meta:

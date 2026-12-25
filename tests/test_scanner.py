@@ -63,6 +63,60 @@ class ScannerTeste(BancoTeste):
         self.assertEqual(ignorados, 4)
         self.assertEqual({x['cve'] for x in achados}, {'CVE-2026-12345', 'CVE-2026-' + '1' * 21})
 
+    def test_pares_vendorids_sao_separados_por_alvo_e_revisaveis(self):
+        from django.urls import reverse
+        from inventario.aplicacao.scanner import gravar
+        from inventario.models import AliasScanner, RevisaoAliasScanner
+        aviso = {'VulnerabilityID': 'CVE-2024-12345', 'PkgName': 'lib', 'InstalledVersion': '1',
+                 'VendorIDs': ['GHSA-2fqr-mr3j-6wp8', 'GHSA-2fqr-mr3j-6wp8']}
+        sem_inferencia = {'VulnerabilityID': 'OUTRO-123', 'PkgName': 'lib', 'InstalledVersion': '1',
+                          'VendorIDs': ['GHSA-54jq-c3m8-4m76', 'CVE-2024-56789']}
+        inverso = {'VulnerabilityID': 'GHSA-54jq-c3m8-4m76', 'PkgName': 'lib', 'InstalledVersion': '1',
+                   'VendorIDs': ['CVE-2024-67890']}
+        self.doc['Results'] = [{'Target': 'alvo-a', 'Vulnerabilities': [aviso, sem_inferencia, inverso]},
+                               {'Target': 'alvo-b', 'Vulnerabilities': [aviso]}]
+        antes = list(Incidencia.objects.values_list('pk', 'status'))
+        relatorio, _ = gravar(self.a.pk, 'escopo', 'origem', json.dumps(self.doc).encode(), self.usuario)
+        pares = AliasScanner.objects.filter(arquivo__relatorio=relatorio)
+        self.assertEqual(pares.count(), 3)
+        self.assertTrue(pares.filter(ghsa='GHSA-54JQ-C3M8-4M76', cve='CVE-2024-67890').exists())
+        self.assertFalse(pares.filter(cve='CVE-2024-56789').exists())
+        self.assertEqual(set(pares.values_list('alvo_sha256', flat=True)),
+                         {hashlib.sha256(b'alvo-a').hexdigest(), hashlib.sha256(b'alvo-b').hexdigest()})
+        alias = pares.first()
+        url = reverse('revisao_alias_scanner', args=[alias.pk])
+        pagina = self.client.get(url)
+        self.assertContains(pagina, alias.alvo_sha256)
+        form = {'classificacao': 'INCONCLUSIVO', 'justificativa': 'Conferir a fonte',
+                'confirmacao': pagina.context['form'].initial['confirmacao']}
+        self.assertEqual(self.client.post(url, form).status_code, 302)
+        self.assertEqual(RevisaoAliasScanner.objects.get().alias_id, alias.pk)
+        self.assertEqual(list(Incidencia.objects.values_list('pk', 'status')), antes)
+
+    def test_vendorids_invalidos_e_reenvio_de_metadados_antigos(self):
+        from django.core.exceptions import ValidationError
+        from inventario.aplicacao.aliases_scanner import indexar_arquivo
+        from inventario.aplicacao.scanner import gravar
+        from inventario.models import AliasScanner
+        item = self.doc['Results'][0]['Vulnerabilities'][0]
+        item['VendorIDs'] = 'não é lista'
+        with self.assertRaises(ValidationError):
+            gravar(self.a.pk, 'escopo', 'origem', json.dumps(self.doc).encode(), self.usuario)
+        self.assertFalse(RelatorioScanner.objects.exists())
+        item['VendorIDs'] = ['GHSA-2fqr-mr3j-6wp8']
+        bruto = json.dumps(self.doc).encode()
+        relatorio, _ = gravar(self.a.pk, 'escopo', 'origem', bruto, self.usuario)
+        arquivo = relatorio.arquivos_origem.get()
+        AliasScanner.objects.all().delete()
+        meta = arquivo.identificadores
+        meta.dados.pop('versao_pares')
+        meta.dados.pop('pares_ghsa_cve')
+        meta.save(update_fields=['dados'])
+        with self.assertRaisesMessage(ValidationError, 'Pares Trivy não coletados'):
+            indexar_arquivo(arquivo.pk, self.usuario)
+        self.assertFalse(gravar(self.a.pk, 'escopo', 'origem', bruto, self.usuario)[1])
+        self.assertEqual(AliasScanner.objects.get().alvo_sha256, '')
+
     def test_importacao_exige_previa_e_nao_cria_incidencias(self):
         dados = {"ativo": self.a.pk, "escopo": "imagem", "origem": "Trivy local"}
         antes = Incidencia.objects.count()

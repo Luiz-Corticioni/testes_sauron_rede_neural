@@ -141,6 +141,20 @@ class AliasScannerTeste(BancoTesteComBackup):
             self.assertEqual(db.execute('select classificacao from inventario_revisaoaliasscanner').fetchone(),
                              ('INCONCLUSIVO',))
 
+    def test_backup_antes_do_campo_alvo_preserva_alias_antigo(self):
+        from cryptography.fernet import Fernet
+        from django.db.migrations.recorder import MigrationRecorder
+        from django.test import override_settings
+        from inventario.infraestrutura.backup import backup_sqlite
+        chave = Fernet.generate_key()
+        aplicadas = MigrationRecorder(connection).applied_migrations()
+        anteriores = {k: v for k, v in aplicadas.items() if k != ('inventario', '0067_aliasscanner_alvo_sha256')}
+        with override_settings(SAURON_BACKUP_KEY=chave.decode()), patch.object(MigrationRecorder, 'applied_migrations', return_value=anteriores):
+            itens = json.loads(Fernet(chave).decrypt(backup_sqlite().read_bytes()))
+        alias = next(item for item in itens if item['model'] == 'inventario.aliasscanner')
+        self.assertEqual(alias['fields']['cve'], 'CVE-2024-12345')
+        self.assertNotIn('alvo_sha256', alias['fields'])
+
     @skipUnless(connection.vendor == 'postgresql', 'Exige PostgreSQL para concorrência real.')
     def test_confirmacoes_concorrentes(self):
         from concurrent.futures import ThreadPoolExecutor

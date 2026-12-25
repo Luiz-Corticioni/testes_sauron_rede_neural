@@ -3,6 +3,7 @@ import hashlib
 import json
 import re
 from urllib.parse import parse_qsl
+from django.core.exceptions import ValidationError
 from packageurl import PackageURL
 
 from inventario.dominio.documentos import purl_exata
@@ -74,7 +75,39 @@ def extrair_trivy(conteudo, achados):
     for registro in resultado.values():
         registro['purls'].sort()
     return {'estado': 'analisado', 'achados': resultado,
-            'versao_avisos': 'sauron.trivy-ghsa/1', 'avisos_ghsa': extrair_avisos_trivy(conteudo)}
+            'versao_avisos': 'sauron.trivy-ghsa/1', 'avisos_ghsa': extrair_avisos_trivy(conteudo),
+            'versao_pares': 'sauron.trivy-alias/1', 'pares_ghsa_cve': extrair_pares_trivy(conteudo)}
+
+
+def extrair_pares_trivy(conteudo):
+    """Relaciona o ID principal a VendorIDs do mesmo achado e alvo declarado."""
+    from inventario.dominio.documentos import ADVISORY
+
+    doc = json.loads(conteudo.decode('utf-8'), object_pairs_hook=pares_unicos,
+                     parse_constant=rejeitar_constante, parse_float=numero_json_finito)
+    pares = set()
+    for grupo in doc.get('Results', []):
+        alvo = grupo.get('Target')
+        alvo_sha = hashlib.sha256(alvo.encode()).hexdigest() if isinstance(alvo, str) and alvo.strip() and len(alvo) <= 4000 else ''
+        for item in grupo.get('Vulnerabilities', []):
+            ids = item.get('VendorIDs', [])
+            if ids is None:
+                ids = []
+            if not isinstance(ids, list) or len(ids) > 1000 or not all(isinstance(x, str) and len(x) <= 200 for x in ids):
+                raise ValidationError('VendorIDs inválidos ou acima do limite.')
+            principal, nome, versao = item.get('VulnerabilityID'), item.get('PkgName'), item.get('InstalledVersion')
+            if (not isinstance(principal, str) or not all(isinstance(v, str) and 0 < len(v) <= 200
+                    and not any(ord(c) < 32 or ord(c) == 127 for c in v) for v in (nome, versao))):
+                continue
+            for codigo in ids:
+                if principal.upper().startswith('GHSA-') and ADVISORY.fullmatch(principal) and re.fullmatch(r'CVE-[0-9]{4}-[0-9]{4,21}', codigo):
+                    pares.add((principal.upper(), codigo, nome, versao, alvo_sha))
+                elif codigo.upper().startswith('GHSA-') and ADVISORY.fullmatch(codigo) and re.fullmatch(r'CVE-[0-9]{4}-[0-9]{4,21}', principal):
+                    pares.add((codigo.upper(), principal, nome, versao, alvo_sha))
+                if len(pares) > 5000:
+                    raise ValidationError('Limite de 5.000 pares GHSA–CVE únicos excedido.')
+    return [{'ghsa': ghsa, 'cve': cve, 'pacote': nome, 'versao': versao, 'alvo_sha256': alvo}
+            for ghsa, cve, nome, versao, alvo in sorted(pares)]
 
 
 def extrair_avisos_trivy(conteudo):

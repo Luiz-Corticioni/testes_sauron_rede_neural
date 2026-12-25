@@ -10,6 +10,7 @@ from django.db import transaction
 from inventario.aplicacao.documentos import autorizar
 from inventario.aplicacao.scanner_grype import VERSAO_PURL_GRYPE
 from inventario.aplicacao.scanner_osv import VERSAO_PURL_OSV
+from inventario.dominio.identificadores_scanner import VERSAO as VERSAO_PURL_TRIVY
 from inventario.dominio.documentos import ADVISORY, texto
 from inventario.infraestrutura.auditoria import registrar_evento, travar_escrita, usar_usuario
 from inventario.models import AliasScanner, ArquivoRelatorioScanner, IdentificadoresArquivoScanner, RevisaoAliasScanner
@@ -21,18 +22,23 @@ def _hash(valor):
 
 def pares_arquivo(arquivo):
     formato = arquivo.relatorio.formato
-    versao = {'osv': VERSAO_PURL_OSV, 'grype': VERSAO_PURL_GRYPE}.get(formato)
+    versao = {'osv': VERSAO_PURL_OSV, 'grype': VERSAO_PURL_GRYPE, 'trivy': VERSAO_PURL_TRIVY}.get(formato)
     meta = IdentificadoresArquivoScanner.objects.filter(arquivo=arquivo, versao=versao).first() if versao else None
     if not meta or not isinstance(meta.dados, dict):
         raise ValidationError('Metadados atuais indisponíveis; reimporte o arquivo original.')
+    if formato == 'trivy' and meta.dados.get('versao_pares') != 'sauron.trivy-alias/1':
+        raise ValidationError('Pares Trivy não coletados; reimporte o arquivo original.')
     pares = meta.dados.get('pares_ghsa_cve')
     if not isinstance(pares, list) or len(pares) > 5000:
         raise ValidationError('Pares de scanner ausentes ou inválidos; reimporte o arquivo original.')
     resultado = {}
     for par in pares:
-        if (not isinstance(par, dict) or set(par) != {'ghsa', 'cve', 'pacote', 'versao'}
+        campos = {'ghsa', 'cve', 'pacote', 'versao'} | ({'alvo_sha256'} if formato == 'trivy' else set())
+        if (not isinstance(par, dict) or set(par) != campos
                 or not all(isinstance(par[c], str) and 0 < len(par[c]) <= 200
-                           and not any(ord(x) < 32 or ord(x) == 127 for x in par[c]) for c in par)
+                           and not any(ord(x) < 32 or ord(x) == 127 for x in par[c]) for c in ('ghsa', 'cve', 'pacote', 'versao'))
+                or (formato == 'trivy' and (not isinstance(par['alvo_sha256'], str)
+                    or not re.fullmatch(r'(?:[0-9a-f]{64})?', par['alvo_sha256'])))
                 or not par['ghsa'].startswith('GHSA-') or not ADVISORY.fullmatch(par['ghsa'])
                 or par['ghsa'] != par['ghsa'].upper()
                 or not re.fullmatch(r'CVE-[0-9]{4}-[0-9]{4,21}', par['cve'])):
@@ -44,11 +50,20 @@ def pares_arquivo(arquivo):
     return meta, resultado
 
 
+def _par_indexado(alias, formato):
+    par = {'ghsa': alias.ghsa, 'cve': alias.cve, 'pacote': alias.pacote, 'versao': alias.versao}
+    if formato == 'trivy':
+        par['alvo_sha256'] = alias.alvo_sha256
+    elif alias.alvo_sha256:
+        raise ValidationError('Índice contém alvo incompatível com o formato.')
+    return par
+
+
 def _indexar(arquivo):
     _, esperados = pares_arquivo(arquivo)
     existentes = {alias.chave: alias for alias in AliasScanner.objects.filter(arquivo=arquivo)}
     for chave, alias in existentes.items():
-        par = {'ghsa': alias.ghsa, 'cve': alias.cve, 'pacote': alias.pacote, 'versao': alias.versao}
+        par = _par_indexado(alias, arquivo.relatorio.formato)
         if chave not in esperados or par != esperados[chave]:
             raise ValidationError('Índice diverge dos metadados; revisão necessária.')
     novos = [AliasScanner(arquivo=arquivo, chave=chave, **par) for chave, par in esperados.items() if chave not in existentes]
@@ -71,7 +86,7 @@ def indexar_arquivo(arquivo_id, usuario):
 def contexto_alias(alias):
     arquivo = alias.arquivo
     meta, pares = pares_arquivo(arquivo)
-    par = {'ghsa': alias.ghsa, 'cve': alias.cve, 'pacote': alias.pacote, 'versao': alias.versao}
+    par = _par_indexado(alias, arquivo.relatorio.formato)
     if _hash(par) != alias.chave or pares.get(alias.chave) != par:
         raise ValidationError('Índice diverge dos metadados; revisão indisponível.')
     relatorio = arquivo.relatorio

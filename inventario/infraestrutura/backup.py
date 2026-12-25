@@ -188,7 +188,10 @@ def backup_sqlite(retencao=None, versionado=False):
                     continue
                 raise ValueError(f"Tabela ausente para {modelo._meta.label}; backup interrompido.")
             registros=modelo.objects.order_by(modelo._meta.pk.name)
-            if modelo._meta.label_lower == "inventario.software" and ("inventario", "0024_documentos_componentes") not in aplicadas:
+            if modelo._meta.label_lower == "inventario.aliasscanner" and ("inventario", "0067_aliasscanner_alvo_sha256") not in aplicadas:
+                campos = [f.name for f in modelo._meta.fields if f.name != "alvo_sha256"]
+                itens = serializers.serialize("python", registros.only(*campos).iterator(), fields=campos)
+            elif modelo._meta.label_lower == "inventario.software" and ("inventario", "0024_documentos_componentes") not in aplicadas:
                 campos = [f.name for f in modelo._meta.fields if f.name != "purl"]
                 itens = serializers.serialize("python", registros.only(*campos).iterator(), fields=campos)
             elif modelo._meta.label_lower == "inventario.vulnerabilidade" and ("inventario", "0022_historico_epss") not in aplicadas:

@@ -183,7 +183,7 @@ def _gravar(ativo_id, escopo, origem, conteudo, usuario, formato='trivy', observ
             if atualizados or reconciliados:
                 metadados.versao, metadados.dados = versao_atual, identificadores
                 metadados.save(update_fields=['versao', 'dados'])
-            if formato in ('osv', 'grype') and metadados.versao == versao_atual and metadados.dados == identificadores:
+            if formato in ('trivy', 'osv', 'grype') and metadados.versao == versao_atual and metadados.dados == identificadores:
                 from inventario.aplicacao.aliases_scanner import _indexar
                 _indexar(arquivo)
         else:

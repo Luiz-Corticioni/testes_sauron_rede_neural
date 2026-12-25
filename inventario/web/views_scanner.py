@@ -225,7 +225,7 @@ def aliases(request):
 def indexar_aliases(request, pk, arquivo_pk):
     from inventario.aplicacao.aliases_scanner import indexar_arquivo
     from inventario.models import ArquivoRelatorioScanner
-    arquivo = get_object_or_404(ArquivoRelatorioScanner, pk=arquivo_pk, relatorio_id=pk, relatorio__formato__in=('osv', 'grype'))
+    arquivo = get_object_or_404(ArquivoRelatorioScanner, pk=arquivo_pk, relatorio_id=pk, relatorio__formato__in=('osv', 'grype', 'trivy'))
     try:
         novos = indexar_arquivo(arquivo.pk, request.user)
         messages.success(request, f'{novos} pares adicionados ao índice.')

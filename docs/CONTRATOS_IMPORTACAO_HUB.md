@@ -107,8 +107,8 @@ ou reimportar os mesmos bytes. A integridade é verificada; divergência entre o
 cria o índice vazio e não altera registros antigos automaticamente. A migração
 `0065_revisaoaliassbom` acrescenta o histórico de revisão humana de referências
 GHSA–CVE de SBOM. A migração `0066_aliasscanner_revisaoaliasscanner` acrescenta
-índice e revisões para pares preservados de OSV e Grype; Trivy ainda não está
-incluído nesse fluxo.
+índice e revisões para pares preservados de scanners; a migração
+`0067_aliasscanner_alvo_sha256` acrescenta o alvo declarado pelo Trivy.
 
 O perfil `sauron.osv-purl/5` também preserva pares GHSA–CVE declarados no mesmo
 registro de vulnerabilidade OSV, por arquivo e pacote, com limite de 5.000 pares.
@@ -119,8 +119,8 @@ não alteram incidências.
 
 ### Indexar e revisar pares declarados por scanners
 
-Novas importações OSV e Grype indexam pares automaticamente. Para registros já
-nos perfis OSV `/5` ou Grype `/3`, abra os avisos do arquivo e selecione
+Novas importações OSV, Grype e Trivy indexam pares automaticamente. Para registros já
+nos perfis OSV `/5`, Grype `/3` ou Trivy com `sauron.trivy-alias/1`, abra os avisos do arquivo e selecione
 **Indexar pares preservados**; perfis anteriores exigem reenvio dos bytes
 originais. O índice pode ser filtrado
 por GHSA e abre uma revisão com justificativa e histórico, restrita ao arquivo,
@@ -132,7 +132,7 @@ um software cadastrado nem cria equivalência global, incidência, EPSS ou KEV.
 O hash do arquivo não autentica a origem, e os bytes originais do scanner não são
 armazenados: a aplicação verifica a consistência com os metadados preservados,
 não consegue revalidar o arquivo sem reenvio. Uma revisão não comprova que o
-pacote está instalado. Trivy ainda não fornece pares para este fluxo.
+pacote está instalado.
 No Grype `/3`, apenas relações explícitas entre o ID principal do match e um ID
 em `relatedVulnerabilities` são preservadas; dois IDs relacionados não são
 associados entre si. Campos inválidos ou acima dos limites são recusados, e a
@@ -145,6 +145,19 @@ Na ampliação para Grype passaram 84 testes em PostgreSQL descartável e 84 em
 SQLite, com quatro casos específicos de PostgreSQL ignorados em SQLite. Os
 novos casos usam dados sintéticos; o exemplo público Grype existente no projeto
 não contém relações para esse cenário.
+
+No Trivy, o par decorre apenas de `VulnerabilityID` e um `VendorIDs` do mesmo
+achado, nunca de dois IDs que apenas aparecem em `VendorIDs`. A implementação
+do [Trivy](https://github.com/aquasecurity/trivy/blob/main/pkg/types/vulnerability.go)
+expõe esse campo, e o [importador OSV do trivy-db](https://github.com/aquasecurity/trivy-db/blob/main/pkg/vulnsrc/osv/osv.go)
+usa aliases nesse contexto. Isso não prova equivalência universal para todas as
+fontes ou versões. O índice distingue alvos por SHA-256 quando há `Target` válido;
+sem alvo informado, ocorrências com mesmo par e pacote não podem ser distinguidas.
+Os metadados antigos exigem reenvio dos bytes originais para coleta dos pares.
+Passaram 113 testes dos três scanners, identidade e backup nos dois bancos
+descartáveis, com quatro casos específicos de PostgreSQL ignorados em SQLite.
+Após ampliar o teste para os dois sentidos dos IDs, o caso dirigido passou nos
+dois bancos. Os novos casos Trivy são sintéticos e não substituem homologação.
 Exportações de inventário incluem agora relatórios e metadados de scanners,
 aliases e revisões; trate esses dados conforme a sensibilidade da instalação.
 No ensaio local passaram 78 testes de scanner, identidade e backup nos dois
