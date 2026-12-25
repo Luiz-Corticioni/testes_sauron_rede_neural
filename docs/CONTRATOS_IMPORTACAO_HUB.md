@@ -145,6 +145,14 @@ Na ampliação para Grype passaram 84 testes em PostgreSQL descartável e 84 em
 SQLite, com quatro casos específicos de PostgreSQL ignorados em SQLite. Os
 novos casos usam dados sintéticos; o exemplo público Grype existente no projeto
 não contém relações para esse cenário.
+Um teste adicional adapta os campos essenciais do [relato público Grype
+0.78.0 #1924](https://github.com/anchore/grype/issues/1924): GHSA-QWMP-2CF2-G9G6,
+CVE-2022-40898 e pacote `wheel` 0.32.3. O JSON de teste envolve o recorte em uma
+estrutura mínima construída para o ensaio; não é o relatório original completo.
+O autor do relato descreve um possível falso positivo ligado ao pacote e à
+distribuição. O teste verifica o vínculo declarado e não conclui aplicabilidade.
+Com esse exemplo, passaram 18 testes Grype nos dois bancos descartáveis, com um
+caso específico de PostgreSQL ignorado em SQLite.
 
 No Trivy, o par decorre apenas de `VulnerabilityID` e um `VendorIDs` do mesmo
 achado, nunca de dois IDs que apenas aparecem em `VendorIDs`. A implementação

@@ -136,6 +136,23 @@ class GrypeScannerTeste(BancoTeste):
         self.assertEqual(meta.versao, VERSAO_PURL_GRYPE)
         self.assertEqual(meta.dados['pares_ghsa_cve'][0]['ghsa'], 'GHSA-2FQR-MR3J-6WP8')
 
+    def test_exemplo_adaptado_relato_publico_grype_nao_afirma_aplicabilidade(self):
+        """Recorte adaptado do relato público #1924, não um relatório completo do scanner."""
+        from inventario.models import AliasScanner, Incidencia
+        self.doc['matches'] = [{
+            'vulnerability': {'id': 'GHSA-qwmp-2cf2-g9g6'},
+            'relatedVulnerabilities': [{'id': 'CVE-2022-40898'}],
+            'artifact': {'name': 'wheel', 'version': '0.32.3'},
+        }]
+        antes = list(Incidencia.objects.values_list('pk', 'status'))
+        relatorio, _ = self.gravar()
+        alias = AliasScanner.objects.get(arquivo__relatorio=relatorio)
+        self.assertEqual((alias.ghsa, alias.cve, alias.pacote, alias.versao),
+                         ('GHSA-QWMP-2CF2-G9G6', 'CVE-2022-40898', 'wheel', '0.32.3'))
+        pagina = self.client.get(reverse('revisao_alias_scanner', args=[alias.pk]))
+        self.assertContains(pagina, 'não cria equivalência global')
+        self.assertEqual(list(Incidencia.objects.values_list('pk', 'status')), antes)
+
     def test_avisos_invalidos_nao_sao_reconhecidos_e_a_lista_e_paginada(self):
         aviso = {'vulnerability': {'id': 'GHSA-2fqr-mr3j-6wp8'}, 'artifact': {'name': 'lib', 'version': '1'}}
         self.doc['matches'] = [aviso | {'artifact': {'name': f'lib-{i:02d}', 'version': '1'}} for i in range(30)]
