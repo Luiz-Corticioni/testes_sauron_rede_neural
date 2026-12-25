@@ -19,6 +19,33 @@ Jira e GLPI são configurações de envio manual de chamados. Um resultado de
 envio incerto não é reenviado automaticamente; é possível registrar uma
 verificação humana sem alterar o resultado original. A configuração habilitada
 não garante credenciais válidas, conectividade ou operação do fornecedor.
+Para quem tem as permissões de chamados, o catálogo apresenta a tentativa local
+mais recentemente iniciada em cada provedor, seu estado e o horário da última
+atualização. O link abre os registros da incidência para revisão. Uma tentativa
+anterior pode ter sido atualizada depois da mais recente; esse resumo não é uma
+lista completa nem uma consulta ao fornecedor. Falhas HTTP, conexão encerrada
+e respostas inválidas são tratadas como resultado incerto, pois o Alethion não
+tem confirmação independente de que o serviço não criou o chamado. Rejeição
+de configuração ou autorização pode ocorrer antes de registrar uma tentativa.
+
+## Observações offline e retenção
+
+As importações de observações aceitam arquivos de até 2 MiB e até 5.000 itens,
+conforme os [perfis disponíveis](CONTRATOS_IMPORTACAO_HUB.md). A identidade e
+a versão da fonte são declaradas pela pessoa que importa. O arquivo original
+não é retido nesse fluxo; uma nova prévia exige seu reenvio. Itens repetidos
+com identidade e conteúdo equivalentes são reconhecidos; um conflito de
+conteúdo para uma identidade existente faz o lote ser recusado. Em Wazuh, a
+identidade usa os IDs de alerta e agente e a data de cada alerta é preservada;
+nos demais perfis, a data observada declarada participa da identidade.
+
+A política de observações usa 90 dias por padrão, contados do recebimento, e
+pode ser alterada por pessoa autorizada. Registros fora do prazo deixam de ser
+visíveis para revisão; a rotina de retenção remove ou minimiza conteúdo em
+lotes e preserva referências mínimas, conforme o tipo de registro. A limpeza
+depende da execução da rotina: ocultação por prazo não é prova de que todos os
+lotes já foram processados. Backups e cópias externas têm retenção própria.
+O perfil Wazuh é uma importação de arquivo, não uma conexão ou coleta contínua.
 
 ## Ensaios locais
 

@@ -115,12 +115,12 @@ universal ou homologação externa.
 
 **Prioridade:** essencial para recursos anunciados. **Conexões reais dependem de ambiente.**
 
-- [ ] Revisar catálogo e diagnóstico: formato, configuração, última execução
+- [x] Revisar catálogo e diagnóstico: formato, configuração, última execução
   conhecida, falha ou desconhecido e caminho para nova prévia. Configuração
   habilitada não comprova conectividade ou saúde.
-- [ ] Consolidar limites, origem, retenção e reenvio de importações existentes,
+- [x] Consolidar limites, origem, retenção e reenvio de importações existentes,
   inclusive observações Wazuh offline.
-- [ ] Testar Jira/GLPI com servidores simulados, inclusive falhas, repetição e
+- [x] Testar Jira/GLPI com servidores simulados, inclusive falhas, repetição e
   resultados incertos; não enviar a serviços reais sem configuração autorizada.
 - [ ] Só adicionar outro conector com caso de uso, contrato e fonte de testes;
   a homologação com fornecedor continua separada.
@@ -131,9 +131,11 @@ sem reenvio automático não confirmado. **Arquivos:** `views_hub.py`,
 
 **Resultado local parcial:** o catálogo resume eventos auditados por fluxo,
 com restrição por permissões e sem tratá-los como estado de saúde; Jira e GLPI
-foram exercitados com servidor simulado e testes de resultado incerto. Veja
-[fontes e conectores](FONTES_CONECTORES_HUB.md). A revisão completa dos demais
-perfis e a homologação com serviços reais ainda estão pendentes.
+foram exercitados com servidor simulado e testes de resultado incerto; a última
+tentativa registrada de cada provedor pode ser consultada por pessoa autorizada.
+Passaram 33 testes de catálogo e chamados e 38 de observações/retenção em cada
+banco. Veja [fontes e conectores](FONTES_CONECTORES_HUB.md). Nenhum conector novo
+foi adicionado; exemplos externos restantes e homologação real seguem pendentes.
 
 ## Etapa 4 — Modelos, comparações e 3D
 

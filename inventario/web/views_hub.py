@@ -12,7 +12,7 @@ from inventario.aplicacao.observacoes import IMPORTAR as IMPORTAR_OBSERVACOES, L
 from inventario.aplicacao.tickets import PERMISSOES_TICKET
 from inventario.hub.modulos import modulos_visiveis, percursos_visiveis
 from inventario.dominio.contrato_scanner import PERFIS_SCANNER
-from inventario.models import RegistroAuditoria
+from inventario.models import RegistroAuditoria, TicketRemediacao
 
 
 @require_GET
@@ -33,9 +33,12 @@ def catalogo(request):
             'detalhe': 'Wazuh usa arquivos importados; a configuração não comprova conexão nem homologação externa.',
             'rota': 'observacoes_lista'})
     if usuario.has_perms(PERMISSOES_TICKET):
-        for titulo, habilitado in [('Jira', settings.SAURON_TICKETS_JIRA_ENABLED), ('GLPI', settings.SAURON_TICKETS_GLPI_ENABLED)]:
+        for codigo, titulo, habilitado in [('jira', 'Jira', settings.SAURON_TICKETS_JIRA_ENABLED),
+                                           ('glpi', 'GLPI', settings.SAURON_TICKETS_GLPI_ENABLED)]:
+            tentativa = TicketRemediacao.objects.filter(provedor=codigo).order_by('-criado_em', '-pk').first()
             integracoes.append({'titulo': titulo, 'estado': 'Habilitado na configuração' if habilitado else 'Desativado na configuração',
-                'detalhe': 'Configuração não comprova credenciais válidas, conectividade ou homologação.', 'rota': None})
+                'detalhe': 'Configuração não comprova credenciais válidas, conectividade ou homologação.', 'rota': None,
+                'tentativa': tentativa, 'possui_tentativas': True})
     historico = []
     if usuario.has_perm('inventario.view_registroauditoria'):
         if usuario.has_perms(DOCUMENTOS_LEITURA):

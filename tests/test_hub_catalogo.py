@@ -7,6 +7,34 @@ from .base import BancoTeste
 
 
 class CatalogoHubTeste(BancoTeste):
+    def test_catalogo_exibe_ultima_tentativa_por_provedor_sem_contato_externo(self):
+        from unittest.mock import patch
+        from inventario.models import Incidencia, TicketRemediacao
+        TicketRemediacao.objects.create(incidencia=self.i, provedor='jira', estado='CRIADO', solicitado_por=self.usuario)
+        TicketRemediacao.objects.create(incidencia=self.i, provedor='glpi', estado='INCERTO', solicitado_por=self.usuario)
+        outra = Incidencia.objects.get(ativo=self.b)
+        ultima = TicketRemediacao.objects.create(incidencia=outra, provedor='jira', estado='ENVIANDO', solicitado_por=self.usuario)
+        anterior = TicketRemediacao.objects.count()
+        with patch('inventario.aplicacao.tickets.adaptador', side_effect=AssertionError('Sem conexão')):
+            pagina = self.client.get(reverse('hub_catalogo'))
+        itens = {item['titulo']: item for item in pagina.context['integracoes']}
+        self.assertEqual(itens['Jira']['tentativa'].pk, ultima.pk)
+        self.assertEqual(itens['Jira']['tentativa'].estado, 'ENVIANDO')
+        self.assertEqual(itens['GLPI']['tentativa'].estado, 'INCERTO')
+        self.assertContains(pagina, 'resultado incerto exige verificação humana')
+        self.assertContains(pagina, reverse('ticket_remediacao', args=[self.i.pk]))
+        self.assertEqual(TicketRemediacao.objects.count(), anterior)
+
+    def test_catalogo_nao_exibe_tentativas_sem_permissao_de_chamados(self):
+        from inventario.models import TicketRemediacao
+        TicketRemediacao.objects.create(incidencia=self.i, provedor='jira', estado='INCERTO', solicitado_por=self.usuario)
+        usuario = get_user_model().objects.create_user('sem-acesso-a-chamados')
+        usuario.user_permissions.add(Permission.objects.get(content_type__app_label='inventario', codename='view_ativo'))
+        self.autenticar(usuario)
+        pagina = self.client.get(reverse('hub_catalogo'))
+        self.assertNotContains(pagina, 'Última tentativa local registrada')
+        self.assertNotContains(pagina, reverse('ticket_remediacao', args=[self.i.pk]))
+
     def test_ultimos_eventos_sao_limitados_ao_fluxo_e_nao_indicam_saude(self):
         from inventario.infraestrutura.auditoria import registrar_evento, usar_usuario
         with usar_usuario(self.usuario):
@@ -138,6 +166,7 @@ class CatalogoHubTeste(BancoTeste):
         self.assertContains(pagina, 'Importação offline desativada')
         self.assertContains(pagina, 'Habilitado na configuração')
         self.assertContains(pagina, 'não comprova credenciais válidas')
+        self.assertContains(pagina, 'Última tentativa local registrada: nenhuma disponível')
         self.assertContains(pagina, reverse('scanner_importar'))
         self.assertContains(pagina, reverse('grafo_relacoes'))
         self.assertEqual(self.client.post(reverse('hub_catalogo')).status_code, 405)
