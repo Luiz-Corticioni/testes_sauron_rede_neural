@@ -110,10 +110,10 @@ confirmação e reimportação; 15 testes passaram em cada banco descartável.
 Um exemplo público CycloneDX 1.6 é recusado sem gravação por referenciar uma
 origem de dependência ausente; outro, do Syft, cobre o caso positivo com um
 componente e nenhum achado.
-Outra SBOM pública 1.6 contém GHSA com referências a CVE e é recusada sem
-gravação: o perfil aceita somente CVE direta. Suporte a identificadores GHSA
-exige contrato de equivalência e proveniência; referências não são aliases
-automaticamente comprovados.
+Outra SBOM pública 1.6 contém GHSA com referências a CVE. O importador preserva
+GHSA e PYSEC como declarações consultáveis por documento e componente, sem
+gerar incidências ou presumir equivalência com CVEs. A indexação por componente,
+revisão de aliases e o suporte nos demais importadores permanecem pendentes.
 Um exemplo público CycloneDX 1.5 e um OpenVEX com PURLs exatas cobrem prévia e
 importação; outro exemplo OpenVEX com subcomponentes é recusado explicitamente,
 pois esse perfil não é suportado. Faltam exemplos públicos ou arquivos reais

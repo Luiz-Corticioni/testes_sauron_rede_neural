@@ -71,6 +71,36 @@ def dados(d):
 
 
 class PerfilDocumento(SimpleTestCase):
+    def test_avisos_separados_de_cve_e_identificadores_invalidos_recusados(self):
+        d = sbom()
+        d['vulnerabilities'].extend([
+            {'id': 'GHSA-2fqr-mr3j-6wp8', 'affects': [{'ref': 'log4j'}],
+             'references': [{'id': 'CVE-2021-44228'}]},
+            {'id': 'PYSEC-2022-203', 'affects': [{'ref': 'log4j'}]},
+        ])
+        resultado = carregar(dados(d))[2]
+        self.assertEqual(resultado['achados'], [('log4j', 'CVE-2021-44228')])
+        self.assertEqual(resultado['avisos'], [('log4j', 'GHSA-2FQR-MR3J-6WP8'), ('log4j', 'PYSEC-2022-203')])
+        for invalido in ('GHSA-0000-mr3j-6wp8', 'GHSA-2fqr-mr3j-6wp8-extra', 'PYSEC-2022-a', 'CWE-79'):
+            d['vulnerabilities'][1]['id'] = invalido
+            with self.subTest(invalido=invalido), self.assertRaises(ValueError):
+                carregar(dados(d))
+        d['vulnerabilities'][1]['id'] = 'GHSA-2fqr-mr3j-6wp8'
+        d['vulnerabilities'][1]['affects'] = [{'ref': 'inexistente'}]
+        with self.assertRaises(ValueError):
+            carregar(dados(d))
+
+    def test_limite_conjunto_de_cve_e_avisos_e_deduplicacao(self):
+        d = sbom()
+        aviso = {'id': 'GHSA-2fqr-mr3j-6wp8', 'affects': [{'ref': 'log4j'}]}
+        d['vulnerabilities'].extend([aviso, deepcopy(aviso)])
+        self.assertEqual(carregar(dados(d))[2]['avisos'], [('log4j', 'GHSA-2FQR-MR3J-6WP8')])
+        d['vulnerabilities'] = [{'id': 'GHSA-2fqr-mr3j-6wp8',
+                                 'affects': [{'ref': 'log4j'}] * 300},
+                                {'id': 'CVE-2021-44228', 'affects': [{'ref': 'log4j'}] * 201}]
+        with self.assertRaisesMessage(ValueError, 'limite de vínculos'):
+            carregar(dados(d))
+
     def test_purl_canonica_sem_perder_qualificadores_e_versao(self):
         a = "pkg:generic/teste@1?b=2&a=1"
         self.assertEqual(purl_exata(a), purl_exata("pkg:generic/teste@1?a=1&b=2"))
@@ -147,18 +177,56 @@ class DocumentosIntegrados(BancoTesteComBackup):
         self.assertEqual(Software.objects.count(), 1)
         self.assertEqual(list(Incidencia.objects.values_list('pk', 'status')), antes)
 
-    def test_sbom_publica_16_ghsa_e_rejeitada_sem_gravacao_parcial(self):
+    def test_sbom_publica_16_preserva_avisos_sem_inferir_cves(self):
         bruto = (Path(__file__).parent / 'fixtures' / 'cyclonedx_16_publico_1074614.json').read_bytes()
         self.assertEqual(hashlib.sha256(bruto).hexdigest(), 'be4f0cf41491eb554747a7f0a080c876cf2bb36c7f2db0b65fa0dce4edb2548d')
-        with self.assertRaisesMessage(ValueError, 'Este perfil aceita identificadores CVE válidos'):
-            carregar(bruto)
+        _, _, dados_sbom = carregar(bruto)
+        self.assertEqual(len(dados_sbom['avisos']), 61)
+        self.assertEqual(dados_sbom['achados'], [])
         antes = list(Incidencia.objects.values_list('pk', 'status'))
         campos = {'ativo': self.a.pk, 'escopo': 'Laboratório', 'origem': 'Exemplo público CycloneDX 1.6'}
-        resposta = self.client.post('/documentos/', campos | {'arquivo': SimpleUploadedFile('sbom.json', bruto)})
-        self.assertContains(resposta, 'Este perfil aceita identificadores CVE válidos')
+        def arquivo():
+            return SimpleUploadedFile('sbom.json', bruto)
+        resposta = self.client.post('/documentos/', campos | {'arquivo': arquivo()})
+        self.assertContains(resposta, 'Prévia concluída')
+        self.assertEqual(resposta.context['resultado']['avisos_externos'], 61)
+        self.assertContains(resposta, 'GHSA-2FQR-MR3J-6WP8')
         self.assertFalse(DocumentoInventario.objects.exists())
-        self.assertFalse(Software.objects.exists())
+        confirmado = self.client.post('/documentos/', campos | {'arquivo': arquivo(), 'aplicar': 'on',
+            'confirmacao': resposta.context['form'].initial['confirmacao']})
+        self.assertTrue(confirmado.context['resultado']['novo'])
+        doc = DocumentoInventario.objects.get()
+        repetido = importar(self.a.pk, bruto, self.usuario, campos['escopo'], campos['origem'], aplicar=True)
+        self.assertFalse(repetido['novo'])
+        self.assertEqual(DocumentoInventario.objects.count(), 1)
+        self.assertEqual(Software.objects.count(), 18)
+        self.assertFalse(AchadoComponente.objects.exists())
+        detalhe = self.client.get(f'/documentos/{doc.pk}/')
+        self.assertContains(detalhe, 'GHSA-2FQR-MR3J-6WP8')
+        self.assertContains(detalhe, 'PYSEC-2022-203')
+        self.assertContains(detalhe, 'não são convertidos automaticamente')
+        self.assertEqual(len(detalhe.context['avisos_externos']), 61)
+        self.assertEqual(self.client.post(f'/documentos/{doc.pk}/').status_code, 200)
         self.assertEqual(list(Incidencia.objects.values_list('pk', 'status')), antes)
+        from cryptography.fernet import Fernet
+        from django.conf import settings
+        import sqlite3
+        from inventario.infraestrutura.backup import backup_sqlite, restaurar_backup
+        from inventario.infraestrutura.exportacao import inventario_completo
+        copia = inventario_completo()['colecoes']['documentoinventario'][0]
+        self.assertEqual(copia['conteudo'], doc.conteudo)
+        with override_settings(SAURON_BACKUP_KEY=Fernet.generate_key().decode()):
+            destino = settings.DATA_DIR / 'avisos-restaurados.sqlite3'
+            restaurar_backup(backup_sqlite(), destino)
+        with sqlite3.connect(destino) as db:
+            (recuperado,) = db.execute('select conteudo from inventario_documentoinventario where id = ?', (doc.pk,)).fetchone()
+        self.assertEqual(recuperado, doc.conteudo)
+        self.assertEqual(len(carregar(recuperado.encode())[2]['avisos']), 61)
+        doc.conteudo = '{}'
+        doc.save(update_fields=['conteudo'])
+        detalhe = self.client.get(f'/documentos/{doc.pk}/')
+        self.assertContains(detalhe, 'Integridade do documento divergente')
+        self.assertNotContains(detalhe, 'GHSA-2FQR-MR3J-6WP8')
 
     def test_sbom_publica_16_recusa_referencia_ausente_sem_gravacao(self):
         bruto = (Path(__file__).parent / 'fixtures' / 'cyclonedx_16_publico_28ab4d5.json').read_bytes()

@@ -8,7 +8,7 @@ import hashlib
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_http_methods, require_GET
 from inventario.aplicacao.documentos import importar, reconciliar, ESCRITA
-from inventario.dominio.documentos import MAX_BYTES
+from inventario.dominio.documentos import MAX_BYTES, carregar
 from inventario.models import Ativo, DocumentoInventario
 from inventario.web.paginacao import paginar
 
@@ -77,7 +77,18 @@ def detalhe(request, pk):
         except (ValueError, ValidationError) as exc:
             erro = str(exc)
     componentes = paginar(doc.componentes.select_related("software").order_by("pk"), request)
+    avisos, avisos_erro = [], ""
+    if doc.tipo == "SBOM":
+        conteudo = doc.conteudo.encode("utf-8")
+        if hashlib.sha256(conteudo).hexdigest() != doc.sha256:
+            avisos_erro = "Integridade do documento divergente; avisos indisponíveis."
+        else:
+            try:
+                avisos = carregar(conteudo)[2].get("avisos", [])
+            except ValueError:
+                avisos_erro = "Não foi possível interpretar os avisos do documento arquivado."
     return render(request, "inventario/documento.html", {**componentes, "doc": doc, "pode_importar": pode,
+        "avisos_externos": avisos, "avisos_erro": avisos_erro,
         "declaracoes": doc.declaracoes.order_by("pk"), "achados": doc.achados.select_related("software", "incidencia").prefetch_related(Prefetch("fontes",
             queryset=DocumentoInventario.objects.only("id", "origem", "escopo", "importado_em").order_by("-importado_em", "-pk")[:5], to_attr="fontes_resumo")), "resultado": resultado, "erro": erro})
 

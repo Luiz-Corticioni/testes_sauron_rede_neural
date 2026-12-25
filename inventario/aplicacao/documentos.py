@@ -74,10 +74,11 @@ def importar(ativo_id, conteudo, usuario, escopo, origem, aplicar=False):
             exigir(s.versao == item["versao"] and not (s.cpe23 and item["cpe23"] and s.cpe23 != item["cpe23"]), "Identidade/CPE diverge do componente já cadastrado.")
             componentes[item["purl"]] = s
         resumo = {"tipo": dados["tipo"], "sha256": assinatura, "previa": not aplicar,
-                  "componentes": len(dados.get("itens", [])), "identidades_unicas": len(componentes), "achados": len(dados.get("achados", [])), "declaracoes": len(dados.get("declaracoes", []))}
+                  "componentes": len(dados.get("itens", [])), "identidades_unicas": len(componentes), "achados": len(dados.get("achados", [])), "avisos_externos": len(dados.get("avisos", [])), "declaracoes": len(dados.get("declaracoes", []))}
         if not aplicar:
             resumo.update(itens_previa=dados.get("itens", [])[:50],
                           achados_previa=dados.get("achados", [])[:50],
+                          avisos_previa=dados.get("avisos", [])[:50],
                           declaracoes_previa=dados.get("declaracoes", [])[:50])
             return resumo
         documento, novo = DocumentoInventario.objects.get_or_create(ativo=ativo, tipo=dados["tipo"], sha256=assinatura, origem=origem, escopo=escopo,
