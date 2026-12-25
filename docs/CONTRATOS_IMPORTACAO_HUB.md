@@ -9,7 +9,7 @@ resultado e sua associação ao inventário continuam sujeitos à revisão human
 |---|---|---|
 | Scanner Trivy | JSON com `SchemaVersion` 2; `CreatedAt` com fuso. | Até 2 MiB, 500 grupos e 5.000 itens. Normaliza CVE direta, pacote e versão. Comparação de relatórios requer identidade de alvo e cobertura compatíveis. PURL explícita é comparada por arquivo dentro do perfil. |
 | Scanner OSV-Scanner | JSON com lista `results`; data da varredura informada por quem importa com fuso. | Até 2 MiB, 500 grupos e 5.000 itens. CVEs diretas ou em aliases são deduplicadas por CVE, ecossistema/nome e versão. PURLs explícitas são verificadas em ecossistemas delimitados; não se inventa uma PURL a partir do nome. Não há comparação geral de relatórios OSV. |
-| Scanner Grype | JSON com lista `matches`; data declarada com fuso. | Até 2 MiB e 5.000 itens. Reconhece CVEs diretas; não infere CVE de aliases indiretos. PURL explícita é analisada por arquivo. Não há comparação geral de relatórios Grype. |
+| Scanner Grype | JSON com lista `matches`; data declarada com fuso. | Até 2 MiB e 5.000 itens. CVEs diretas entram no resumo; GHSA válidos são preservados por arquivo como avisos, com pacote e versão, sem inferir CVE ou criar incidências. PURL explícita de CVE é analisada por arquivo. Não há comparação geral de relatórios Grype. |
 | SBOM | CycloneDX JSON 1.5/1.6 no perfil de componentes planos. | Até 2 MiB, 300 componentes e 500 pares componente/identificador. CVEs diretas são reconciliadas; GHSA e PYSEC são exibidos como declarações do documento, sem inferir CVEs ou gerar incidências. Serviços e componentes aninhados não são aceitos. Vínculos declarados não comprovam instalação. |
 | VEX | OpenVEX JSON com contexto v0.2.0, sem resolução JSON-LD externa. | Declarações e referências seguem o perfil validado; não encerram incidências automaticamente. Veja [componentes e identidade](IDENTIDADE_COMPONENTES_SCANNER.md). |
 | Observações | Perfis `trivy`, `grype`, `openvas`, `nessus`, `glpi_csv`, `glpi_json`, `firewall` e `wazuh`. | Entrada separada da importação de scanner: até 2 MiB e 5.000 observações, com extração e retenção delimitadas por perfil. Uma observação não se torna incidência automaticamente. Veja [Wazuh](IMPORTACAO_WAZUH.md). |
@@ -98,12 +98,19 @@ com verificação de integridade no detalhe. O JSON contém referências origina
 disponíveis no download e no backup; o hash não autentica o fornecedor. Ainda não
 há indexação de avisos GHSA por componente fora do documento, revisão de aliases
 nem reconciliação automática com CVEs, EPSS ou KEV. Os demais importadores de
-scanner têm contratos próprios e não passam a suportar GHSA por esta alteração.
+scanner têm contratos próprios. O Grype também preserva GHSA por arquivo, mas
+OSV e Trivy mantêm seus perfis anteriores.
 Os testes de documentos, identidade de scanner e backup executaram 97 casos em
 cada banco descartável: todos passaram em PostgreSQL; em SQLite, dois testes
 específicos de PostgreSQL foram ignorados. O ensaio restaurou o conteúdo do
 documento em SQLite a partir de backups feitos nos dois backends. Não demonstra
 uma recuperação completa da instalação com arquivos e segredos externos.
+No Grype, 60 testes de identidade e importação passaram em PostgreSQL e em
+SQLite (três testes específicos de PostgreSQL ignorados). Depois, 15 testes do
+módulo Grype cobriram paginação, registros antigos, separação por arquivo,
+concorrência e restauração lógica: passaram nos dois bancos, com o teste de
+concorrência ignorado em SQLite. Cinco testes de regressão de rotas passaram em
+SQLite. Esses resultados não são homologação de fornecedor ou produção.
 O teste dirigido da fixture positiva Syft 1.6 passou nos dois bancos.
 As fixtures oficiais de Trivy e Grype também passaram pelo fluxo separado de
 observações em SQLite e PostgreSQL: prévia, importação e repetição preservaram

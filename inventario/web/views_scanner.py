@@ -100,6 +100,10 @@ def importar(request):
                 return redirect("scanner_detalhe", pk=relatorio.pk)
             previa = {"data": data, "achados": achados, "ignorados": ignorados, "formato": formato,
                       "data_futura": data > timezone.now()}
+            if formato == 'grype':
+                from inventario.aplicacao.scanner_grype import extrair_avisos_grype
+                avisos = extrair_avisos_grype(conteudo)
+                previa.update(avisos_ghsa=avisos[:50], total_avisos_ghsa=len(avisos))
             form = ScannerForm(initial={"ativo": dados["ativo"], "escopo": dados["escopo"], "origem": dados["origem"],
                                         "formato": formato, "observado_em": dados['observado_em'],
                                         "confirmacao": signing.dumps(vinculo, salt="scanner-previa")})
@@ -163,6 +167,25 @@ def arquivos(request, pk):
         indice = None
     resposta = render(request, 'inventario/scanner_arquivos.html',
                       {'relatorio': relatorio, 'indice_revisao': indice, **navegacao})
+    resposta['Cache-Control'] = 'no-store'
+    return resposta
+
+
+@require_GET
+def avisos_arquivo(request, pk, arquivo_pk):
+    from inventario.aplicacao.scanner_grype import VERSAO_PURL_GRYPE
+    from inventario.models import ArquivoRelatorioScanner, IdentificadoresArquivoScanner
+
+    relatorio = get_object_or_404(RelatorioScanner.objects.select_related('ativo'), pk=pk, formato='grype')
+    arquivo = get_object_or_404(ArquivoRelatorioScanner, pk=arquivo_pk, relatorio=relatorio)
+    metadados = IdentificadoresArquivoScanner.objects.filter(arquivo=arquivo, versao=VERSAO_PURL_GRYPE).first()
+    avisos = metadados.dados.get('avisos_ghsa') if metadados and isinstance(metadados.dados, dict) else None
+    if not isinstance(avisos, list):
+        avisos = None
+    resposta = render(request, 'inventario/scanner_avisos.html', {
+        'relatorio': relatorio, 'arquivo': arquivo, 'disponivel': avisos is not None,
+        **paginar(avisos or [], request),
+    })
     resposta['Cache-Control'] = 'no-store'
     return resposta
 

@@ -33,6 +33,78 @@ class GrypeScannerTeste(BancoTeste):
         return gravar(self.a.pk, 'escopo', 'laboratório', self.bruto(), self.usuario,
                       formato='grype', observado_em=self.data)
 
+    def test_ghsa_preservado_por_arquivo_sem_inferir_cve(self):
+        from inventario.models import Incidencia
+
+        alerta = {'vulnerability': {'id': 'GHSA-2fqr-mr3j-6wp8'},
+                  'artifact': {'name': 'lib', 'version': '1'},
+                  'relatedVulnerabilities': [{'id': 'CVE-2024-12345'}]}
+        self.doc['matches'].append(alerta)
+        dados = {'ativo': self.a.pk, 'escopo': 'escopo', 'origem': 'laboratório', 'formato': 'grype', 'observado_em': self.data}
+        def arquivo():
+            return SimpleUploadedFile('grype.json', self.bruto())
+        antes = list(Incidencia.objects.values_list('pk', 'status'))
+        previa = self.client.post('/scanner/', dados | {'arquivo': arquivo()})
+        self.assertContains(previa, 'GHSA-2FQR-MR3J-6WP8')
+        self.assertEqual(previa.context['previa']['total_avisos_ghsa'], 1)
+        token = previa.context['form'].initial['confirmacao']
+        self.assertEqual(self.client.post('/scanner/', dados | {'arquivo': arquivo(), 'confirmacao': token}).status_code, 302)
+        relatorio = RelatorioScanner.objects.get()
+        self.assertEqual(len(relatorio.achados), 1)
+        self.assertEqual(relatorio.ignorados, 1)
+        primeiro = relatorio.arquivos_origem.get()
+        url = reverse('scanner_avisos_arquivo', args=[relatorio.pk, primeiro.pk])
+        resposta = self.client.get(url)
+        self.assertContains(resposta, 'GHSA-2FQR-MR3J-6WP8')
+        self.assertContains(resposta, 'não são convertidos em CVEs ou incidências')
+        self.assertEqual(resposta['Cache-Control'], 'no-store')
+        self.assertContains(self.client.get(reverse('scanner_arquivos', args=[relatorio.pk])), url)
+        self.assertEqual(self.client.post(url).status_code, 405)
+        alerta['vulnerability']['id'] = 'GHSA-54jq-c3m8-4m76'
+        mesmo, novo = self.gravar()
+        self.assertFalse(novo)
+        self.assertEqual(mesmo.pk, relatorio.pk)
+        segundo = relatorio.arquivos_origem.exclude(pk=primeiro.pk).get()
+        self.assertContains(self.client.get(url), 'GHSA-2FQR-MR3J-6WP8')
+        self.assertNotContains(self.client.get(url), 'GHSA-54JQ-C3M8-4M76')
+        self.assertContains(self.client.get(reverse('scanner_avisos_arquivo', args=[relatorio.pk, segundo.pk])), 'GHSA-54JQ-C3M8-4M76')
+        self.assertEqual(list(Incidencia.objects.values_list('pk', 'status')), antes)
+        self.autenticar(get_user_model().objects.create_user('sem-acesso-avisos'))
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_metadados_antigos_preservam_purl_e_reimportacao_coleta_avisos(self):
+        from inventario.aplicacao.scanner_grype import VERSAO_PURL_GRYPE, VERSAO_PURL_GRYPE_ANTERIOR
+        self.doc['matches'].append({'vulnerability': {'id': 'GHSA-2fqr-mr3j-6wp8'},
+                                    'artifact': {'name': 'lib', 'version': '1'}})
+        relatorio, _ = self.gravar()
+        arquivo = relatorio.arquivos_origem.get()
+        metadados = arquivo.identificadores
+        metadados.versao = VERSAO_PURL_GRYPE_ANTERIOR
+        metadados.dados.pop('avisos_ghsa')
+        metadados.save(update_fields=['versao', 'dados'])
+        url = reverse('scanner_avisos_arquivo', args=[relatorio.pk, arquivo.pk])
+        self.assertContains(self.client.get(url), 'Avisos não coletados')
+        self.assertEqual(consultar(self.usuario, relatorio, 0, arquivo.sha256_arquivo)['estado'], 'sem_cadastro')
+        self.assertFalse(self.gravar()[1])
+        metadados.refresh_from_db()
+        self.assertEqual(metadados.versao, VERSAO_PURL_GRYPE)
+        self.assertContains(self.client.get(url), 'GHSA-2FQR-MR3J-6WP8')
+
+    def test_avisos_invalidos_nao_sao_reconhecidos_e_a_lista_e_paginada(self):
+        aviso = {'vulnerability': {'id': 'GHSA-2fqr-mr3j-6wp8'}, 'artifact': {'name': 'lib', 'version': '1'}}
+        self.doc['matches'] = [aviso | {'artifact': {'name': f'lib-{i:02d}', 'version': '1'}} for i in range(30)]
+        self.doc['matches'].append({'vulnerability': {'id': 'GHSA-0000-mr3j-6wp8'}, 'artifact': {'name': 'x', 'version': '1'}})
+        relatorio, _ = self.gravar()
+        arquivo = relatorio.arquivos_origem.get()
+        url = reverse('scanner_avisos_arquivo', args=[relatorio.pk, arquivo.pk])
+        pagina = self.client.get(url)
+        self.assertEqual(pagina.context['pagina'].paginator.count, 30)
+        self.assertEqual(len(pagina.context['pagina']), 25)
+        self.assertEqual(len(self.client.get(url, {'page': 2}).context['pagina']), 5)
+        self.assertNotContains(pagina, 'GHSA-0000')
+        self.assertEqual(self.client.get(reverse('scanner_avisos_arquivo', args=[relatorio.pk, arquivo.pk + 999])).status_code, 404)
+
+
     def test_importa_identidade_explicita_sem_alterar_incidencia(self):
         self.i.software = Software.objects.create(ativo=self.a, nome='lib', versao='1', fornecedor='Equipe', purl='pkg:pypi/lib@1')
         self.i.save()
@@ -148,6 +220,27 @@ class GrypeFixtureOficialTeste(BancoTeste):
         resultado = consultar(self.usuario, relatorio, indices['CVE-1999-0002'], sha)
         self.assertEqual(resultado['estado'], 'sem_cadastro')
         self.assertEqual(resultado['purls'], ['pkg:deb/package-2@2.2.2'])
+
+
+class GrypeAvisosBackupTeste(BancoTesteComBackup):
+    def test_backup_restaura_avisos_por_arquivo(self):
+        from cryptography.fernet import Fernet
+        from django.conf import settings
+        from django.test import override_settings
+        import sqlite3
+        from inventario.infraestrutura.backup import backup_sqlite, restaurar_backup
+
+        bruto = json.dumps({'matches': [{'vulnerability': {'id': 'GHSA-2fqr-mr3j-6wp8'},
+            'artifact': {'name': 'lib', 'version': '1'}}]}).encode()
+        relatorio, _ = gravar(self.a.pk, 'escopo', 'lab', bruto, self.usuario,
+                              formato='grype', observado_em='2026-11-01T12:00:00Z')
+        arquivo = relatorio.arquivos_origem.get()
+        with override_settings(SAURON_BACKUP_KEY=Fernet.generate_key().decode()):
+            destino = settings.DATA_DIR / 'avisos-grype-restaurados.sqlite3'
+            restaurar_backup(backup_sqlite(), destino)
+        with sqlite3.connect(destino) as db:
+            (valor,) = db.execute('select dados from inventario_identificadoresarquivoscanner where arquivo_id = ?', (arquivo.pk,)).fetchone()
+        self.assertEqual(json.loads(valor)['avisos_ghsa'], [{'id': 'GHSA-2FQR-MR3J-6WP8', 'pacote': 'lib', 'versao': '1'}])
 
 
 @skipUnless(connection.vendor == 'postgresql', 'Exige PostgreSQL descartável para concorrência real.')

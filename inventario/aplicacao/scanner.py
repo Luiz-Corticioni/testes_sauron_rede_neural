@@ -169,13 +169,15 @@ def _gravar(ativo_id, escopo, origem, conteudo, usuario, formato='trivy', observ
         identificadores_novos = False
         reconciliados = False
         if formato in ('trivy', 'osv', 'grype'):
-            from inventario.aplicacao.scanner_grype import VERSAO_PURL_GRYPE
+            from inventario.aplicacao.scanner_grype import VERSAO_PURL_GRYPE, VERSAO_PURL_GRYPE_ANTERIOR
             from inventario.aplicacao.scanner_osv import VERSAO_PURL_OSV, VERSOES_PURL_OSV_ANTERIORES
             from inventario.dominio.identificadores_scanner import VERSAO
             versao_atual = {'trivy': VERSAO, 'osv': VERSAO_PURL_OSV, 'grype': VERSAO_PURL_GRYPE}[formato]
             metadados, identificadores_novos = IdentificadoresArquivoScanner.objects.get_or_create(arquivo=arquivo,
                 defaults={'dados': identificadores, 'versao': versao_atual})
-            atualizados = formato == 'osv' and not identificadores_novos and metadados.versao in VERSOES_PURL_OSV_ANTERIORES
+            atualizados = (not identificadores_novos and (
+                (formato == 'osv' and metadados.versao in VERSOES_PURL_OSV_ANTERIORES)
+                or (formato == 'grype' and metadados.versao == VERSAO_PURL_GRYPE_ANTERIOR)))
             reconciliados = (not identificadores_novos and metadados.versao == versao_atual
                              and metadados.dados != identificadores)
             if atualizados or reconciliados:

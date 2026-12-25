@@ -10,7 +10,8 @@ from django.utils.dateparse import parse_datetime
 from inventario.aplicacao.scanner import LIMITE
 from inventario.dominio.observacoes import numero_json_finito, pares_unicos, rejeitar_constante
 
-VERSAO_PURL_GRYPE = 'sauron.grype-purl/1'
+VERSAO_PURL_GRYPE_ANTERIOR = 'sauron.grype-purl/1'
+VERSAO_PURL_GRYPE = 'sauron.grype-purl/2'
 
 
 def _documento(conteudo):
@@ -85,4 +86,21 @@ def extrair_purls_grype(conteudo, achados):
                 registro['purls'].append(purl)
     for registro in resultado.values():
         registro['purls'].sort()
-    return {'estado': 'analisado', 'achados': resultado}
+    return {'estado': 'analisado', 'achados': resultado, 'avisos_ghsa': extrair_avisos_grype(conteudo)}
+
+
+def extrair_avisos_grype(conteudo):
+    """Preserva GHSA por arquivo sem inferir equivalência ou criar incidência."""
+    from inventario.dominio.documentos import ADVISORY
+
+    avisos = set()
+    for item in _documento(conteudo)['matches']:
+        codigo = item['vulnerability'].get('id')
+        nome, versao = item['artifact'].get('name'), item['artifact'].get('version')
+        if (not isinstance(codigo, str) or not codigo.upper().startswith('GHSA-')
+                or not ADVISORY.fullmatch(codigo)
+                or not all(isinstance(v, str) and 0 < len(v) <= 200 and not any(ord(c) < 32 for c in v)
+                           for v in (nome, versao))):
+            continue
+        avisos.add((codigo.upper(), nome, versao))
+    return [{'id': codigo, 'pacote': nome, 'versao': versao} for codigo, nome, versao in sorted(avisos)]

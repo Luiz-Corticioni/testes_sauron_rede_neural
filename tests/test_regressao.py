@@ -56,7 +56,7 @@ class Regressao(BancoTeste):
                     kwargs[chave] = self.i.pk
                 elif chave == "slug":
                     kwargs[chave] = "atlas"
-                elif chave in ("indice", "execucao_id", "origem_pk", "componente_id"):
+                elif chave in ("indice", "execucao_id", "origem_pk", "componente_id", "arquivo_pk"):
                     kwargs[chave] = 0
                 elif chave == "pk":
                     nome = padrao.name

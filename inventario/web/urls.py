@@ -143,6 +143,7 @@ urlpatterns = [
     path("api/observacoes/<int:pk>/", proteger(views_observacoes.api_detalhe, *LEITURA_OBSERVACOES), name="api_observacao_detalhe"),
     path("scanner/<int:pk>/", proteger(views_scanner.detalhe, *LEITURA_DOCUMENTOS), name="scanner_detalhe"),
     path("scanner/<int:pk>/arquivos/", proteger(views_scanner.arquivos, *LEITURA_DOCUMENTOS), name="scanner_arquivos"),
+    path("scanner/<int:pk>/arquivos/<int:arquivo_pk>/avisos/", proteger(views_scanner.avisos_arquivo, *LEITURA_DOCUMENTOS), name="scanner_avisos_arquivo"),
     path("scanner/<int:pk>/achados/<int:indice>/revisar/", proteger(views_scanner.revisao, *ESCRITA_DOCUMENTOS), name="scanner_revisao"),
     path("scanner/<int:pk>/achados/<int:indice>/historico/", proteger(views_scanner.historico, *LEITURA_DOCUMENTOS), name="scanner_historico"),
     path("scanner/<int:pk>/achados/<int:indice>/componentes/<int:componente_id>/fontes/", proteger(views_scanner.fontes_componente, *LEITURA_DOCUMENTOS), name="scanner_fontes_componente"),

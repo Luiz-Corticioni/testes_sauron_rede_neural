@@ -48,11 +48,17 @@ auditada; não há cópia histórica separada do resultado anterior. A comparaç
 NuGet exige texto idêntico, ainda que o ecossistema trate nomes sem distinção de
 caixa; essa restrição pode gerar resultados indisponíveis, nunca igualdade forçada.
 
-O perfil `sauron.grype-purl/1` aceita JSON Grype com lista `matches`,
+O perfil `sauron.grype-purl/2` aceita JSON Grype com lista `matches`,
 `vulnerability.id` diretamente no formato CVE e `artifact.name/version/purl`.
 A PURL é opcional e respeita os mesmos limites de versão, qualificadores e
-subcaminho do Trivy. IDs indiretos, incluindo GHSA e eventuais CVEs em objetos
-relacionados, são ignorados e contabilizados, sem inferir aliases. A data é
+subcaminho do Trivy. IDs GHSA válidos também são preservados como declarações
+separadas por arquivo, com pacote e versão, sem conversão automática em CVE ou
+incidência; continuam no total fora do resumo CVE. A visualização é paginada, e
+os detalhes relacionados não são arquivados: reenvie a fonte para examiná-los.
+Outros IDs indiretos e eventuais CVEs em objetos relacionados não são
+convertidos em aliases. Metadados `/1` continuam disponíveis para comparação
+de PURL e têm avisos desconhecidos; reenviar os mesmos bytes os atualiza para
+`/2`, com registro de auditoria. A data é
 declarada por quem importa; o perfil não preserva os alvos nem itens suprimidos
 e não permite comparação histórica de relatórios Grype. A importação é offline,
 não executa o scanner, e a igualdade de PURL não confirma aplicabilidade ou
