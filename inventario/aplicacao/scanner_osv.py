@@ -9,8 +9,8 @@ from inventario.aplicacao.scanner import LIMITE
 from inventario.dominio.observacoes import numero_json_finito, pares_unicos, rejeitar_constante
 
 VERSAO_PURL_OSV_ANTERIOR = 'sauron.osv-purl/1'
-VERSOES_PURL_OSV_ANTERIORES = (VERSAO_PURL_OSV_ANTERIOR, 'sauron.osv-purl/2')
-VERSAO_PURL_OSV = 'sauron.osv-purl/3'
+VERSOES_PURL_OSV_ANTERIORES = (VERSAO_PURL_OSV_ANTERIOR, 'sauron.osv-purl/2', 'sauron.osv-purl/3')
+VERSAO_PURL_OSV = 'sauron.osv-purl/4'
 
 
 def identidade_purl_osv_coerente(ecossistema, nome, obj):
@@ -143,4 +143,32 @@ def extrair_purls_osv(conteudo, achados):
                             registro['purls'].append(purl)
     for registro in resultado.values():
         registro['purls'].sort()
-    return {'estado': 'analisado', 'achados': resultado}
+    return {'estado': 'analisado', 'achados': resultado, 'avisos_ghsa': extrair_avisos_osv(conteudo)}
+
+
+def extrair_avisos_osv(conteudo):
+    """Identificadores declarados em ID ou aliases, sem inferência adicional."""
+    from inventario.dominio.documentos import ADVISORY
+
+    doc = json.loads(conteudo.decode('utf-8'), object_pairs_hook=pares_unicos,
+                     parse_constant=rejeitar_constante, parse_float=numero_json_finito)
+    avisos = {}
+    for grupo in doc['results']:
+        for registro in grupo['packages']:
+            pacote = registro['package']
+            nome, versao, ecossistema = pacote.get('name'), pacote.get('version'), pacote.get('ecosystem')
+            if not all(isinstance(v, str) and 0 < len(v) <= 200 and not any(ord(c) < 32 for c in v)
+                       for v in (nome, versao, ecossistema)):
+                continue
+            rotulo = rotulo_pacote(ecossistema, nome)
+            if len(rotulo) > 200:
+                continue
+            for vulnerabilidade in registro.get('vulnerabilities', []):
+                identificadores = [('id', vulnerabilidade['id'])] + [('alias', a) for a in vulnerabilidade.get('aliases', [])]
+                for origem, codigo in identificadores:
+                    if codigo.upper().startswith('GHSA-') and ADVISORY.fullmatch(codigo):
+                        avisos.setdefault((codigo.upper(), rotulo, versao), set()).add(origem)
+                        if len(avisos) > 5000:
+                            raise ValidationError('Limite de 5.000 avisos GHSA únicos excedido.')
+    return [{'id': codigo, 'pacote': nome, 'versao': versao, 'origens': sorted(avisos[(codigo, nome, versao)])}
+            for codigo, nome, versao in sorted(avisos)]

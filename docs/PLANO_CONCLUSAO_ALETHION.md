@@ -112,10 +112,10 @@ origem de dependência ausente; outro, do Syft, cobre o caso positivo com um
 componente e nenhum achado.
 Outra SBOM pública 1.6 contém GHSA com referências a CVE. O importador preserva
 GHSA e PYSEC como declarações consultáveis por documento e componente, sem
-gerar incidências ou presumir equivalência com CVEs. Grype preserva GHSA por
-arquivo confirmado e oferece consulta paginada; arquivos antigos exigem reenvio
-para coleta. A indexação por componente, revisão de aliases e o suporte nos
-outros importadores permanecem pendentes.
+gerar incidências ou presumir equivalência com CVEs. Grype e OSV preservam GHSA
+por arquivo confirmado e oferecem consulta paginada; arquivos antigos exigem
+reenvio para coleta. A indexação por componente, revisão de aliases e o suporte
+no Trivy permanecem pendentes.
 Um exemplo público CycloneDX 1.5 e um OpenVEX com PURLs exatas cobrem prévia e
 importação; outro exemplo OpenVEX com subcomponentes é recusado explicitamente,
 pois esse perfil não é suportado. Faltam exemplos públicos ou arquivos reais

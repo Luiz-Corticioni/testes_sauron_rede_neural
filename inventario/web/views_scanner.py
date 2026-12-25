@@ -104,6 +104,10 @@ def importar(request):
                 from inventario.aplicacao.scanner_grype import extrair_avisos_grype
                 avisos = extrair_avisos_grype(conteudo)
                 previa.update(avisos_ghsa=avisos[:50], total_avisos_ghsa=len(avisos))
+            elif formato == 'osv':
+                from inventario.aplicacao.scanner_osv import extrair_avisos_osv
+                avisos = extrair_avisos_osv(conteudo)
+                previa.update(avisos_ghsa=avisos[:50], total_avisos_ghsa=len(avisos))
             form = ScannerForm(initial={"ativo": dados["ativo"], "escopo": dados["escopo"], "origem": dados["origem"],
                                         "formato": formato, "observado_em": dados['observado_em'],
                                         "confirmacao": signing.dumps(vinculo, salt="scanner-previa")})
@@ -174,11 +178,13 @@ def arquivos(request, pk):
 @require_GET
 def avisos_arquivo(request, pk, arquivo_pk):
     from inventario.aplicacao.scanner_grype import VERSAO_PURL_GRYPE
+    from inventario.aplicacao.scanner_osv import VERSAO_PURL_OSV
     from inventario.models import ArquivoRelatorioScanner, IdentificadoresArquivoScanner
 
-    relatorio = get_object_or_404(RelatorioScanner.objects.select_related('ativo'), pk=pk, formato='grype')
+    relatorio = get_object_or_404(RelatorioScanner.objects.select_related('ativo'), pk=pk, formato__in=('grype', 'osv'))
     arquivo = get_object_or_404(ArquivoRelatorioScanner, pk=arquivo_pk, relatorio=relatorio)
-    metadados = IdentificadoresArquivoScanner.objects.filter(arquivo=arquivo, versao=VERSAO_PURL_GRYPE).first()
+    versao = VERSAO_PURL_GRYPE if relatorio.formato == 'grype' else VERSAO_PURL_OSV
+    metadados = IdentificadoresArquivoScanner.objects.filter(arquivo=arquivo, versao=versao).first()
     avisos = metadados.dados.get('avisos_ghsa') if metadados and isinstance(metadados.dados, dict) else None
     if not isinstance(avisos, list):
         avisos = None

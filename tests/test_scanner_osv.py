@@ -25,6 +25,64 @@ class ScannerOSV(BancoTeste):
     def arquivo(self):
         return SimpleUploadedFile('osv.json', json.dumps(self.documento).encode())
 
+    def test_ghsa_de_id_e_alias_sao_preservados_por_arquivo(self):
+        from inventario.aplicacao.scanner import gravar
+        from inventario.aplicacao.scanner_osv import VERSAO_PURL_OSV
+
+        vulns = self.documento['results'][0]['packages'][0]['vulnerabilities']
+        vulns[:] = [{'id': 'GHSA-2fqr-mr3j-6wp8', 'aliases': []},
+                    {'id': 'CVE-2024-12345', 'aliases': ['GHSA-54jq-c3m8-4m76']}]
+        bruto = json.dumps(self.documento).encode()
+        antes = list(Incidencia.objects.values_list('pk', 'status'))
+        previa = self.client.post('/scanner/', self.dados | {'arquivo': self.arquivo()})
+        self.assertEqual(previa.context['previa']['total_avisos_ghsa'], 2)
+        self.assertContains(previa, 'GHSA-2FQR-MR3J-6WP8')
+        token = previa.context['form'].initial['confirmacao']
+        self.assertEqual(self.client.post('/scanner/', self.dados | {'arquivo': self.arquivo(), 'confirmacao': token}).status_code, 302)
+        relatorio = RelatorioScanner.objects.get()
+        self.assertEqual([item['cve'] for item in relatorio.achados], ['CVE-2024-12345'])
+        self.assertEqual(relatorio.ignorados, 1)
+        arquivo = relatorio.arquivos_origem.get()
+        self.assertEqual(arquivo.identificadores.versao, VERSAO_PURL_OSV)
+        self.assertEqual({item['id']: item['origens'] for item in arquivo.identificadores.dados['avisos_ghsa']},
+                         {'GHSA-2FQR-MR3J-6WP8': ['id'], 'GHSA-54JQ-C3M8-4M76': ['alias']})
+        from django.urls import reverse
+        url = reverse('scanner_avisos_arquivo', args=[relatorio.pk, arquivo.pk])
+        pagina = self.client.get(url)
+        self.assertContains(pagina, 'GHSA-2FQR-MR3J-6WP8')
+        self.assertContains(pagina, 'GHSA-54JQ-C3M8-4M76')
+        self.assertContains(pagina, 'PyPI:pacote')
+        self.assertContains(self.client.get(reverse('scanner_arquivos', args=[relatorio.pk])), url)
+        self.assertEqual(list(Incidencia.objects.values_list('pk', 'status')), antes)
+        arquivo.identificadores.versao = 'sauron.osv-purl/3'
+        arquivo.identificadores.dados.pop('avisos_ghsa')
+        arquivo.identificadores.save(update_fields=['versao', 'dados'])
+        self.assertContains(self.client.get(url), 'Avisos não coletados')
+        self.assertFalse(gravar(self.a.pk, 'teste', 'auditoria local', bruto, self.usuario,
+                                formato='osv', observado_em=self.data)[1])
+        self.assertContains(self.client.get(url), 'GHSA-2FQR-MR3J-6WP8')
+
+    def test_ghsa_nao_une_arquivos_com_mesmo_resumo_de_cve(self):
+        from inventario.aplicacao.scanner import gravar
+        from django.urls import reverse
+
+        vulns = self.documento['results'][0]['packages'][0]['vulnerabilities']
+        vulns[:] = [{'id': 'GHSA-2fqr-mr3j-6wp8', 'aliases': []}]
+        primeiro, _ = gravar(self.a.pk, 'teste', 'auditoria local', json.dumps(self.documento).encode(), self.usuario,
+                            formato='osv', observado_em=self.data)
+        arquivo1 = primeiro.arquivos_origem.get()
+        vulns[0]['id'] = 'GHSA-54jq-c3m8-4m76'
+        segundo, novo = gravar(self.a.pk, 'teste', 'auditoria local', json.dumps(self.documento).encode(), self.usuario,
+                               formato='osv', observado_em=self.data)
+        self.assertFalse(novo)
+        self.assertEqual(segundo.pk, primeiro.pk)
+        arquivo2 = primeiro.arquivos_origem.exclude(pk=arquivo1.pk).get()
+        pagina1 = self.client.get(reverse('scanner_avisos_arquivo', args=[primeiro.pk, arquivo1.pk]))
+        pagina2 = self.client.get(reverse('scanner_avisos_arquivo', args=[primeiro.pk, arquivo2.pk]))
+        self.assertContains(pagina1, 'GHSA-2FQR-MR3J-6WP8')
+        self.assertNotContains(pagina1, 'GHSA-54JQ-C3M8-4M76')
+        self.assertContains(pagina2, 'GHSA-54JQ-C3M8-4M76')
+
     def test_alias_cve_exige_digitos_ascii_e_limite_de_tamanho(self):
         vulns = self.documento['results'][0]['packages'][0]['vulnerabilities']
         vulns.append({'id': 'GHSA-invalido', 'aliases': ['CVE-２０２４-1234', 'CVE-2024-' + '1' * 22]})

@@ -33,7 +33,7 @@ normalizada do relatório. Assim, arquivos com o mesmo resultado normalizado
 podem ter PURLs diferentes. A assinatura, os achados e decisões já existentes
 não são reescritos. Arquivos antigos sem metadados podem ser reimportados com
 os mesmos bytes para análise; a operação é auditada. O perfil
-`sauron.osv-purl/3` também preserva PURLs explicitamente declaradas em
+`sauron.osv-purl/4` também preserva PURLs explicitamente declaradas em
 `results[].packages[].package.purl`: aceita perfis restritos de PyPI, npm com ou
 sem escopo, Maven Central (`Maven`, sem sufixo de repositório), Go com caminho
 minúsculo, crates.io, NuGet e RubyGems. Exige nomes e namespaces coerentes e
@@ -42,11 +42,16 @@ restrições de subcaminho e qualificadores. Outros ecossistemas, nomes ou vers�
 divergentes são marcados como não suportados; não se fabrica PURL a partir de
 nome e ecossistema. Arquivos OSV antigos precisam ser reimportados com os mesmos
 bytes para adquirir metadados, sem alterar a assinatura ou as decisões antigas.
-Os perfis anteriores `/1` e `/2` continuam consultáveis. Ao reimportar os mesmos
-bytes, seus metadados são substituídos pelo perfil `/3` e a atualização é
+Os perfis anteriores `/1`, `/2` e `/3` continuam consultáveis. Ao reimportar os mesmos
+bytes, seus metadados são substituídos pelo perfil `/4` e a atualização é
 auditada; não há cópia histórica separada do resultado anterior. A comparação
 NuGet exige texto idêntico, ainda que o ecossistema trate nomes sem distinção de
 caixa; essa restrição pode gerar resultados indisponíveis, nunca igualdade forçada.
+O perfil `/4` também retém GHSA válidos declarados em `id` ou `aliases`, com
+ecossistema, pacote e versão, separadamente por arquivo. São exibidos na prévia
+e na procedência paginada; não criam incidências. CVEs em `aliases` continuam
+seguindo a regra existente do OSV, como declarações do fornecedor que exigem
+revisão. Arquivos antigos não têm avisos coletados até serem reenviados.
 
 O perfil `sauron.grype-purl/2` aceita JSON Grype com lista `matches`,
 `vulnerability.id` diretamente no formato CVE e `artifact.name/version/purl`.
