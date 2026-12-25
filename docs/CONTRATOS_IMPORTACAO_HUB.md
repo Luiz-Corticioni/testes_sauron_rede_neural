@@ -121,6 +121,10 @@ Após adicionar GHSA ao Trivy, 84 testes de scanners e identidade passaram em
 PostgreSQL e em SQLite (três ignorados em SQLite). A primeira tentativa em
 PostgreSQL não executou testes: a checagem inicial observou o servidor antes
 de ele aceitar TCP; a repetição aguardou `pg_isready -h 127.0.0.1` e passou.
+Na versão `7b66dde`, mais 51 testes de procedência de arquivo, decisões,
+histórico, comparação e regressão de rotas passaram nos dois bancos; um teste
+específico de PostgreSQL foi ignorado em SQLite. As rotas externas de CVE/KEV
+retornaram indisponibilidade esperada no ambiente sem rede durante esse ensaio.
 O teste dirigido da fixture positiva Syft 1.6 passou nos dois bancos.
 As fixtures oficiais de Trivy e Grype também passaram pelo fluxo separado de
 observações em SQLite e PostgreSQL: prévia, importação e repetição preservaram
