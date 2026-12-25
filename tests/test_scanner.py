@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -96,6 +97,30 @@ class ScannerTeste(BancoTeste):
         exemplo = Path(__file__).resolve().parent.parent / "docs/exemplos/trivy-demo.json"
         _, achados, ignorados, _ = extrair(exemplo.read_bytes())
         self.assertEqual((len(achados), ignorados), (1, 0))
+
+    def test_fixture_oficial_trivy_previa_importacao_e_reimportacao(self):
+        from inventario.aplicacao.scanner import gravar
+
+        bruto = (Path(__file__).parent / 'fixtures' / 'trivy_publico_e1fd17a.json').read_bytes()
+        self.assertEqual(hashlib.sha256(bruto).hexdigest(), 'df62b2a1173b75dfa593da157e0cd5e2fffa5cf476cf7d422a416120b66019c5')
+        dados = {'ativo': self.a.pk, 'escopo': 'imagem fictícia', 'origem': 'fixture oficial Trivy'}
+        def arquivo():
+            return SimpleUploadedFile('trivy.json', bruto, content_type='application/json')
+        antes = Incidencia.objects.count()
+        previa = self.client.post('/scanner/', dados | {'arquivo': arquivo()})
+        self.assertEqual(previa.status_code, 200)
+        self.assertEqual(previa.context['previa']['achados'], [
+            {'cve': 'CVE-2019-18224', 'pacote': 'libidn2-0', 'versao': '2.0.5-1'}])
+        self.assertEqual(previa.context['previa']['ignorados'], 0)
+        self.assertFalse(RelatorioScanner.objects.exists())
+        token = previa.context['form'].initial['confirmacao']
+        self.assertEqual(self.client.post('/scanner/', dados | {'arquivo': arquivo(), 'confirmacao': token}).status_code, 302)
+        relatorio = RelatorioScanner.objects.get()
+        mesmo, novo = gravar(self.a.pk, dados['escopo'], dados['origem'], bruto, self.usuario)
+        self.assertFalse(novo)
+        self.assertEqual(mesmo.pk, relatorio.pk)
+        self.assertEqual(relatorio.arquivos_origem.count(), 1)
+        self.assertEqual(Incidencia.objects.count(), antes)
 
     def test_resultado_vazio_ou_ausente_nao_afirma_seguranca(self):
         dados = {'ativo': self.a.pk, 'escopo': 'imagem', 'origem': 'Trivy fictício'}

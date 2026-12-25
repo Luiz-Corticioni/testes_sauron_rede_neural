@@ -5,3 +5,4 @@ tests/fixtures/grype_publico_6b0f2cd.json -text
 tests/fixtures/cyclonedx_publico_28ab4d5.json -text
 tests/fixtures/openvex_publico_0bd1a91.json -text
 tests/fixtures/openvex_vexctl_fb21c78.json -text
+tests/fixtures/trivy_publico_e1fd17a.json -text

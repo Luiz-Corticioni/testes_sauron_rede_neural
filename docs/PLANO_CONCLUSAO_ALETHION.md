@@ -105,6 +105,8 @@ bytes idênticos reconcilia dados divergentes da versão atual com auditoria e
 rollback. Os três perfis foram exercitados, assim como a separação por arquivo.
 Uma versão cadastrada divergente da PURL impede afirmar igualdade e invalida
 o contexto anterior de decisão.
+Uma fixture oficial Trivy com origem e hash fixados também cobre prévia,
+confirmação e reimportação; 15 testes passaram em cada banco descartável.
 Um exemplo público CycloneDX 1.5 e um OpenVEX com PURLs exatas cobrem prévia e
 importação; outro exemplo OpenVEX com subcomponentes é recusado explicitamente,
 pois esse perfil não é suportado. Faltam exemplos públicos ou arquivos reais
