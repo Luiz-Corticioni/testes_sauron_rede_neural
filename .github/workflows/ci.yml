@@ -36,6 +36,8 @@ jobs:
       - run: node scripts/testar_busca_montecarlo.cjs
       - run: node scripts/testar_caso_mgm_3d.cjs
       - run: node scripts/testar_caso_mgm_interacoes.cjs
+      - run: node scripts/testar_interacao_caso_mgm.cjs
+      - run: node scripts/testar_webgl_caso_mgm.cjs
       - run: node scripts/testar_javascript.cjs
       - run: node scripts/testar_grafo.cjs
       - run: node scripts/testar_grafo_interativo.cjs
