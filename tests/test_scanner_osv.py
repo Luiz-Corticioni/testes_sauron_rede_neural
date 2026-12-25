@@ -83,6 +83,50 @@ class ScannerOSV(BancoTeste):
         self.assertNotContains(pagina1, 'GHSA-54JQ-C3M8-4M76')
         self.assertContains(pagina2, 'GHSA-54JQ-C3M8-4M76')
 
+    def test_pares_osv_apenas_no_mesmo_registro_e_reimportacao(self):
+        from inventario.aplicacao.scanner import gravar
+        from inventario.aplicacao.scanner_osv import VERSAO_PURL_OSV
+        vulns = self.documento['results'][0]['packages'][0]['vulnerabilities']
+        vulns[:] = [
+            {'id': 'GHSA-2fqr-mr3j-6wp8', 'aliases': ['CVE-2024-12345', 'CVE-2024-12345']},
+            {'id': 'CVE-2024-56789', 'aliases': ['GHSA-54jq-c3m8-4m76']},
+            {'id': 'GHSA-6v8p-52mx-9cp9', 'aliases': []},
+            {'id': 'CVE-2024-11111', 'aliases': []},
+        ]
+        bruto = json.dumps(self.documento).encode()
+        antes = list(Incidencia.objects.values_list('pk', 'status'))
+        relatorio, _ = gravar(self.a.pk, 'teste', 'origem', bruto, self.usuario,
+                              formato='osv', observado_em=self.data)
+        meta = relatorio.arquivos_origem.get().identificadores
+        esperado = [
+            {'ghsa': 'GHSA-2FQR-MR3J-6WP8', 'cve': 'CVE-2024-12345', 'pacote': 'PyPI:pacote', 'versao': '1.2'},
+            {'ghsa': 'GHSA-54JQ-C3M8-4M76', 'cve': 'CVE-2024-56789', 'pacote': 'PyPI:pacote', 'versao': '1.2'},
+        ]
+        self.assertEqual(meta.dados['pares_ghsa_cve'], esperado)
+        self.assertEqual(list(Incidencia.objects.values_list('pk', 'status')), antes)
+        meta.versao = 'sauron.osv-purl/4'
+        meta.dados.pop('pares_ghsa_cve')
+        meta.save(update_fields=['versao', 'dados'])
+        from django.urls import reverse
+        pagina = self.client.get(reverse('scanner_avisos_arquivo', args=[relatorio.pk, meta.arquivo_id]))
+        self.assertContains(pagina, 'GHSA-2FQR-MR3J-6WP8')
+        gravar(self.a.pk, 'teste', 'origem', bruto, self.usuario, formato='osv', observado_em=self.data)
+        meta.refresh_from_db()
+        self.assertEqual(meta.versao, VERSAO_PURL_OSV)
+        self.assertEqual(meta.dados['pares_ghsa_cve'], esperado)
+
+    def test_limite_de_pares_e_recusado_sem_gravacao(self):
+        from itertools import product
+        from inventario.aplicacao.scanner import gravar
+        vulns = self.documento['results'][0]['packages'][0]['vulnerabilities']
+        ghsas = ['GHSA-2fqr-mr3j-' + ''.join(c) for c in product('234', repeat=4)][:70]
+        cves = [f'CVE-2024-{n:04d}' for n in range(1000, 1100)]
+        vulns[:] = [{'id': ghsas[0], 'aliases': ghsas[1:] + cves}]
+        with self.assertRaises(ValidationError):
+            gravar(self.a.pk, 'teste', 'origem', json.dumps(self.documento).encode(), self.usuario,
+                   formato='osv', observado_em=self.data)
+        self.assertFalse(RelatorioScanner.objects.exists())
+
     def test_alias_cve_exige_digitos_ascii_e_limite_de_tamanho(self):
         vulns = self.documento['results'][0]['packages'][0]['vulnerabilities']
         vulns.append({'id': 'GHSA-invalido', 'aliases': ['CVE-２０２４-1234', 'CVE-2024-' + '1' * 22]})

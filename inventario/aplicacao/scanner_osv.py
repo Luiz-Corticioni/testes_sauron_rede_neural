@@ -9,8 +9,8 @@ from inventario.aplicacao.scanner import LIMITE
 from inventario.dominio.observacoes import numero_json_finito, pares_unicos, rejeitar_constante
 
 VERSAO_PURL_OSV_ANTERIOR = 'sauron.osv-purl/1'
-VERSOES_PURL_OSV_ANTERIORES = (VERSAO_PURL_OSV_ANTERIOR, 'sauron.osv-purl/2', 'sauron.osv-purl/3')
-VERSAO_PURL_OSV = 'sauron.osv-purl/4'
+VERSOES_PURL_OSV_ANTERIORES = (VERSAO_PURL_OSV_ANTERIOR, 'sauron.osv-purl/2', 'sauron.osv-purl/3', 'sauron.osv-purl/4')
+VERSAO_PURL_OSV = 'sauron.osv-purl/5'
 
 
 def identidade_purl_osv_coerente(ecossistema, nome, obj):
@@ -143,7 +143,38 @@ def extrair_purls_osv(conteudo, achados):
                             registro['purls'].append(purl)
     for registro in resultado.values():
         registro['purls'].sort()
-    return {'estado': 'analisado', 'achados': resultado, 'avisos_ghsa': extrair_avisos_osv(conteudo)}
+    return {'estado': 'analisado', 'achados': resultado, 'avisos_ghsa': extrair_avisos_osv(conteudo),
+            'pares_ghsa_cve': extrair_pares_ghsa_cve_osv(conteudo)}
+
+
+def extrair_pares_ghsa_cve_osv(conteudo):
+    """Pares declarados no mesmo registro OSV, sem inferir identidade entre registros."""
+    from inventario.dominio.documentos import ADVISORY
+
+    doc = json.loads(conteudo.decode('utf-8'), object_pairs_hook=pares_unicos,
+                     parse_constant=rejeitar_constante, parse_float=numero_json_finito)
+    pares = set()
+    for grupo in doc['results']:
+        for registro in grupo['packages']:
+            pacote = registro['package']
+            nome, versao, ecossistema = pacote.get('name'), pacote.get('version'), pacote.get('ecosystem')
+            if not all(isinstance(v, str) and 0 < len(v) <= 200 and not any(ord(c) < 32 for c in v)
+                       for v in (nome, versao, ecossistema)):
+                continue
+            rotulo = rotulo_pacote(ecossistema, nome)
+            if len(rotulo) > 200:
+                continue
+            for vulnerabilidade in registro.get('vulnerabilities', []):
+                ids = [vulnerabilidade['id'], *vulnerabilidade.get('aliases', [])]
+                ghsas = {v.upper() for v in ids if v.upper().startswith('GHSA-') and ADVISORY.fullmatch(v)}
+                cves = {v for v in ids if re.fullmatch(r'CVE-[0-9]{4}-[0-9]{4,21}', v)}
+                for ghsa in ghsas:
+                    for cve in cves:
+                        pares.add((ghsa, cve, rotulo, versao))
+                        if len(pares) > 5000:
+                            raise ValidationError('Limite de 5.000 pares GHSA–CVE únicos excedido.')
+    return [{'ghsa': ghsa, 'cve': cve, 'pacote': nome, 'versao': versao}
+            for ghsa, cve, nome, versao in sorted(pares)]
 
 
 def extrair_avisos_osv(conteudo):

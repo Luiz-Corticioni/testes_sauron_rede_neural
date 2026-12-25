@@ -108,6 +108,13 @@ cria o índice vazio e não altera registros antigos automaticamente. A migraç�
 `0065_revisaoaliassbom` acrescenta o histórico de revisão humana de referências
 GHSA–CVE de SBOM. A indexação dos arquivos de scanner ainda não está implementada.
 
+O perfil `sauron.osv-purl/5` também preserva pares GHSA–CVE declarados no mesmo
+registro de vulnerabilidade OSV, por arquivo e pacote, com limite de 5.000 pares.
+Identificadores em registros distintos não são associados. Perfis anteriores não
+contêm esses pares; para coletá-los é necessário reenviar os mesmos bytes. Os
+avisos do perfil `/4` continuam consultáveis. Os pares são alegações da fonte,
+ainda não são indexados nem revisáveis e não alteram incidências.
+
 ### Revisar uma referência GHSA de SBOM
 
 No índice, abra o GHSA desejado. Uma pessoa com permissões de escrita de

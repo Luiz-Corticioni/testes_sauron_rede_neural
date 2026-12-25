@@ -120,6 +120,12 @@ exigem indexação explícita. Uma revisão humana com justificativa e históric
 permite avaliar CVEs citadas em avisos GHSA de SBOM sem alterar incidências.
 Índice e revisão de aliases de scanners permanecem pendentes; os perfis diferem
 nos dados que retêm por arquivo.
+O perfil OSV `/5` preserva pares GHSA–CVE declarados no mesmo registro, sem
+vincular identificadores de registros distintos. O reenvio dos bytes originais
+atualiza o perfil anterior; avisos `/4` continuam visíveis. Em ensaio local,
+59 testes de OSV e identidade passaram em PostgreSQL e SQLite, com dois testes
+específicos de PostgreSQL ignorados no SQLite. Os pares ainda não são indexados
+nem submetidos à revisão humana de aliases de scanner.
 Um exemplo público CycloneDX 1.5 e um OpenVEX com PURLs exatas cobrem prévia e
 importação; outro exemplo OpenVEX com subcomponentes é recusado explicitamente,
 pois esse perfil não é suportado. Faltam exemplos públicos ou arquivos reais

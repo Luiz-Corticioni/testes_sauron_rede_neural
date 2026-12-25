@@ -189,7 +189,8 @@ def avisos_arquivo(request, pk, arquivo_pk):
     relatorio = get_object_or_404(RelatorioScanner.objects.select_related('ativo'), pk=pk, formato__in=('grype', 'osv', 'trivy'))
     arquivo = get_object_or_404(ArquivoRelatorioScanner, pk=arquivo_pk, relatorio=relatorio)
     versao = {'grype': VERSAO_PURL_GRYPE, 'osv': VERSAO_PURL_OSV, 'trivy': VERSAO}[relatorio.formato]
-    metadados = IdentificadoresArquivoScanner.objects.filter(arquivo=arquivo, versao=versao).first()
+    versoes = [versao, 'sauron.osv-purl/4'] if relatorio.formato == 'osv' else [versao]
+    metadados = IdentificadoresArquivoScanner.objects.filter(arquivo=arquivo, versao__in=versoes).first()
     avisos = metadados.dados.get('avisos_ghsa') if metadados and isinstance(metadados.dados, dict) else None
     if relatorio.formato == 'trivy' and (not metadados or not isinstance(metadados.dados, dict)
                                         or metadados.dados.get('versao_avisos') != 'sauron.trivy-ghsa/1'):
