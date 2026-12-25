@@ -122,6 +122,19 @@ class PerfilDocumento(SimpleTestCase):
 
 
 class DocumentosIntegrados(BancoTesteComBackup):
+    def test_sbom_publica_16_recusa_referencia_ausente_sem_gravacao(self):
+        bruto = (Path(__file__).parent / 'fixtures' / 'cyclonedx_16_publico_28ab4d5.json').read_bytes()
+        self.assertEqual(hashlib.sha256(bruto).hexdigest(), 'd7a5efd1058af84c619d5f4f24aa0a7db5272ceb742965bed14f59deebcfc73c')
+        with self.assertRaisesMessage(ValueError, 'Origem de dependência inválida ou duplicada'):
+            carregar(bruto)
+        antes = list(Incidencia.objects.values_list('pk', 'status'))
+        campos = {'ativo': self.a.pk, 'escopo': 'Laboratório', 'origem': 'Exemplo público CycloneDX 1.6'}
+        resposta = self.client.post('/documentos/', campos | {'arquivo': SimpleUploadedFile('sbom.json', bruto)})
+        self.assertContains(resposta, 'Origem de dependência inválida ou duplicada')
+        self.assertFalse(DocumentoInventario.objects.exists())
+        self.assertFalse(Software.objects.exists())
+        self.assertEqual(list(Incidencia.objects.values_list('pk', 'status')), antes)
+
     def test_openvex_publico_positivo_preserva_declaracao_sem_alterar_incidencias(self):
         bruto = (Path(__file__).parent / 'fixtures' / 'openvex_vexctl_fb21c78.json').read_bytes()
         self.assertEqual(hashlib.sha256(bruto).hexdigest(), '73bfcc55f59010862753cecea559f81ff25633eb572061b7b054617f2282cae7')

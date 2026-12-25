@@ -107,6 +107,9 @@ Uma versão cadastrada divergente da PURL impede afirmar igualdade e invalida
 o contexto anterior de decisão.
 Uma fixture oficial Trivy com origem e hash fixados também cobre prévia,
 confirmação e reimportação; 15 testes passaram em cada banco descartável.
+Um exemplo público CycloneDX 1.6 é recusado sem gravação por referenciar uma
+origem de dependência ausente; ainda falta exemplo público 1.6 coerente para
+demonstrar um caso positivo.
 Um exemplo público CycloneDX 1.5 e um OpenVEX com PURLs exatas cobrem prévia e
 importação; outro exemplo OpenVEX com subcomponentes é recusado explicitamente,
 pois esse perfil não é suportado. Faltam exemplos públicos ou arquivos reais
