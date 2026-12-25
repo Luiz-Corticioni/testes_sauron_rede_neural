@@ -37,6 +37,7 @@ varreduras de uma organização e não demonstram compatibilidade universal.
 | Projeto CycloneDX sbom-utility, commit `28ab4d577b7f7c26474714e034afbe540009d11c` | [`cdx-1-5-mature-example-1.json`](https://github.com/CycloneDX/sbom-utility/blob/28ab4d577b7f7c26474714e034afbe540009d11c/test/cyclonedx/1.5/cdx-1-5-mature-example-1.json) | `236f2aaa25674d34a7a5d9ca765a185cb4bc7fa18951a3e9967d919172c8c1db` | Exemplo público 1.5 com dois componentes; prévia web, confirmação e reimportação exercitadas. Não é exportação autorizada de uma instalação real. |
 | Projeto CycloneDX sbom-utility, mesmo commit | [`cdx-1-6-test-bom-best-practices.json`](https://github.com/CycloneDX/sbom-utility/blob/28ab4d577b7f7c26474714e034afbe540009d11c/test/custom/cdx-1-6-test-bom-best-practices.json) | `d7a5efd1058af84c619d5f4f24aa0a7db5272ceb742965bed14f59deebcfc73c` | Exemplo 1.6 recusado: a origem da dependência não corresponde ao `bom-ref` da raiz nem aos componentes. Não há gravação parcial; a rejeição não implica incompatibilidade com todo o 1.6. |
 | Projeto requirements-check, commit `10746140538e0a825ad9c6997c855b913b4af29f` | [`sample-sbom.json`](https://github.com/manfred-kaiser/requirements-check/blob/10746140538e0a825ad9c6997c855b913b4af29f/examples/sample-sbom.json) | `be4f0cf41491eb554747a7f0a080c876cf2bb36c7f2db0b65fa0dce4edb2548d` | SBOM 1.6 de exemplo gerada pela ferramenta, com 18 componentes e achados GHSA; o perfil atual a recusa sem gravação. Referências a CVEs não são assumidas automaticamente como aliases. |
+| Projeto Syft, commit `34cc8f92b7eaca8d4c4fee1bb5245ea4445c549f` | [`1.6.json`](https://github.com/anchore/syft/blob/34cc8f92b7eaca8d4c4fee1bb5245ea4445c549f/syft/format/cyclonedxjson/testdata/identify/1.6.json) | `d0f20b3712dcea72cc040a6508263416ab34a88ede833f25b5bcc0c7e5fad87a` | Exemplo público 1.6 com um componente Go, sem achados; prévia, confirmação e reimportação exercitadas, sem alterar incidências. Não demonstra compatibilidade universal. |
 | Projeto OpenVEX go-vex, commit `0bd1a91e57cd13a7bb84900692320c28f10905fd` | [`v0.2.0.json`](https://github.com/openvex/go-vex/blob/0bd1a91e57cd13a7bb84900692320c28f10905fd/pkg/vex/testdata/v0.2.0.json) | `b4bd86d5855f94bcac0a92d3100ae7b85d050bd2e5fb9037a200e5f5f0b073a2` | Exemplo público contém subcomponentes: o perfil atual o recusa explicitamente, sem gravar declarações ou alterar incidências. Não demonstra suporte geral a OpenVEX. |
 | Projeto OpenVEX vexctl, commit `fb21c788cc321be3d5c00cd262e18ca336ffbd94` | [`demo.vex.json`](https://github.com/openvex/vexctl/blob/fb21c788cc321be3d5c00cd262e18ca336ffbd94/examples/openvex/demo.vex.json) | `73bfcc55f59010862753cecea559f81ff25633eb572061b7b054617f2282cae7` | Um status declarado `fixed` para dois produtos com arquiteturas diferentes. Prévia e reimportação preservam as duas declarações, sem corrigir incidências automaticamente. |
 
@@ -86,14 +87,15 @@ fixture oficial Trivy e casos de rejeição. Esta fixture não substitui os dois
 relatórios de laboratório mantidos fora do repositório nem comprova outros
 formatos ou ambientes.
 
-Outro exemplo público CycloneDX 1.6 fixa o comportamento de rejeição para uma
-dependência com origem ausente. O sucesso de importação 1.6 continua coberto por
-exemplos sintéticos; falta uma fixture pública coerente de sucesso nesse perfil.
+Um exemplo público CycloneDX 1.6 fixa o comportamento de rejeição para uma
+dependência com origem ausente. A fixture Syft exercita o caso de sucesso 1.6;
+sua ausência de achados não demonstra cobertura de documentos com vulnerabilidades.
 Os 33 testes do módulo de documentos passaram em SQLite e PostgreSQL
 descartáveis após a inclusão desse caso.
 O teste dirigido de rejeição da SBOM com GHSA também passou em cada banco;
 suporte a esse identificador permanece pendente de contrato de identidade e
 proveniência, sem descartar silenciosamente achados.
+O teste dirigido da fixture positiva Syft 1.6 passou nos dois bancos.
 
 A documentação oficial do [OSV-Scanner sobre saída JSON](https://github.com/google/osv-scanner/blob/main/docs/output.md)
 apresenta a estrutura geral, que pode mudar; o commit fixado acima é a referência

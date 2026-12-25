@@ -108,8 +108,8 @@ o contexto anterior de decisão.
 Uma fixture oficial Trivy com origem e hash fixados também cobre prévia,
 confirmação e reimportação; 15 testes passaram em cada banco descartável.
 Um exemplo público CycloneDX 1.6 é recusado sem gravação por referenciar uma
-origem de dependência ausente; ainda falta exemplo público 1.6 coerente para
-demonstrar um caso positivo.
+origem de dependência ausente; outro, do Syft, cobre o caso positivo com um
+componente e nenhum achado.
 Outra SBOM pública 1.6 contém GHSA com referências a CVE e é recusada sem
 gravação: o perfil aceita somente CVE direta. Suporte a identificadores GHSA
 exige contrato de equivalência e proveniência; referências não são aliases

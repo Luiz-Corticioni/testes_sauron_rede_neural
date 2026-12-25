@@ -122,6 +122,31 @@ class PerfilDocumento(SimpleTestCase):
 
 
 class DocumentosIntegrados(BancoTesteComBackup):
+    def test_sbom_publica_syft_16_previa_confirmacao_e_reimportacao(self):
+        bruto = (Path(__file__).parent / 'fixtures' / 'cyclonedx_16_syft_34cc8f9.json').read_bytes()
+        self.assertEqual(hashlib.sha256(bruto).hexdigest(), 'd0f20b3712dcea72cc040a6508263416ab34a88ede833f25b5bcc0c7e5fad87a')
+        _, _, documento = carregar(bruto)
+        self.assertEqual([i['purl'] for i in documento['itens']],
+                         ['pkg:golang/github.com/wagoodman/go-partybus@v0.0.0-20230516145632-8ccac152c651'])
+        antes = list(Incidencia.objects.values_list('pk', 'status'))
+        campos = {'ativo': self.a.pk, 'escopo': 'Laboratório', 'origem': 'Exemplo público Syft 1.6'}
+        def arquivo():
+            return SimpleUploadedFile('sbom.json', bruto, content_type='application/json')
+        previa = self.client.post('/documentos/', campos | {'arquivo': arquivo()})
+        self.assertContains(previa, 'Prévia concluída')
+        self.assertEqual(previa.context['resultado']['componentes'], 1)
+        self.assertFalse(DocumentoInventario.objects.exists())
+        resposta = self.client.post('/documentos/', campos | {'arquivo': arquivo(), 'aplicar': 'on',
+            'confirmacao': previa.context['form'].initial['confirmacao']})
+        criado = resposta.context['resultado']
+        repetido = importar(self.a.pk, bruto, self.usuario, campos['escopo'], campos['origem'], aplicar=True)
+        self.assertTrue(criado['novo'])
+        self.assertFalse(repetido['novo'])
+        self.assertEqual(criado['documento'], repetido['documento'])
+        self.assertEqual(DocumentoInventario.objects.count(), 1)
+        self.assertEqual(Software.objects.count(), 1)
+        self.assertEqual(list(Incidencia.objects.values_list('pk', 'status')), antes)
+
     def test_sbom_publica_16_ghsa_e_rejeitada_sem_gravacao_parcial(self):
         bruto = (Path(__file__).parent / 'fixtures' / 'cyclonedx_16_publico_1074614.json').read_bytes()
         self.assertEqual(hashlib.sha256(bruto).hexdigest(), 'be4f0cf41491eb554747a7f0a080c876cf2bb36c7f2db0b65fa0dce4edb2548d')
