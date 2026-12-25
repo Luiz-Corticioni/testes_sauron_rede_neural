@@ -96,6 +96,10 @@ O teste dirigido de rejeição da SBOM com GHSA também passou em cada banco;
 suporte a esse identificador permanece pendente de contrato de identidade e
 proveniência, sem descartar silenciosamente achados.
 O teste dirigido da fixture positiva Syft 1.6 passou nos dois bancos.
+As fixtures oficiais de Trivy e Grype também passaram pelo fluxo separado de
+observações em SQLite e PostgreSQL: prévia, importação e repetição preservaram
+as CVEs esperadas sem criar ou modificar incidências. Isso não cobre os demais
+formatos de observação com exemplos externos nem a integração com fornecedores.
 
 A documentação oficial do [OSV-Scanner sobre saída JSON](https://github.com/google/osv-scanner/blob/main/docs/output.md)
 apresenta a estrutura geral, que pode mudar; o commit fixado acima é a referência

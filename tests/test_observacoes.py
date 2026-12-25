@@ -1,5 +1,7 @@
 from datetime import timedelta
+import hashlib
 import json
+from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -12,7 +14,7 @@ from django.utils import timezone
 
 from inventario.aplicacao.observacoes import importar, preparar, revisar
 from inventario.dominio.observacoes import LIMITE_BYTES, extrair
-from inventario.models import ObservacaoImportada, RegistroAuditoria, RelacaoAtivos, RevisaoObservacao
+from inventario.models import Incidencia, ObservacaoImportada, RegistroAuditoria, RelacaoAtivos, RevisaoObservacao
 from .base import BancoTeste
 
 
@@ -120,6 +122,26 @@ class FluxoObservacoes(BancoTeste):
     def meta(self):
         return {"fonte": "scanner-laboratorio", "versao": "1.0", "observado_em": (timezone.now()-timedelta(days=1)).isoformat(),
                 "confianca": "MEDIA", "usuario": self.usuario}
+
+    def test_fixtures_publicas_trivy_e_grype_sao_observacoes_idempotentes(self):
+        exemplos = (
+            ('trivy', 'trivy_publico_e1fd17a.json', 'df62b2a1173b75dfa593da157e0cd5e2fffa5cf476cf7d422a416120b66019c5', {'CVE-2019-18224'}),
+            ('grype', 'grype_publico_6b0f2cd.json', 'd58dcfae420582f83169fd930021692f9dc1553b74dff99a82028334f0eb5b24', {'CVE-1999-0001', 'CVE-1999-0002'}),
+        )
+        antes = list(Incidencia.objects.values_list('pk', 'status'))
+        for formato, nome, sha, cves in exemplos:
+            with self.subTest(formato=formato):
+                bruto = (Path(__file__).parent / 'fixtures' / nome).read_bytes()
+                self.assertEqual(hashlib.sha256(bruto).hexdigest(), sha)
+                meta = self.meta() | {'fonte': 'fixture-' + formato}
+                previa = preparar(formato, bruto, **meta)
+                self.assertEqual({i['dados']['cve'] for i in previa['itens']}, cves)
+                self.assertEqual(previa['ignorados'], 0)
+                self.assertEqual(ObservacaoImportada.objects.filter(formato=formato).count(), 0)
+                self.assertEqual(importar(formato, bruto, **meta)['novos'], len(cves))
+                self.assertEqual(importar(formato, bruto, **meta)['repetidos'], len(cves))
+                self.assertEqual(ObservacaoImportada.objects.filter(formato=formato).count(), len(cves))
+        self.assertEqual(list(Incidencia.objects.values_list('pk', 'status')), antes)
 
     def test_alvo_trivy_ausente_recusa_lote_sem_alterar_observacoes_anteriores(self):
         item = {'VulnerabilityID': 'CVE-2025-1234', 'PkgName': 'lib', 'InstalledVersion': '1'}
