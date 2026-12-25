@@ -114,8 +114,10 @@ Outra SBOM pública 1.6 contém GHSA com referências a CVE. O importador preser
 GHSA e PYSEC como declarações consultáveis por documento e componente, sem
 gerar incidências ou presumir equivalência com CVEs. Trivy, Grype e OSV preservam GHSA
 por arquivo confirmado e oferecem consulta paginada; arquivos antigos exigem
-reenvio para coleta. A indexação por componente e revisão de aliases permanecem
-pendentes; os perfis diferem nos dados que retêm por arquivo.
+reenvio para coleta. Um índice por item de SBOM permite consultar GHSA/PYSEC e
+as CVEs referenciadas sem presumir equivalência; documentos anteriores à migração
+exigem indexação explícita. Índice para scanners e revisão humana de aliases
+permanecem pendentes; os perfis diferem nos dados que retêm por arquivo.
 Um exemplo público CycloneDX 1.5 e um OpenVEX com PURLs exatas cobrem prévia e
 importação; outro exemplo OpenVEX com subcomponentes é recusado explicitamente,
 pois esse perfil não é suportado. Faltam exemplos públicos ou arquivos reais

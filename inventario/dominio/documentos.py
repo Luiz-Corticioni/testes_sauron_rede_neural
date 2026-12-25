@@ -92,7 +92,7 @@ def sbom(d):
         exigir(ref in referencias and ref not in dependencias and isinstance(destinos, list) and len(destinos) <= 300, "Origem de dependência inválida ou duplicada.")
         exigir(all(isinstance(v, str) and v in referencias for v in destinos) and ref not in destinos, "Dependência aponta para referência ausente ou para si mesma.")
         dependencias[ref] = sorted(set(destinos))
-    achados, avisos = [], []
+    achados, avisos, referencias_avisos = [], [], {}
     exigir(isinstance(d.get("vulnerabilities", []), list) and len(d.get("vulnerabilities", [])) <= 500, "Achados excedem o limite de 500.")
     refs_software = {i["ref"] for i in itens}
     for item in d.get("vulnerabilities", []):
@@ -100,14 +100,29 @@ def sbom(d):
         eh_cve = bool(CVE_RE.fullmatch(codigo.upper()))
         exigir(eh_cve or bool(ADVISORY.fullmatch(codigo)), "Achado exige identificador CVE, GHSA ou PYSEC válido.")
         codigo = codigo.upper()
+        referencias_cve = set()
+        if not eh_cve:
+            lista_referencias = item.get('references', [])
+            exigir(isinstance(lista_referencias, list) and len(lista_referencias) <= 200, "Referências do aviso inválidas ou excessivas.")
+            for referencia in lista_referencias:
+                exigir(isinstance(referencia, dict) and isinstance(referencia.get('id'), str)
+                       and len(referencia['id']) <= 200, "Referência de aviso inválida.")
+                identificador = referencia['id'].upper()
+                if CVE_RE.fullmatch(identificador):
+                    referencias_cve.add(identificador)
         afetados = item["affects"]
         exigir(isinstance(afetados, list) and 1 <= len(afetados) <= 300, "Achado exige referências de componentes.")
         for alvo in afetados:
             exigir(alvo["ref"] in refs_software and not alvo.get("versions"), "Achado deve referir componente exato, sem faixa adicional de versões.")
             (achados if eh_cve else avisos).append((alvo["ref"], codigo))
+            if not eh_cve:
+                referencias_avisos.setdefault((alvo['ref'], codigo), set()).update(referencias_cve)
+                exigir(len(referencias_avisos[(alvo['ref'], codigo)]) <= 200, "Referências do aviso excedem o limite.")
             exigir(len(achados) + len(avisos) <= 500, "Documento excede limite de vínculos.")
     exigir(sum(map(len, dependencias.values())) <= 2000, "Documento excede limite de vínculos.")
-    return {"tipo": "SBOM", "id": d.get("serialNumber", ""), "versao": d.get("version", 1), "itens": itens, "raiz": raiz, "dependencias": dependencias, "achados": sorted(set(achados)), "avisos": sorted(set(avisos))}
+    return {"tipo": "SBOM", "id": d.get("serialNumber", ""), "versao": d.get("version", 1), "itens": itens, "raiz": raiz, "dependencias": dependencias, "achados": sorted(set(achados)), "avisos": sorted(set(avisos)),
+            "referencias_avisos": [{'ref': ref, 'identificador': codigo, 'cves': sorted(cves)}
+                                   for (ref, codigo), cves in sorted(referencias_avisos.items())]}
 
 
 def vex(d):

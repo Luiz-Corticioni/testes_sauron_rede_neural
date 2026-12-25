@@ -16,6 +16,7 @@ from inventario.models import (
     Software,
     DocumentoInventario,
     ItemSBOM,
+    AvisoSBOM,
     AchadoComponente,
     DeclaracaoVEX,
     Incidencia,
@@ -81,6 +82,11 @@ class PerfilDocumento(SimpleTestCase):
         resultado = carregar(dados(d))[2]
         self.assertEqual(resultado['achados'], [('log4j', 'CVE-2021-44228')])
         self.assertEqual(resultado['avisos'], [('log4j', 'GHSA-2FQR-MR3J-6WP8'), ('log4j', 'PYSEC-2022-203')])
+        self.assertEqual(resultado['referencias_avisos'][0]['cves'], ['CVE-2021-44228'])
+        d['vulnerabilities'][1]['references'] = 'não é lista'
+        with self.assertRaisesMessage(ValueError, 'Referências do aviso inválidas'):
+            carregar(dados(d))
+        d['vulnerabilities'][1]['references'] = [{'id': 'CVE-2021-44228'}]
         for invalido in ('GHSA-0000-mr3j-6wp8', 'GHSA-2fqr-mr3j-6wp8-extra', 'PYSEC-2022-a', 'CWE-79'):
             d['vulnerabilities'][1]['id'] = invalido
             with self.subTest(invalido=invalido), self.assertRaises(ValueError):
@@ -201,6 +207,15 @@ class DocumentosIntegrados(BancoTesteComBackup):
         self.assertEqual(DocumentoInventario.objects.count(), 1)
         self.assertEqual(Software.objects.count(), 18)
         self.assertFalse(AchadoComponente.objects.exists())
+        self.assertEqual(AvisoSBOM.objects.count(), 61)
+        aviso = AvisoSBOM.objects.get(identificador='GHSA-2FQR-MR3J-6WP8')
+        self.assertEqual(aviso.cves_referenciadas, ['CVE-2026-54279'])
+        self.assertEqual(aviso.item.software.nome, 'aiohttp')
+        indice = self.client.get('/documentos/avisos/', {'software': aviso.item.software_id})
+        self.assertContains(indice, 'GHSA-2FQR-MR3J-6WP8')
+        self.assertContains(indice, 'CVE-2026-54279')
+        self.assertContains(indice, 'não equivalência confirmada')
+        self.assertEqual(self.client.get('/documentos/avisos/', {'software': 'inválido'}).context['pagina'].paginator.count, 0)
         detalhe = self.client.get(f'/documentos/{doc.pk}/')
         self.assertContains(detalhe, 'GHSA-2FQR-MR3J-6WP8')
         self.assertContains(detalhe, 'PYSEC-2022-203')
@@ -215,11 +230,13 @@ class DocumentosIntegrados(BancoTesteComBackup):
         from inventario.infraestrutura.exportacao import inventario_completo
         copia = inventario_completo()['colecoes']['documentoinventario'][0]
         self.assertEqual(copia['conteudo'], doc.conteudo)
+        self.assertEqual(len(inventario_completo()['colecoes']['avisosbom']), 61)
         with override_settings(SAURON_BACKUP_KEY=Fernet.generate_key().decode()):
             destino = settings.DATA_DIR / 'avisos-restaurados.sqlite3'
             restaurar_backup(backup_sqlite(), destino)
         with sqlite3.connect(destino) as db:
             (recuperado,) = db.execute('select conteudo from inventario_documentoinventario where id = ?', (doc.pk,)).fetchone()
+            self.assertEqual(db.execute('select count(*) from inventario_avisosbom').fetchone()[0], 61)
         self.assertEqual(recuperado, doc.conteudo)
         self.assertEqual(len(carregar(recuperado.encode())[2]['avisos']), 61)
         doc.conteudo = '{}'
@@ -227,6 +244,23 @@ class DocumentosIntegrados(BancoTesteComBackup):
         detalhe = self.client.get(f'/documentos/{doc.pk}/')
         self.assertContains(detalhe, 'Integridade do documento divergente')
         self.assertNotContains(detalhe, 'GHSA-2FQR-MR3J-6WP8')
+        self.assertContains(self.client.post(f'/documentos/{doc.pk}/', {'acao': 'indexar_avisos'}), 'Integridade do documento divergente')
+
+    def test_indice_legado_reconstroi_sem_duplicar_e_recusa_divergencia(self):
+        bruto = (Path(__file__).parent / 'fixtures' / 'cyclonedx_16_publico_1074614.json').read_bytes()
+        resultado = importar(self.a.pk, bruto, self.usuario, 'Laboratório', 'Exemplo público', aplicar=True)
+        doc = DocumentoInventario.objects.get(pk=resultado['documento'])
+        AvisoSBOM.objects.filter(item__documento=doc).delete()
+        self.assertContains(self.client.post(f'/documentos/{doc.pk}/', {'acao': 'indexar_avisos'}), 'Avisos indexados nesta operação: 61')
+        self.assertContains(self.client.post(f'/documentos/{doc.pk}/', {'acao': 'indexar_avisos'}), 'Avisos indexados nesta operação: 0')
+        aviso = AvisoSBOM.objects.filter(item__documento=doc).first()
+        aviso.cves_referenciadas = ['CVE-2020-12345']
+        aviso.save(update_fields=['cves_referenciadas'])
+        self.assertContains(self.client.post(f'/documentos/{doc.pk}/', {'acao': 'indexar_avisos'}), 'Índice de avisos diverge')
+        self.assertEqual(AvisoSBOM.objects.filter(item__documento=doc).count(), 61)
+        self.autenticar(get_user_model().objects.create_user('sem-indice-sbom'))
+        self.assertEqual(self.client.get('/documentos/avisos/').status_code, 403)
+        self.assertEqual(self.client.post(f'/documentos/{doc.pk}/', {'acao': 'indexar_avisos'}).status_code, 403)
 
     def test_sbom_publica_16_recusa_referencia_ausente_sem_gravacao(self):
         bruto = (Path(__file__).parent / 'fixtures' / 'cyclonedx_16_publico_28ab4d5.json').read_bytes()

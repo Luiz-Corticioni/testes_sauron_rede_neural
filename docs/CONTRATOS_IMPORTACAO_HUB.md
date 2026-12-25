@@ -96,8 +96,22 @@ O teste anterior de rejeição da SBOM com GHSA foi substituído pela validaçã
 novo fluxo de declarações. Os avisos são derivados do JSON normalizado arquivado,
 com verificação de integridade no detalhe. O JSON contém referências originais,
 disponíveis no download e no backup; o hash não autentica o fornecedor. Ainda não
-há indexação de avisos GHSA por componente fora do documento, revisão de aliases
-nem reconciliação automática com CVEs, EPSS ou KEV. Os demais importadores de
+há revisão de aliases nem reconciliação automática com CVEs, EPSS ou KEV. O
+índice SBOM permite filtrar avisos por componente ou identificador, vinculando
+cada entrada ao item e documento original. CVEs em `references` são exibidas
+como referências declaradas, não como equivalência comprovada. A indexação de
+documentos novos ocorre na importação; para documentos antigos, a pessoa
+autorizada pode selecionar “Indexar avisos deste documento” na tela do documento,
+ou reimportar os mesmos bytes. A integridade é verificada; divergência entre o
+índice existente e o documento interrompe a operação. A migração `0064_avisosbom`
+cria o índice vazio e não altera registros antigos automaticamente. As revisões
+humanas e a indexação dos arquivos de scanner ainda não estão implementadas.
+Os 104 testes dirigidos de documentos, identidade, backup e regressão passaram
+em PostgreSQL e SQLite, com dois testes específicos de PostgreSQL ignorados em
+SQLite. Após acrescentar casos de integridade e backup anterior à migração,
+oito testes dirigidos passaram em ambos os bancos. A restauração exercitada
+é lógica; arquivos externos e segredos não fazem parte dela.
+Os demais importadores de
 scanner têm contratos próprios. Trivy, Grype e OSV preservam GHSA por arquivo;
 Trivy também guarda hash do alvo quando disponível. Os arquivos originais dos
 scanners não são armazenados e detalhes adicionais exigem reenvio à análise.

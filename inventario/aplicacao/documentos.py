@@ -1,4 +1,5 @@
 """Importação local e atômica. Declarações externas nunca encerram incidências."""
+import hashlib
 import uuid
 from django.core.exceptions import ValidationError
 from inventario.aplicacao.autorizacao import exigir as exigir_permissoes
@@ -6,7 +7,7 @@ from django.db import transaction
 from inventario.dominio.documentos import carregar, texto, exigir, serializar
 from inventario.infraestrutura.auditoria import registrar_evento, travar_escrita, usar_usuario
 from inventario.models import (Ativo, Software, Vulnerabilidade, Incidencia, DocumentoInventario,
-                               ItemSBOM, AchadoComponente, DeclaracaoVEX)
+                               ItemSBOM, AvisoSBOM, AchadoComponente, DeclaracaoVEX)
 
 LEITURA = ("inventario.view_ativo", "inventario.view_software", "inventario.view_vulnerabilidade", "inventario.view_incidencia")
 ESCRITA = (*LEITURA, "inventario.add_software", "inventario.add_incidencia")
@@ -14,6 +15,43 @@ ESCRITA = (*LEITURA, "inventario.add_software", "inventario.add_incidencia")
 
 def autorizar(usuario):
     return exigir_permissoes(usuario, *ESCRITA)
+
+
+def _indexar_avisos(documento, dados):
+    itens = {item.referencia: item for item in documento.componentes.all() if item.software_id}
+    esperados = {}
+    for aviso in dados.get('referencias_avisos', []):
+        item = itens.get(aviso['ref'])
+        if item is None:
+            raise ValidationError('O componente arquivado não corresponde ao documento; indexação recusada.')
+        esperados[(item.pk, aviso['identificador'])] = aviso['cves']
+    existentes = {(aviso.item_id, aviso.identificador): aviso for aviso in
+                  AvisoSBOM.objects.filter(item__documento=documento)}
+    if any(chave not in esperados or aviso.cves_referenciadas != esperados[chave]
+           for chave, aviso in existentes.items()):
+        raise ValidationError('Índice de avisos diverge do documento; revisão necessária.')
+    novos = [AvisoSBOM(item_id=item_id, identificador=identificador, cves_referenciadas=cves)
+             for (item_id, identificador), cves in esperados.items() if (item_id, identificador) not in existentes]
+    AvisoSBOM.objects.bulk_create(novos, batch_size=200)
+    return len(novos)
+
+
+@transaction.atomic
+def indexar_documento(documento_id, usuario):
+    usuario = autorizar(usuario)
+    travar_escrita()
+    usuario = autorizar(usuario)
+    documento = DocumentoInventario.objects.select_for_update().get(pk=documento_id, tipo='SBOM')
+    conteudo = documento.conteudo.encode('utf-8')
+    if hashlib.sha256(conteudo).hexdigest() != documento.sha256:
+        raise ValidationError('Integridade do documento divergente; indexação recusada.')
+    _, _, dados = carregar(conteudo)
+    if dados['tipo'] != 'SBOM':
+        raise ValidationError('Documento arquivado não é SBOM.')
+    novos = _indexar_avisos(documento, dados)
+    with usar_usuario(usuario):
+        registrar_evento('INDEXAR_AVISOS_SBOM', 'DocumentoInventario', documento.pk, {'novos': novos})
+    return novos
 
 
 def reconciliar(documento, usuario):
@@ -102,6 +140,10 @@ def importar(ativo_id, conteudo, usuario, escopo, origem, aplicar=False):
                 if s and item["status"] == "affected":
                     achado, _ = AchadoComponente.objects.get_or_create(software=s, cve_id=item["cve_id"])
                     achado.fontes.add(documento)
+        if dados['tipo'] == 'SBOM':
+            if hashlib.sha256(documento.conteudo.encode('utf-8')).hexdigest() != assinatura:
+                raise ValidationError('Integridade do documento divergente; indexação recusada.')
+            resumo['avisos_indexados_novos'] = _indexar_avisos(documento, dados)
         resumo.update(documento=documento.pk, novo=novo, vinculados=reconciliar(documento, usuario), achados_deduplicados=documento.achados.count())
         registrar_evento("DOCUMENTO_IMPORTADO" if novo else "DOCUMENTO_REIMPORTADO", "DocumentoInventario", documento.pk,
             {**resumo, "ativo": ativo.pk, "origem": origem, "escopo": escopo, "identificador": identificador, "versao": dados["versao"]})

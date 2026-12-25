@@ -32,6 +32,17 @@ class ItemSBOM(models.Model):
         constraints = [models.UniqueConstraint(fields=["documento", "referencia"], name="sbom_referencia_unica")]
 
 
+class AvisoSBOM(models.Model):
+    """Identificador declarado para um item; referências não comprovam equivalência."""
+    item = models.ForeignKey(ItemSBOM, on_delete=models.CASCADE, related_name="avisos_indexados")
+    identificador = models.CharField(max_length=30, db_index=True)
+    cves_referenciadas = models.JSONField(default=list)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [models.UniqueConstraint(fields=["item", "identificador"], name="aviso_sbom_item_id_unico")]
+
+
 class AchadoComponente(models.Model):
     software = models.ForeignKey("Software", on_delete=models.PROTECT, related_name="achados_componentes")
     cve_id = models.CharField(max_length=30)

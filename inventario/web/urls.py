@@ -132,6 +132,7 @@ urlpatterns = [
     path("grafo-relacoes/", proteger(views_relacoes.painel, *LEITURA_RELACOES), name="grafo_relacoes"),
     path("api/grafo-relacoes/", proteger(views_relacoes.api, *LEITURA_RELACOES), name="api_grafo_relacoes"),
     path("documentos/", proteger(views_documentos.lista, *LEITURA_DOCUMENTOS), name="documentos"),
+    path("documentos/avisos/", proteger(views_documentos.avisos, *LEITURA_DOCUMENTOS), name="avisos_sbom"),
     path("documentos/comparar-sbom/", proteger(views_comparacao_sbom.comparar_web, *LEITURA_DOCUMENTOS), name="comparar_sbom"),
     path("scanner/", proteger(views_scanner.importar, *ESCRITA_DOCUMENTOS), name="scanner_importar"),
     path("scanner/comparar/", proteger(views_scanner.comparacao, *LEITURA_DOCUMENTOS), name="scanner_comparar"),

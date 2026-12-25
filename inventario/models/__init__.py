@@ -18,7 +18,7 @@ from inventario.models.epss import ObservacaoEPSS
 
 from inventario.models.ssvc import AvaliacaoSSVC
 
-from inventario.models.documentos import DocumentoInventario, ItemSBOM, AchadoComponente, DeclaracaoVEX
+from inventario.models.documentos import DocumentoInventario, ItemSBOM, AvisoSBOM, AchadoComponente, DeclaracaoVEX
 from inventario.models.relacoes import RelacaoAtivos
 from inventario.models.cobertura import PerimetroRelacoes, MembroPerimetro, RevisaoCobertura
 
