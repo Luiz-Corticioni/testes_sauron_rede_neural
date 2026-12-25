@@ -32,7 +32,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD}
     volumes: ["postgres_dados:/var/lib/postgresql/data"]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U sauron -d sauron"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U sauron -d sauron"]
       interval: 10s
       retries: 5
   preparar:

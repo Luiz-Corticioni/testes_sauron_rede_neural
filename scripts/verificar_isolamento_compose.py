@@ -26,6 +26,9 @@ def verificar():
             if resultado.returncode:
                 raise RuntimeError('Não foi possível validar a configuração Compose fictícia.')
             configuracao = json.loads(resultado.stdout)
+            saude = configuracao['services']['postgres']['healthcheck']['test']
+            if not any('pg_isready -h 127.0.0.1' in parte for parte in saude):
+                raise RuntimeError('A verificação PostgreSQL deve aguardar disponibilidade TCP.')
             if configuracao['services']['sauron']['environment'].get('SAURON_INSTANCE_MARKER') != f'instancia-{nome}':
                 raise RuntimeError('Arquivo de ambiente incorreto para a instância.')
             configuracoes.append(configuracao)

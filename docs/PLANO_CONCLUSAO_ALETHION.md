@@ -250,8 +250,13 @@ descartável iniciada com preparação, migrações, healthchecks e HTTP local
 verificados. Um heartbeat expirado foi encontrado em projeto antigo, sem causa
 determinada. Veja [ensaio Compose](ENSAIO_COMPOSE_POSTGRES_2026-12-24.md).
 Restauração lógica foi exercitada separadamente com dados sintéticos. Continuam
-pendentes a recuperação integral com arquivos e chaves, reinício, capacidade e
+pendentes a recuperação integral com arquivos e chaves, capacidade e
 a homologação externa.
+
+O [ensaio TCP posterior](ENSAIO_COMPOSE_TCP_2026-12-25.md) mudou a verificação
+de disponibilidade do banco para TCP e exercitou inicialização, reinício,
+persistência de registro fictício e volume compartilhado em projeto descartável.
+Continuam pendentes recuperação integral, capacidade e validação externa.
 
 ## Etapa 7 — Interface, marca e documentação
 
