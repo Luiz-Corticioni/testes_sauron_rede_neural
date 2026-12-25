@@ -122,6 +122,19 @@ class PerfilDocumento(SimpleTestCase):
 
 
 class DocumentosIntegrados(BancoTesteComBackup):
+    def test_sbom_publica_16_ghsa_e_rejeitada_sem_gravacao_parcial(self):
+        bruto = (Path(__file__).parent / 'fixtures' / 'cyclonedx_16_publico_1074614.json').read_bytes()
+        self.assertEqual(hashlib.sha256(bruto).hexdigest(), 'be4f0cf41491eb554747a7f0a080c876cf2bb36c7f2db0b65fa0dce4edb2548d')
+        with self.assertRaisesMessage(ValueError, 'Este perfil aceita identificadores CVE válidos'):
+            carregar(bruto)
+        antes = list(Incidencia.objects.values_list('pk', 'status'))
+        campos = {'ativo': self.a.pk, 'escopo': 'Laboratório', 'origem': 'Exemplo público CycloneDX 1.6'}
+        resposta = self.client.post('/documentos/', campos | {'arquivo': SimpleUploadedFile('sbom.json', bruto)})
+        self.assertContains(resposta, 'Este perfil aceita identificadores CVE válidos')
+        self.assertFalse(DocumentoInventario.objects.exists())
+        self.assertFalse(Software.objects.exists())
+        self.assertEqual(list(Incidencia.objects.values_list('pk', 'status')), antes)
+
     def test_sbom_publica_16_recusa_referencia_ausente_sem_gravacao(self):
         bruto = (Path(__file__).parent / 'fixtures' / 'cyclonedx_16_publico_28ab4d5.json').read_bytes()
         self.assertEqual(hashlib.sha256(bruto).hexdigest(), 'd7a5efd1058af84c619d5f4f24aa0a7db5272ceb742965bed14f59deebcfc73c')
