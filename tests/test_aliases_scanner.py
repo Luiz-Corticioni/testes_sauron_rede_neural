@@ -1,4 +1,5 @@
 import hashlib
+from contextlib import closing
 import json
 from unittest import skipUnless
 from unittest.mock import patch
@@ -137,7 +138,7 @@ class AliasScannerTeste(BancoTesteComBackup):
         with override_settings(SAURON_BACKUP_KEY=Fernet.generate_key().decode()):
             destino = settings.DATA_DIR / 'scanner-aliases-restaurados.sqlite3'
             restaurar_backup(backup_sqlite(), destino)
-        with sqlite3.connect(destino) as db:
+        with closing(sqlite3.connect(destino)) as db:
             self.assertEqual(db.execute('select ghsa, cve from inventario_aliasscanner').fetchone(),
                              ('GHSA-2FQR-MR3J-6WP8', 'CVE-2024-12345'))
             self.assertEqual(db.execute('select classificacao from inventario_revisaoaliasscanner').fetchone(),

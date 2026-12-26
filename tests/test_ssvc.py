@@ -379,7 +379,8 @@ class FluxoSSVC(BancoTesteComBackup):
         with override_settings(SAURON_BACKUP_KEY=Fernet.generate_key().decode()):
             destino = settings.DATA_DIR/'ssvc-restaurado.sqlite3'
             restaurar_backup(backup_sqlite(), destino)
-        with sqlite3.connect(destino) as db:
+        from contextlib import closing
+        with closing(sqlite3.connect(destino)) as db:
             resultado = json.loads(db.execute('select resultado from inventario_avaliacaossvc').fetchone()[0])
             self.assertEqual(resultado, registro.resultado)
 

@@ -302,7 +302,8 @@ class GrypeAvisosBackupTeste(BancoTesteComBackup):
         with override_settings(SAURON_BACKUP_KEY=Fernet.generate_key().decode()):
             destino = settings.DATA_DIR / 'avisos-grype-restaurados.sqlite3'
             restaurar_backup(backup_sqlite(), destino)
-        with sqlite3.connect(destino) as db:
+        from contextlib import closing
+        with closing(sqlite3.connect(destino)) as db:
             (valor,) = db.execute('select dados from inventario_identificadoresarquivoscanner where arquivo_id = ?', (arquivo.pk,)).fetchone()
         self.assertEqual(json.loads(valor)['avisos_ghsa'], [{'id': 'GHSA-2FQR-MR3J-6WP8', 'pacote': 'lib', 'versao': '1'}])
 

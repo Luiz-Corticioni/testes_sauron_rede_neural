@@ -365,7 +365,8 @@ class IntegracaoRelacoes(BancoTeste):
             arquivo = backup_sqlite()
             destino = Path(self.diretorio.name)/"fase4-restaurado.sqlite3"
             restaurar_backup(arquivo, destino)
-        with sqlite3.connect(destino) as db:
+        from contextlib import closing
+        with closing(sqlite3.connect(destino)) as db:
             self.assertEqual(db.execute("SELECT origem_id, destino_id, fonte, criada_por_id FROM inventario_relacaoativos").fetchone(),
                              (self.a.pk, self.b.pk, r.fonte, self.usuario.pk))
 

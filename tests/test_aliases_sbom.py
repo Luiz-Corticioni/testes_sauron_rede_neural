@@ -1,4 +1,5 @@
 import hashlib
+from contextlib import closing
 import json
 from pathlib import Path
 from unittest import skipUnless
@@ -119,7 +120,7 @@ class RevisaoAliasTeste(BancoTesteComBackup):
         with override_settings(SAURON_BACKUP_KEY=Fernet.generate_key().decode()):
             destino = settings.DATA_DIR / 'aliases-restaurados.sqlite3'
             restaurar_backup(backup_sqlite(), destino)
-        with sqlite3.connect(destino) as db:
+        with closing(sqlite3.connect(destino)) as db:
             self.assertEqual(db.execute('select cve_id, classificacao from inventario_revisaoaliassbom').fetchone(),
                              ('CVE-2026-54279', 'EQUIVALENTE'))
 

@@ -139,7 +139,8 @@ class EPSSIntegrado(BancoTesteComBackup):
         with override_settings(SAURON_BACKUP_KEY=Fernet.generate_key().decode()):
             destino = settings.DATA_DIR/'epss-restaurado.sqlite3'
             restaurar_backup(backup_sqlite(), destino)
-        with sqlite3.connect(destino) as db:
+        from contextlib import closing
+        with closing(sqlite3.connect(destino)) as db:
             self.assertEqual(db.execute('select count(*) from inventario_observacaoepss').fetchone()[0], 1)
             self.assertEqual(db.execute('select epss from inventario_vulnerabilidade where id=?', [self.v.pk]).fetchone()[0], .2)
 

@@ -297,6 +297,16 @@ históricos ainda usam o nome legado para preservar compatibilidade.
 
 **Prioridade:** essencial. **Depende das etapas 1–7.**
 
+**Correção local de CI Windows:** a suíte reproduziu `WinError 32` ao limpar
+SQLite restaurado: o contexto de `sqlite3.connect()` encerra a transação, mas
+não fecha a conexão. Os testes de leitura de backups passaram a fechá-la
+explicitamente; nove ensaios de backup passaram no Windows com dependências do
+projeto. O mesmo recorte passou em PostgreSQL descartável com dois casos
+ignorados por exigirem SQLite. A suíte Django completa passou localmente no
+Windows: 1.103 testes, 24 ignorados. Antes da correção, a mesma suíte apresentou
+dois erros de limpeza de arquivos. O CI do commit corrigido ainda deve ser
+conferido; o log remoto anterior não pôde ser lido sem autenticação.
+
 - [ ] Executar verificações completas relevantes nos dois bancos, interface e
   JavaScript, lint, migrações e build/execução Docker; registrar omissões.
 - [ ] Reexecutar jornada integrada e perfis na candidata; registrar commit,

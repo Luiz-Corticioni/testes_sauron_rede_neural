@@ -423,7 +423,8 @@ class FluxoCobertura(BancoTeste):
             arquivo = backup_sqlite()
             saida = Path(self.diretorio.name)/"fase5-restaurado.sqlite3"
             restaurar_backup(arquivo, saida)
-        with sqlite3.connect(saida) as db:
+        from contextlib import closing
+        with closing(sqlite3.connect(saida)) as db:
             self.assertEqual(db.execute("SELECT count(*) FROM inventario_membroperimetro").fetchone()[0], 2)
             self.assertEqual(db.execute("SELECT resultado FROM inventario_revisaocobertura").fetchone()[0], "SEM_RELACOES")
 
