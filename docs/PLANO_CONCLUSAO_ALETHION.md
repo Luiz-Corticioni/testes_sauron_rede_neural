@@ -143,6 +143,11 @@ licença incluída, contém uma linha com 93 CVEs. Prévia, importação e repet
 foram verificadas sem modificar incidências. Passaram 29 testes de observações
 em cada banco descartável. O exemplo não substitui exportações reais autorizadas
 nem demonstra compatibilidade com todas as versões ou formatos de OpenVAS.
+Uma fixture Nessus do mesmo projeto, também fixada com hash e licença, cobre
+cinco achados em dois alvos de exemplo e os campos minimizados do perfil.
+Prévia, importação e repetição não alteraram incidências; os 30 testes de
+observações passaram nos dois bancos descartáveis. A fixture não substitui uma
+exportação autorizada nem demonstra compatibilidade geral com Nessus.
 
 ## Etapa 3 — Fontes e conectores
 

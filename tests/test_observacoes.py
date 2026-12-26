@@ -140,6 +140,23 @@ class FluxoObservacoes(BancoTeste):
         self.assertEqual(ObservacaoImportada.objects.filter(formato='openvas').count(), 93)
         self.assertEqual(list(Incidencia.objects.values_list('pk', 'status')), antes)
 
+    def test_fixture_publica_nessus_preserva_cve_e_alvo_sem_mutar_incidencias(self):
+        bruto = (Path(__file__).parent / 'fixtures' / 'nessus_publico_83ed119.csv').read_bytes()
+        self.assertEqual(hashlib.sha256(bruto).hexdigest(), '75515bd2972044d82ddcafa38bce56d8ad8c392a2721527057d9ba97546276ab')
+        antes = list(Incidencia.objects.values_list('pk', 'status'))
+        meta = self.meta() | {'fonte': 'fixture-nessus'}
+        previa = preparar('nessus', bruto, **meta)
+        self.assertEqual((len(previa['itens']), previa['ignorados']), (5, 0))
+        self.assertEqual({item['dados']['host'] for item in previa['itens']}, {'192.168.0.100', '192.168.0.101'})
+        self.assertIn('CVE-2023-48795', {item['dados']['cve'] for item in previa['itens']})
+        self.assertTrue(all(set(item['dados']) == {'cve', 'host', 'plugin', 'porta', 'protocolo', 'severidade_declarada'}
+                            for item in previa['itens']))
+        self.assertFalse(ObservacaoImportada.objects.exists())
+        self.assertEqual(importar('nessus', bruto, **meta)['novos'], 5)
+        self.assertEqual(importar('nessus', bruto, **meta)['repetidos'], 5)
+        self.assertEqual(ObservacaoImportada.objects.filter(formato='nessus').count(), 5)
+        self.assertEqual(list(Incidencia.objects.values_list('pk', 'status')), antes)
+
     def test_fixtures_publicas_trivy_e_grype_sao_observacoes_idempotentes(self):
         exemplos = (
             ('trivy', 'trivy_publico_e1fd17a.json', 'df62b2a1173b75dfa593da157e0cd5e2fffa5cf476cf7d422a416120b66019c5', {'CVE-2019-18224'}),
