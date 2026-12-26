@@ -306,6 +306,8 @@ ignorados por exigirem SQLite. A suíte Django completa passou localmente no
 Windows: 1.103 testes, 24 ignorados. Antes da correção, a mesma suíte apresentou
 dois erros de limpeza de arquivos. O CI do commit corrigido ainda deve ser
 conferido; o log remoto anterior não pôde ser lido sem autenticação.
+Na matriz do CI, `fail-fast: false` permite que Ubuntu e Windows terminem
+independentemente; uma falha continua impedindo o job de imagem dependente.
 
 - [ ] Executar verificações completas relevantes nos dois bancos, interface e
   JavaScript, lint, migrações e build/execução Docker; registrar omissões.
