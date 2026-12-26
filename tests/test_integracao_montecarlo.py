@@ -68,6 +68,7 @@ class IntegracaoMonteCarlo(BancoTeste):
     def test_painel_executivo_e_calculadora_exigem_acesso_e_respondem(self):
         resposta = self.client.get(reverse("montecarlo"))
         self.assertEqual(resposta['Cache-Control'], 'no-store')
+        self.assertContains(resposta, "ALETHION / LABORATÓRIO DE RISCO FINANCEIRO")
         for texto in ("VISÃO GERAL", "mc-kpi-media", "mc-kpi-p95", "mc-contexto", "enviada à API", "Loja Aurora", "mc-ranking", "mc-percentil95"):
             self.assertContains(resposta, texto)
         self.assertContains(resposta, 'mc-busca-correcoes')

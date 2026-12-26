@@ -397,6 +397,9 @@ o nome legado para compatibilidade.
 Também foram atualizadas duas orientações web geradas pelo código; 25 testes de
 comparação CVSS e interface passaram em Windows/SQLite. O valor `servico` da API
 de saúde e os textos de integrações externas não foram alterados nesta etapa.
+Dois títulos visíveis em maiúsculas, no Monte Carlo e no estudo MGM, também
+foram atualizados para Alethion. Vinte e cinco testes dirigidos passaram em
+Windows/SQLite; a menção histórica aos PDFs foi preservada.
 
 ## Etapa 8 — Fechamento técnico e publicação
 

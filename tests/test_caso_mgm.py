@@ -119,6 +119,7 @@ class PaginaCasoMGM(BancoTesteComBackup):
         self.assertEqual(resposta.status_code, 200)
         self.assertContains(resposta, "Estudo MGM Resorts — Alethion")
         self.assertContains(resposta, "nome anterior do projeto, Sauron")
+        self.assertContains(resposta, "ALETHION × REFERÊNCIA PÚBLICA")
         for texto in ("MGM Resorts", "Matriz SWOT", "Adjusted Property EBITDAR", "inventada para o exercício", "10000 CENÁRIOS", "Change Healthcare", "Sensibilidade à parcela", "Quando o controle empata neste cenário?", "Fontes para conferir o estudo", "Como analisar um incidente", "Documentos para estudo", "NIST SP 800-61 Rev. 3"):
             self.assertContains(resposta, texto)
         resposta = self.client.post(reverse("caso_mgm"), {**PREMISSAS, "chance": 0})
