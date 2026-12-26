@@ -122,6 +122,10 @@ permite avaliar CVEs citadas em avisos GHSA de SBOM sem alterar incidências.
 relações Grype e IDs de fornecedor Trivy; os perfis diferem nos dados que retêm
 por arquivo. Esses pares continuam sujeitos à revisão humana, não são vínculos
 automáticos nem cobrem todos os formatos e versões dos scanners.
+Em bancos SQLite e PostgreSQL descartáveis, um ensaio reverteu o esquema para
+`0066`, inseriu um alias fictício, gerou backup e aplicou `0067`: identificadores
+e chave foram preservados e o novo campo de alvo ficou vazio. Esse ensaio não
+substitui backup, atualização e restauração na instalação real.
 O perfil OSV `/5` preserva pares GHSA–CVE declarados no mesmo registro, sem
 vincular identificadores de registros distintos. O reenvio dos bytes originais
 atualiza o perfil anterior; avisos `/4` continuam visíveis. Em ensaio local,
