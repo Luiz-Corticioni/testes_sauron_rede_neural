@@ -241,6 +241,16 @@ do limite e do total auditado no relatório técnico. Permanecem a revisão de
 acessibilidade, a reabertura e comparação de outros registros e a avaliação com
 pessoas; um teste automatizado não valida a interpretação do relatório.
 
+A página e o HTML executivo agora informam que o download consulta os dados
+novamente, pode diferir da tela e pode refletir alterações durante a geração.
+O sistema audita o hash, mas não guarda o HTML; a preservação da cópia cabe ao
+usuário. Um teste altera uma decisão entre tela e exportação e confere o novo
+valor e o hash. Os 14 testes dirigidos de relatórios passaram em Windows com
+SQLite e PostgreSQL 16 descartável. A primeira tentativa PostgreSQL não iniciou
+os testes porque o servidor local não oferecia o TLS exigido por padrão; a
+repetição usou `sslmode=disable` somente na conexão local descartável. Isso não
+valida configuração TLS nem consistência de consultas concorrentes em produção.
+
 Resultados históricos com inteiros grandes demais para conversão numérica são
 marcados como inválidos na visão e na exportação, em vez de interromper a página.
 O caso de regressão e os relatórios técnico e executivo passaram em 13 testes em

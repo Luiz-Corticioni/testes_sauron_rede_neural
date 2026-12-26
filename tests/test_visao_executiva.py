@@ -58,6 +58,22 @@ class VisaoExecutiva(BancoTeste):
         self.assertEqual(evento.detalhes["sha256"], hashlib.sha256(resposta.content).hexdigest())
         self.assertNotIn("Cenário fictício", str(evento.detalhes))
 
+    def test_exportacao_reconsulta_dados_e_nao_promete_copia_guardada(self):
+        pagina = self.client.get('/executivo/')
+        self.assertContains(pagina, 'Decisões aguardando revisão: 0')
+        self.assertContains(pagina, 'consulta os dados novamente ao baixar')
+        self.assertContains(pagina, 'conteúdo exportado não é guardado')
+        self.i.decisao_pendente = 'MITIGADA'
+        self.i.evidencia = 'Evidência fictícia para revisão'
+        self.i.save(update_fields=['decisao_pendente', 'evidencia'])
+        resposta = self.client.post('/executivo/exportar/', {'destino': 'arquivo_local'})
+        self.assertContains(resposta, 'Decisões aguardando revisão: 1')
+        self.assertContains(resposta, 'alterações simultâneas podem afetar as consultas')
+        self.assertContains(resposta, 'não guarda seu conteúdo')
+        evento = RegistroAuditoria.objects.filter(acao='EXPORTAR_EXECUTIVO').latest('id')
+        self.assertEqual(evento.detalhes['sha256'], hashlib.sha256(resposta.content).hexdigest())
+        self.assertNotIn('conteudo', evento.detalhes)
+
     def test_documento_escapa_conteudo_e_rejeita_resultado_invalido(self):
         from inventario.aplicacao.visao_executiva import financeiro
         execucao = self.criar_cenario()
