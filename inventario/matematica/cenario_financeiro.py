@@ -1,4 +1,6 @@
 """Simulação didática de interrupção em 30 dias; entradas não calibradas."""
+from decimal import Decimal
+
 import numpy as np
 
 from inventario.matematica.montecarlo import numero, pert, resumo
@@ -76,6 +78,30 @@ def simular_interrupcao(cenario, n=20000, seed=42, limite=None, secundaria=None)
 
 def simular_afetacao_condicional(cenario, impactos, n=20000, seed=42, limite=None):
     """Evento comum; serviços sorteados independentemente, condicionados ao evento."""
+    if not isinstance(impactos, list) or not 1 <= len(impactos) <= 10:
+        raise ValueError('Informe de um a dez impactos de serviços.')
+    normalizados = []
+    numero(float(cenario.custo_hora), 'Custo por hora', 0, 1e9)
+    numero(float(cenario.custo_adicional), 'Custo adicional', 0, 1e12)
+    soma_hora = Decimal(str(cenario.custo_hora))
+    soma_adicional = Decimal(str(cenario.custo_adicional))
+    for item in impactos:
+        if not isinstance(item, dict) or not {'probabilidade_condicional', 'custo_hora', 'custo_adicional'} <= item.keys():
+            raise ValueError('Informe chance condicional e custos de cada serviço.')
+        valores = {}
+        for chave, teto in (('probabilidade_condicional', 1), ('custo_hora', 1e9), ('custo_adicional', 1e12)):
+            valor = item[chave]
+            if isinstance(valor, bool) or not isinstance(valor, (int, float, Decimal)):
+                raise ValueError(f'{chave}: informe um número finito.')
+            try:
+                valores[chave] = numero(float(valor), chave, 0, teto)
+            except (OverflowError, ValueError) as erro:
+                raise ValueError(f'{chave}: informe um número finito dentro do limite.') from erro
+        soma_hora += Decimal(str(item['custo_hora']))
+        soma_adicional += Decimal(str(item['custo_adicional']))
+        normalizados.append(valores)
+    if soma_hora > Decimal('1e9') or soma_adicional > Decimal('1e12'):
+        raise ValueError('A soma dos custos supera o limite permitido para a simulação.')
     # Reutiliza as validações do modelo individual e conserva seus sorteios iniciais.
     base = simular_interrupcao(cenario, n=n, seed=seed, limite=limite)
     rng = np.random.default_rng(seed)
@@ -88,10 +114,10 @@ def simular_afetacao_condicional(cenario, impactos, n=20000, seed=42, limite=Non
     adicional = np.full(n, float(cenario.custo_adicional))
     contagens = []
     evento = ocorrencia < float(cenario.probabilidade)
-    for item in impactos:
-        afetado = rng.random(n) < float(item['probabilidade_condicional'])
-        custo += afetado * float(item['custo_hora'])
-        adicional += afetado * float(item['custo_adicional'])
+    for item in normalizados:
+        afetado = rng.random(n) < item['probabilidade_condicional']
+        custo += afetado * item['custo_hora']
+        adicional += afetado * item['custo_adicional']
         contagens.append(int((evento & afetado).sum()))
     impacto = horas * custo + adicional
     perda = np.where(evento, impacto, 0.0)

@@ -203,6 +203,13 @@ internas. Foram executados 41 testes do núcleo, modelo v2, integração e cená
 Aurora em cada banco descartável; todos passaram. A mudança valida entradas,
 sem alterar a regra matemática de cenários válidos.
 
+O núcleo de afetação condicional também valida diretamente a lista de serviços,
+as chances, os custos finitos e os limites agregados, incluindo chamadas fora
+do formulário. Os limites monetários são comparados com `Decimal`; o sorteio e
+o cálculo das entradas válidas permanecem os mesmos. Isso não calibra o modelo.
+Passaram 57 testes financeiros e de Monte Carlo em cada banco descartável; o
+novo teste dirigido também passou no Windows com SQLite.
+
 Em 25/12/2026, nova conferência das divulgações da [MGM à SEC em 2023](https://www.sec.gov/Archives/edgar/data/789570/000119312523251667/d461062d8k.htm)
 e [2025](https://www.sec.gov/Archives/edgar/data/789570/000078957025000074/mgm-20250930.htm),
 da [Clorox](https://investors.thecloroxcompany.com/news/news-details/2025/Clorox-Reports-Q4-and-FY25-Results-Provides-FY26-Outlook/)

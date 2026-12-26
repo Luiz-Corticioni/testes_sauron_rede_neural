@@ -17,6 +17,28 @@ from .base import BancoTeste
 
 
 class CenáriosFinanceiros(BancoTeste):
+    def test_nucleo_afetacao_recusa_custos_e_chances_invalidos(self):
+        from inventario.matematica.cenario_financeiro import simular_afetacao_condicional
+        c = self.salvar(probabilidade=Decimal('1'), custo_hora=Decimal('0'), custo_adicional=Decimal('100'))
+        valido = {'probabilidade_condicional': Decimal('1'), 'custo_hora': Decimal('0'), 'custo_adicional': Decimal('20')}
+        resultado = simular_afetacao_condicional(c, [valido], n=100, seed=7)
+        self.assertEqual(resultado['atual']['media'], 120)
+        self.assertEqual(resultado, simular_afetacao_condicional(c, [valido], n=100, seed=7))
+        invalidos = [None, [], [None], [{}], [valido] * 11,
+                     [valido | {'probabilidade_condicional': -0.1}],
+                     [valido | {'probabilidade_condicional': float('nan')}],
+                     [valido | {'probabilidade_condicional': True}],
+                     [valido | {'custo_hora': '10'}],
+                     [valido | {'custo_hora': 10**1000}],
+                     [valido | {'custo_adicional': Decimal('Infinity')}],
+                     [valido | {'custo_adicional': Decimal('1000000000000')}]]
+        for impactos in invalidos:
+            with self.subTest(impactos=str(impactos)[:80]), self.assertRaises(ValueError):
+                simular_afetacao_condicional(c, impactos, n=100, seed=7)
+        c.custo_adicional = Decimal('999999999999.90')
+        no_limite = valido | {'custo_adicional': Decimal('0.10')}
+        self.assertEqual(simular_afetacao_condicional(c, [no_limite], n=100)['atual']['media'], 1e12)
+
     def test_perda_secundaria_condicional_e_curva_de_excedencia(self):
         c = self.salvar(probabilidade=Decimal('1'), probabilidade_apos=Decimal('0'),
                         controle='Hipótese de controle', custo_hora=Decimal('0'), custo_adicional=Decimal('100'))
