@@ -1,0 +1,149 @@
+{
+  "commit_aplicacao": "daaf520",
+  "data": "2026-12-26",
+  "web_cpus_configuradas": 2,
+  "web_memoria_bytes": 536870912,
+  "resultado": {
+    "fluxos": 100,
+    "concorrencia_cliente": 100,
+    "status": {
+      "sucesso_admin": 4,
+      "sucesso_comum": 96
+    },
+    "duracao_segundos": 37.14,
+    "p50_todos_s": 36.3595,
+    "p95_todos_s": 36.938,
+    "max_s": 37.094,
+    "etapas_s": {
+      "csrf_login": {
+        "amostras": 100,
+        "p50_s": 0.156,
+        "p95_s": 0.422,
+        "max_s": 0.453
+      },
+      "barreira": {
+        "amostras": 100,
+        "p50_s": 0.328,
+        "p95_s": 0.438,
+        "max_s": 0.453
+      },
+      "senha": {
+        "amostras": 100,
+        "p50_s": 8.343,
+        "p95_s": 16.109,
+        "max_s": 16.765
+      },
+      "csrf_mfa": {
+        "amostras": 100,
+        "p50_s": 8.758,
+        "p95_s": 15.782,
+        "max_s": 16.328
+      },
+      "mfa": {
+        "amostras": 100,
+        "p50_s": 8.547,
+        "p95_s": 16.219,
+        "max_s": 16.89
+      },
+      "guia": {
+        "amostras": 100,
+        "p50_s": 9.102,
+        "p95_s": 15.875,
+        "max_s": 16.594
+      },
+      "api_ativos": {
+        "amostras": 100,
+        "p50_s": 0.539,
+        "p95_s": 0.672,
+        "max_s": 0.75
+      },
+      "admin": {
+        "amostras": 100,
+        "p50_s": 0.594,
+        "p95_s": 0.672,
+        "max_s": 0.703
+      }
+    },
+    "janelas_mfa": {
+      "resposta_302": {
+        "0": 50,
+        "1": 50,
+        "2_ou_mais": 0,
+        "indefinido": 0
+      },
+      "outra_resposta": {
+        "0": 0,
+        "1": 0,
+        "2_ou_mais": 0,
+        "indefinido": 0
+      }
+    },
+    "correlacao": {
+      "requisicoes_cliente": 700,
+      "pareadas": 699,
+      "sem_id": 0,
+      "sem_log": 0,
+      "inconsistentes": 1,
+      "linhas_invalidas": 2,
+      "grupos": {
+        "GET /admin/auth/user/ 200": {
+          "amostras": 4,
+          "p95_cliente_s": 0.688,
+          "p95_worker_s": 0.105,
+          "p95_fora_worker_s": 0.649
+        },
+        "GET /admin/auth/user/ 403": {
+          "amostras": 96,
+          "p95_cliente_s": 0.672,
+          "p95_worker_s": 0.023,
+          "p95_fora_worker_s": 0.647
+        },
+        "GET /api/v1/ativos/ 200": {
+          "amostras": 100,
+          "p95_cliente_s": 0.672,
+          "p95_worker_s": 0.01,
+          "p95_fora_worker_s": 0.664
+        },
+        "GET /entrar/ 200": {
+          "amostras": 99,
+          "p95_cliente_s": 0.422,
+          "p95_worker_s": 0.006,
+          "p95_fora_worker_s": 0.419
+        },
+        "GET /guia/ 200": {
+          "amostras": 100,
+          "p95_cliente_s": 15.875,
+          "p95_worker_s": 0.014,
+          "p95_fora_worker_s": 15.837
+        },
+        "GET /mfa/ 200": {
+          "amostras": 100,
+          "p95_cliente_s": 15.782,
+          "p95_worker_s": 0.015,
+          "p95_fora_worker_s": 15.769
+        },
+        "POST /entrar/ 302": {
+          "amostras": 100,
+          "p95_cliente_s": 16.109,
+          "p95_worker_s": 0.46,
+          "p95_fora_worker_s": 15.804
+        },
+        "POST /mfa/ 302": {
+          "amostras": 100,
+          "p95_cliente_s": 16.219,
+          "p95_worker_s": 0.425,
+          "p95_fora_worker_s": 15.785
+        }
+      }
+    }
+  },
+  "memoria_web_pico_acumulado_bytes": 320131072,
+  "eventos_memoria": {
+    "low": 0,
+    "high": 0,
+    "max": 0,
+    "oom": 0,
+    "oom_kill": 0,
+    "oom_group_kill": 0
+  }
+}

@@ -306,6 +306,9 @@ Uma rodada posterior instrumentada concluiu 95 de 100 jornadas, com cinco
 retornos ao MFA após dois ou mais períodos até a resposta. A maior parte do P95
 de algumas requisições ocorreu fora do tempo registrado pelo worker, sem localizar
 a espera ou provar a causa dos retornos. Veja o mesmo relatório de carga.
+Uma comparação exploratória configurou duas CPUs para a web em outro ambiente
+descartável: 100 jornadas concluíram e o P95 foi 36,938 s. Há apenas uma rodada
+instrumentada por configuração; a causa e o dimensionamento permanecem abertos.
 
 ## Etapa 7 — Interface, marca e documentação
 

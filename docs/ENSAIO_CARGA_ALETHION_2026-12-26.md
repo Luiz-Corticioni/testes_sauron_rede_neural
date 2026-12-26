@@ -69,3 +69,27 @@ com jornadas incompletas, o script encerrou antes de coletar o pico de memória.
 Os registros individuais e recursos descartáveis foram removidos. Uma rodada
 instrumentada isolada não comprova capacidade nem justifica reduzir a segurança
 do MFA; é necessário comparar configurações e repetir os ensaios.
+
+## Comparação exploratória com duas CPUs
+
+Em outro projeto descartável, com o código `daaf520` (diferença documental em
+relação à rodada anterior), o limite da web foi configurado para duas CPUs,
+mantendo 512 MiB, um worker e duas threads. O Compose resolvido foi conferido;
+não foi registrado um `docker inspect` do contêiner antes de sua remoção. Em uma
+rajada instrumentada de 100 contas, todas as jornadas concluíram, com P95 de
+36,938 s e duração total de 37,14 s. Na rodada de uma CPU, 95 concluíram e o P95
+foi 78,781 s. Os ensaios foram sequenciais no mesmo computador, em bancos novos,
+e cada configuração instrumentada teve apenas uma rodada.
+
+Na configuração de duas CPUs, 699 das 700 requisições foram pareadas e uma foi
+considerada inconsistente; duas linhas de log não foram reconhecidas. O P95 do
+POST de senha foi 16,109 s no cliente, 0,460 s no worker e 15,804 s na diferença
+por requisição. O pico acumulado da web foi 320.131.072 bytes, sem eventos
+`oom` ou `oom_kill` observados. Os [agregados sanitizados](resultados/carga-instrumentada-2cpu-2026-12-26.json)
+foram preservados; contas, códigos e logs individuais foram removidos.
+
+Os resultados são compatíveis com menor espera quando há mais CPU disponível,
+mas não demonstram causalidade nem garantem ausência de falhas. Recursos do
+host variam, as amostras são limitadas e não houve carga sustentada ou dados
+representativos. Repita em ordem alternada e com monitoramento antes de escolher
+configuração; o Compose padrão e os controles de autenticação não foram alterados.
