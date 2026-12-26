@@ -47,3 +47,16 @@ class R15(BancoTeste):
                       ["adulterado",falso,r.pk])
         self.assertFalse(verificar_cadeia()["integra"])
 
+    def test_ancora_valida_pode_cobrir_apenas_prefixo_da_cadeia(self):
+        from django.conf import settings
+        from inventario.infraestrutura.ancoras import ancorar
+        destino = settings.DATA_DIR / 'ancoras-prefixo.jsonl'
+        with override_settings(SAURON_AUDIT_ANCHOR_PATH=destino, SAURON_EXIGIR_ANCORA=True):
+            registrar_evento('TESTE', 'Teste', 'antes')
+            ancora = ancorar()
+            ultimo = registrar_evento('TESTE', 'Teste', 'depois')
+            resultado = verificar_cadeia()
+            self.assertTrue(resultado['integra'])
+            self.assertEqual(resultado['ancora'], 'válida')
+            self.assertGreater(ultimo.pk, ancora['id_cabeca'])
+

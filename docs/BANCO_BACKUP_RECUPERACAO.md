@@ -73,6 +73,11 @@ Uma âncora posterior ao backup pode apontar registros que o banco restaurado n�
 contém e, corretamente, gerar divergência. Preserve a âncora e as cópias, apure
 o período ausente e avalie a recuperação com o responsável; não descarte a
 âncora posterior para fazer a verificação parecer bem-sucedida.
+Uma âncora válida também pode representar apenas um prefixo da cadeia: eventos
+posteriores a ela podem existir sem estarem cobertos por essa âncora. A validade
+não comprova que o registro mais recente esteja ancorado nem que a cópia da
+âncora seja a última disponível; confira a cabeça e o horário com o coletor
+independente antes de tirar conclusões.
 O formato histórico não registra a revisão das migrações; o formato opcional v2
 inclui os nomes das migrações. Restauradores antigos não reconhecem v2. Não
 descarte backups existentes ao adotar o novo formato.
