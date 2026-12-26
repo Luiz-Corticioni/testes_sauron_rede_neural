@@ -15,6 +15,10 @@ roteiro organiza o trabalho restante: não declara o projeto pronto para produç
   não recuperou integralmente uma instalação. Siga os pré-requisitos de
   [banco e recuperação](BANCO_BACKUP_RECUPERACAO.md) e registre exatamente o que
   foi e o que não foi restaurado. Não execute limpeza ou migração sobre dados reais.
+- Um [ensaio posterior](ENSAIO_RECUPERACAO_SEPARADA_LOCAL.md) usou duas instâncias
+  PostgreSQL distintas e conferiu cópias fictícias de âncora, configuração e
+  arquivo. Tudo estava no mesmo host; independência física, permissões de
+  arquivos e recuperação integral continuam pendentes.
 
 ## Prioridade 2 — Capacidade e disponibilidade
 
