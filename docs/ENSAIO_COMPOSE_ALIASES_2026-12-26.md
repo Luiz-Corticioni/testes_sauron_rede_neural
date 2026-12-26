@@ -19,6 +19,22 @@ permaneceram no banco; um arquivo no volume compartilhado pôde ser lido pelos
 dois serviços, e a saúde HTTP voltou a responder 200. Os contêineres, volumes e
 rede deste segundo projeto também foram removidos.
 
+Um terceiro projeto descartável gerou um backup lógico cifrado versionado após
+importar um relatório OSV e registrar uma revisão fictícia. Com o agendador
+parado, o backup e um arquivo de exemplo foram copiados para o host e repostos
+no volume gravável. Um banco vazio `sauron_migracao_ensaio`, na mesma instância
+PostgreSQL descartável, recebeu as migrações e a restauração direta. O comando
+concluiu, e uma consulta no destino confirmou o alias e sua revisão; o arquivo
+de exemplo também foi conferido. A chave Fernet e a chave de auditoria eram
+fictícias e permaneceram configuradas durante o ensaio. Recursos e cópias
+temporárias do projeto foram removidos.
+
+Na primeira tentativa, `docker cp` tentou gravar no contêiner com raiz somente
+leitura e falhou antes da restauração. O ensaio foi repetido com a cópia reposta
+pelo volume gravável. A cópia permaneceu no mesmo host e os bancos na mesma
+instância: isso não testa perda do host, armazenamento independente, recuperação
+de todas as chaves e arquivos, nem uma troca operacional.
+
 O [CI do commit `295a40a`](https://github.com/Luiz-Corticioni/testes_sauron_rede_neural/actions/runs/51868856368)
 concluiu todos os jobs com sucesso, incluindo validações Ubuntu e Windows,
 PostgreSQL e imagem. No Windows local, a suíte Django desse mesmo código passou

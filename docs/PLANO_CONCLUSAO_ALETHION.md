@@ -292,6 +292,10 @@ commit `295a40a`, aplicou as migrações de aliases e verificou saúde HTTP e do
 serviços em instalação descartável. Um segundo ensaio confirmou a persistência
 de um alias e uma revisão fictícios após reiniciar os serviços, além do volume
 compartilhado. A restauração integral e as demais limitações permanecem.
+Outro ensaio restaurou um backup cifrado versionado em banco PostgreSQL vazio e
+conferiu alias, revisão e cópia local de um arquivo fictício. Como os bancos e a
+cópia estavam no mesmo host, recuperação integral e independência de backups
+continuam pendentes.
 
 ## Etapa 7 — Interface, marca e documentação
 
