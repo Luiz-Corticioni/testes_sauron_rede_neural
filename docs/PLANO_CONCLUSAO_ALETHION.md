@@ -289,8 +289,9 @@ Continuam pendentes recuperação integral, capacidade e validação externa.
 
 O [ensaio Compose de 26/12](ENSAIO_COMPOSE_ALIASES_2026-12-26.md) construiu o
 commit `295a40a`, aplicou as migrações de aliases e verificou saúde HTTP e dos
-serviços em instalação descartável. Não repetiu persistência após reinício nem
-restauração integral; as limitações operacionais acima permanecem.
+serviços em instalação descartável. Um segundo ensaio confirmou a persistência
+de um alias e uma revisão fictícios após reiniciar os serviços, além do volume
+compartilhado. A restauração integral e as demais limitações permanecem.
 
 ## Etapa 7 — Interface, marca e documentação
 
