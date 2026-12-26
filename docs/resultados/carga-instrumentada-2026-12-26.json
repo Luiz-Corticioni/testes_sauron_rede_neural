@@ -1,0 +1,148 @@
+{
+  "commit_aplicacao": "9eec942",
+  "data": "2026-12-26",
+  "web_cpus": 1,
+  "web_memoria_bytes": 536870912,
+  "resultado": {
+    "fluxos": 100,
+    "concorrencia_cliente": 100,
+    "status": {
+      "mfa HTTP 200": 5,
+      "sucesso_admin": 4,
+      "sucesso_comum": 91
+    },
+    "duracao_segundos": 78.97,
+    "p50_todos_s": 78.227,
+    "p95_todos_s": 78.781,
+    "max_s": 78.906,
+    "etapas_s": {
+      "csrf_login": {
+        "amostras": 100,
+        "p50_s": 0.063,
+        "p95_s": 0.328,
+        "max_s": 0.344
+      },
+      "barreira": {
+        "amostras": 100,
+        "p50_s": 0.422,
+        "p95_s": 0.547,
+        "max_s": 0.562
+      },
+      "senha": {
+        "amostras": 100,
+        "p50_s": 18.359,
+        "p95_s": 34.906,
+        "max_s": 36.797
+      },
+      "csrf_mfa": {
+        "amostras": 100,
+        "p50_s": 18.789,
+        "p95_s": 34.437,
+        "max_s": 35.969
+      },
+      "mfa": {
+        "amostras": 100,
+        "p50_s": 19.812,
+        "p95_s": 36.765,
+        "max_s": 38.329
+      },
+      "guia": {
+        "amostras": 95,
+        "p50_s": 20.438,
+        "p95_s": 36.312,
+        "max_s": 37.61
+      },
+      "api_ativos": {
+        "amostras": 95,
+        "p50_s": 0.562,
+        "p95_s": 0.688,
+        "max_s": 1.078
+      },
+      "admin": {
+        "amostras": 95,
+        "p50_s": 0.656,
+        "p95_s": 0.672,
+        "max_s": 0.688
+      }
+    },
+    "janelas_mfa": {
+      "resposta_302": {
+        "0": 17,
+        "1": 78,
+        "2_ou_mais": 0,
+        "indefinido": 0
+      },
+      "outra_resposta": {
+        "0": 0,
+        "1": 0,
+        "2_ou_mais": 5,
+        "indefinido": 0
+      }
+    },
+    "correlacao": {
+      "requisicoes_cliente": 685,
+      "pareadas": 684,
+      "sem_id": 0,
+      "sem_log": 0,
+      "inconsistentes": 1,
+      "linhas_invalidas": 3,
+      "grupos": {
+        "GET /admin/auth/user/ 200": {
+          "amostras": 4,
+          "p95_cliente_s": 0.672,
+          "p95_worker_s": 0.128,
+          "p95_fora_worker_s": 0.632
+        },
+        "GET /admin/auth/user/ 403": {
+          "amostras": 91,
+          "p95_cliente_s": 0.672,
+          "p95_worker_s": 0.014,
+          "p95_fora_worker_s": 0.663
+        },
+        "GET /api/v1/ativos/ 200": {
+          "amostras": 95,
+          "p95_cliente_s": 0.688,
+          "p95_worker_s": 0.015,
+          "p95_fora_worker_s": 0.68
+        },
+        "GET /entrar/ 200": {
+          "amostras": 99,
+          "p95_cliente_s": 0.328,
+          "p95_worker_s": 0.007,
+          "p95_fora_worker_s": 0.324
+        },
+        "GET /guia/ 200": {
+          "amostras": 95,
+          "p95_cliente_s": 36.312,
+          "p95_worker_s": 0.017,
+          "p95_fora_worker_s": 36.301
+        },
+        "GET /mfa/ 200": {
+          "amostras": 100,
+          "p95_cliente_s": 34.437,
+          "p95_worker_s": 0.016,
+          "p95_fora_worker_s": 34.424
+        },
+        "POST /entrar/ 302": {
+          "amostras": 100,
+          "p95_cliente_s": 34.906,
+          "p95_worker_s": 0.981,
+          "p95_fora_worker_s": 34.126
+        },
+        "POST /mfa/ 200": {
+          "amostras": 5,
+          "p95_cliente_s": 38.329,
+          "p95_worker_s": 0.817,
+          "p95_fora_worker_s": 37.596
+        },
+        "POST /mfa/ 302": {
+          "amostras": 95,
+          "p95_cliente_s": 35.203,
+          "p95_worker_s": 1.015,
+          "p95_fora_worker_s": 34.404
+        }
+      }
+    }
+  },
+  "memoria": "Não coletada: encerramento após jornadas incompletas."
+}

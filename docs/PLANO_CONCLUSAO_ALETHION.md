@@ -302,6 +302,10 @@ duas sequências sintéticas em Compose descartável. As 100 jornadas simultâne
 concluíram nas duas rajadas, com P95 acima de 75 segundos. A causa da espera,
 a capacidade sustentada e a comparação controlada de configurações continuam
 pendentes; o resultado não representa a universidade.
+Uma rodada posterior instrumentada concluiu 95 de 100 jornadas, com cinco
+retornos ao MFA após dois ou mais períodos até a resposta. A maior parte do P95
+de algumas requisições ocorreu fora do tempo registrado pelo worker, sem localizar
+a espera ou provar a causa dos retornos. Veja o mesmo relatório de carga.
 
 ## Etapa 7 — Interface, marca e documentação
 

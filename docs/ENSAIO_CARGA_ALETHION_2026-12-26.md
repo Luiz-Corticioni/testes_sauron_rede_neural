@@ -44,3 +44,28 @@ cada sequência. Não foram avaliados TLS, SMTP, rede institucional, múltiplos 
 dados representativos ou carga mista de importação e simulação. Próximos ensaios
 devem correlacionar tempos de cliente e servidor e variar configurações em
 rodadas repetidas antes de ajustar limites ou controles.
+
+## Rodada instrumentada posterior
+
+Com o código `9eec942`, um novo Compose descartável manteve uma CPU, 512 MiB,
+um worker e duas threads, mas registrou método, rota, estado, duração do worker
+e identificador efêmero apenas para correlação. Em 100 jornadas simultâneas,
+95 concluíram e cinco retornaram ao formulário de MFA; o P95 de todas as jornadas
+foi 78,781 s. As cinco respostas inesperadas chegaram dois ou mais períodos TOTP
+após a geração do código. Isso é compatível com atraso, mas não identifica o
+instante exato da verificação nem prova a causa de cada retorno.
+
+Das 685 requisições medidas pelo cliente, 684 foram pareadas e uma foi marcada
+inconsistente; três linhas de log não eram válidas para correlação. Para POST de
+senha bem-sucedido, o P95 foi 34,906 s no cliente, 0,981 s no worker e 34,126 s
+na diferença por requisição. Para o POST de MFA com retorno ao formulário, o P95
+da diferença foi 37,596 s em apenas cinco amostras. Essa diferença pode incluir
+cliente, transporte e espera antes do worker; não identifica uma fila específica.
+Não se somam percentis de etapas distintas.
+
+Os [agregados sanitizados](resultados/carga-instrumentada-2026-12-26.json) não
+contêm contas, códigos ou identificadores individuais. Como a rodada terminou
+com jornadas incompletas, o script encerrou antes de coletar o pico de memória.
+Os registros individuais e recursos descartáveis foram removidos. Uma rodada
+instrumentada isolada não comprova capacidade nem justifica reduzir a segurança
+do MFA; é necessário comparar configurações e repetir os ensaios.
