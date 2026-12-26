@@ -413,9 +413,9 @@ Windows/SQLite; a menção histórica aos PDFs foi preservada.
 Na base `bc6b50b`, a suíte Django local no Windows/SQLite executou 1.112
 testes, com 24 ignorados e nenhuma falha; passaram também `check`,
 `makemigrations --check --dry-run`, Ruff e os 17 scripts JavaScript `testar_*.cjs`.
-No [CI dessa base](https://github.com/Luiz-Corticioni/testes_sauron_rede_neural/actions/runs/51962184615),
-as validações Windows, Ubuntu e PostgreSQL passaram; o job de imagem ainda estava
-em execução ao registrar este resultado. O Docker local estava indisponível.
+O [CI dessa base](https://github.com/Luiz-Corticioni/testes_sauron_rede_neural/actions/runs/51962184615)
+terminou com sucesso, incluindo validações Windows, Ubuntu, PostgreSQL e imagem.
+O Docker local estava indisponível durante o ensaio local.
 Este ensaio não substitui a verificação do CI da versão final, nem recuperação
 independente, ensaio de carga representativa ou homologação externa.
 
