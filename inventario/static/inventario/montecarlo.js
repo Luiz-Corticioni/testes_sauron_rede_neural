@@ -259,9 +259,13 @@ document.addEventListener("DOMContentLoaded", () => {
       status.dataset.erro = "1";
       return;
     }
-    porId("mc-3d-conteudo").hidden = false;
-    document.dispatchEvent(new CustomEvent("sauron:superficie", {detail:r.superficie_visual}));
-    porId("mc-3d-status").textContent = "Superfície atualizada com as amostras após as correções selecionadas.";
+    // O componente gráfico cancela o evento somente após validar e desenhar o resultado.
+    const superficie = new CustomEvent("sauron:superficie", {detail:r.superficie_visual, cancelable:true});
+    document.dispatchEvent(superficie);
+    porId("mc-3d-conteudo").hidden = !superficie.defaultPrevented;
+    porId("mc-3d-status").textContent = superficie.defaultPrevented
+      ? "Superfície atualizada com as amostras após as correções selecionadas."
+      : "Visualização 3D indisponível ou incompatível com este resultado. Recarregue a página e tente novamente.";
     const a = r.antes, d = r.depois;
     porId("mc-kpi-media").textContent = moeda(a.media);
     porId("mc-kpi-p95").textContent = moeda(a.P95);

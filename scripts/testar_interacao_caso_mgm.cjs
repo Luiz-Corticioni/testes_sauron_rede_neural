@@ -44,7 +44,7 @@ ids['caso-3d-restaurar'].emitir('click');
 assert.equal(ids['caso-3d-dias'].value, 10);
 assert.equal(ids['caso-3d-reducao'].value, 25);
 documento.emitir('sauron:superficie', {detail: {...dados, moeda:'R$', dias_base:30, fixo:0,
-  selecionado:{dias:30, reducao:0}}});
+  selecionado:{dias:30, reducao:0}}, preventDefault() {}});
 assert.equal(ids['caso-3d-dias'].value, 30);
 assert.match(ids['caso-3d-leitura'].textContent, /média R\$ 100 mi/);
 ids['caso-3d-reducao'].value = 50;

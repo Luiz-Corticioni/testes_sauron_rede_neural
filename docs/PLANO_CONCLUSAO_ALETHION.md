@@ -216,6 +216,21 @@ seis scripts JavaScript para busca, dashboard, controles 3D, interação e WebGL
 também passaram. O PostgreSQL de teste usou conexão local sem TLS. São testes
 automatizados e não substituem inspeção visual, calibração ou dados autorizados.
 
+O painel 3D do inventário agora só é exibido como atualizado quando o
+componente gráfico valida a estrutura e conclui o desenho; sem confirmação,
+fica oculto com aviso, enquanto os indicadores continuam acessíveis. Os testes
+JavaScript cobrem dados inválidos, renderizador ausente, controles antes de dados
+e recuperação após nova resposta. Em navegador local com SQLite fictício, a
+árvore acessível confirmou o cálculo Aurora conturbada, redução de 50%, câmera
+de topo e retorno, além da redução e retorno em MGM. A captura do navegador
+retornou imagem preta, portanto não houve inspeção visual confiável do desenho.
+Após essa passagem, foram acrescentadas verificações dos extremos dos eixos e
+da ordem dos percentis, cobertas pelos testes JavaScript, sem nova inspeção no
+navegador.
+Passaram seis scripts JavaScript e 38 testes Django dirigidos em SQLite; a
+verificação PostgreSQL desta alteração depende do CI, pois o Docker local estava
+indisponível. Isso não valida aparência, calibração nem outros navegadores.
+
 O núcleo agora recusa explicitamente mapas de probabilidades ou sorteios com
 tipo ou chave inválidos e IDs de incidência vazios, em vez de propagar exceções
 internas. Foram executados 41 testes do núcleo, modelo v2, integração e cenários

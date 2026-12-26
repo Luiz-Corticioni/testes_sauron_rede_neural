@@ -40,6 +40,8 @@ const document = {
 const codigo = fs.readFileSync(path.join(__dirname, '../inventario/static/inventario/caso_mgm_3d.js'), 'utf8');
 vm.runInNewContext(codigo, { document, window: { SauronMGM3D: matematica }, Intl, Math,
   fetch() { throw new Error('Interação não deve chamar a rede.'); } });
+elementos['caso-3d-restaurar'].disparar('click');
+elementos['caso-3d-dias'].disparar('input');
 
 function superficie(moeda) {
   return { moeda, fixo: 0, dias_base: 30, dias: [0, 30], reducoes: [0, 100],
@@ -50,7 +52,9 @@ function superficie(moeda) {
 
 const dados = superficie('R$');
 const amostras = [...dados.amostras_ordenadas];
-ouvintes['sauron:superficie']({ detail: dados });
+let aceito = false;
+ouvintes['sauron:superficie']({ detail: dados, preventDefault() { aceito = true; } });
+assert.equal(aceito, true);
 assert(textosGrafico.includes('R$ 0 mi'));
 assert(textosGrafico.includes('R$ 3 mi'));
 assert(!textosGrafico.includes('US$ 0 mi'));
@@ -74,7 +78,14 @@ assert.equal(elementos['caso-3d-metrica'].value, 'media');
 assert.equal(botoes[0].atributos['aria-pressed'], 'true');
 assert.deepEqual(dados.amostras_ordenadas, amostras);
 textosGrafico.length = 0;
-ouvintes['sauron:superficie']({ detail: superficie('US$') });
+ouvintes['sauron:superficie']({ detail: superficie('US$'), preventDefault() {} });
 assert(textosGrafico.includes('US$ 0 mi'));
 assert(textosGrafico.includes('US$ 3 mi'));
+for (const invalido of [undefined, {...dados, dias: []}, {...dados, p95: [[0]]},
+  {...dados, dias: [0, 10]}, {...dados, amostras_ordenadas: [2, 1]},
+  {...dados, media_referencia: NaN}, {...dados, p5_referencia: 4}]) {
+  aceito = false;
+  ouvintes['sauron:superficie']({detail: invalido, preventDefault() { aceito = true; }});
+  assert.equal(aceito, false);
+}
 console.log('OK: controles, amostras existentes e unidades do laboratório visual.');

@@ -21,12 +21,13 @@ parametros.dados = {C_min:"1", C_moda:"2", C_max:"3", I_min:"1", I_moda:"2", I_m
   A_min:"1", A_moda:"2", A_max:"3", n:"100", seed:"42", teto:"", exposicao_internet:"1", exposicao_interna:"1"};
 laboratorio.elements = {incidencias:no("incidencias")};
 contexto.dados = {custo_hora:"1000", recuperacao:"2000", horas_min:"4", horas_moda:"8", horas_max:"24"};
-let temporizador, resposta, corpoEnviado, historicoResposta, contador = 0, falhaGravacao = false, tentativasGravacao = 0;
+let temporizador, resposta, corpoEnviado, historicoResposta, contador = 0, falhaGravacao = false, tentativasGravacao = 0, rendererDisponivel = true;
 const abrirHistorico = no("abrir-historico");
 abrirHistorico.dataset = {url:"/historico", id:"17"};
 const ambiente = {
-  CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
-  document: {dispatchEvent: evento => { ambiente.ultimoEvento = evento; }, addEventListener: (evento, fn) => { if (evento === "DOMContentLoaded") fn(); }, getElementById:no,
+  CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; this.defaultPrevented = false; }
+    preventDefault() { this.defaultPrevented = true; } },
+  document: {dispatchEvent: evento => { ambiente.ultimoEvento = evento; if (rendererDisponivel && evento.detail) evento.preventDefault(); }, addEventListener: (evento, fn) => { if (evento === "DOMContentLoaded") fn(); }, getElementById:no,
     querySelectorAll: seletor => seletor === ".mc-ab-carregar" ? [abrirHistorico] : [],
     createElement: () => no(`criado-${contador++}`), createElementNS: () => no(`criado-${contador++}`),
     createDocumentFragment: () => no(`criado-${contador++}`)},
@@ -95,6 +96,23 @@ assert.equal(no("mc-contexto-aplicar").disabled, true);
   assert.deepEqual(corpoEnviado.incidencias_corrigidas, ["INC-0001", "INC-0002"]);
   assert.equal(ambiente.ultimoEvento.type, "sauron:superficie");
   assert.equal(ambiente.ultimoEvento.detail.teste, true);
+  assert.equal(no("mc-3d-conteudo").hidden, false);
+  rendererDisponivel = false;
+  parametros.eventos.submit({preventDefault(){}});
+  await temporizador();
+  assert.equal(no("mc-3d-conteudo").hidden, true);
+  assert.match(no("mc-3d-status").textContent, /indisponível ou incompatível/);
+  assert.match(no("mc-kpi-media").textContent, /12\.000/);
+  rendererDisponivel = true;
+  const superficieOriginal = resposta.superficie_visual;
+  resposta = {...resposta, superficie_visual: undefined};
+  parametros.eventos.submit({preventDefault(){}});
+  await temporizador();
+  assert.equal(no("mc-3d-conteudo").hidden, true);
+  assert.match(no("mc-3d-status").textContent, /indisponível ou incompatível/);
+  resposta = {...resposta, superficie_visual: superficieOriginal};
+  parametros.eventos.submit({preventDefault(){}});
+  await temporizador();
   assert.equal(no("mc-3d-conteudo").hidden, false);
   assert.match(no("mc-kpi-media").textContent, /12\.000/);
   assert.match(no("mc-kpi-p95").textContent, /20\.000/);

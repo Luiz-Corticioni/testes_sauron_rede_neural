@@ -13,8 +13,9 @@
   if (!tela || !controle || !dias || !reducao || !metrica || !leitura || !volta || !diasValor || !reducaoValor || !matematica) return;
   const c = tela.getContext('2d');
   if (!c) return;
-  let dados;
-  try { dados = bloco ? JSON.parse(bloco.textContent) : null; } catch (_) { dados = null; }
+  let iniciais;
+  try { iniciais = bloco ? JSON.parse(bloco.textContent) : null; } catch (_) { iniciais = null; }
+  let dados = null;
 
   const formatos = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
   const moeda = valor => formatos.format(valor);
@@ -146,7 +147,7 @@
     c.fillStyle = '#fff5df'; textos.forEach((texto, i) => c.fillText(texto, 900 - largura, 60 + i * 22));
   }
   function desenharDistribuicao() {
-    if (!painelDistribuicao || !resumoDistribuicao || !tabelaDistribuicao) return;
+    if (!dados || !painelDistribuicao || !resumoDistribuicao || !tabelaDistribuicao) return;
     const grafico = painelDistribuicao.getContext('2d');
     if (!grafico) return;
     const r = Number(reducao.value), duracoes = [0, 5, 10, 20, 30], amostras = dados.amostras_ordenadas;
@@ -174,6 +175,7 @@
     }));
   }
   function desenhar() {
+    if (!dados) return;
     const d = Number(dias.value), r = Number(reducao.value);
     diasValor.textContent = `${moeda(d)} dias`; reducaoValor.textContent = `${moeda(r)}%`;
     leitura.textContent = `Ponto explorado: média ${dados.moeda || 'US$'} ${moeda(perda(dados.media_referencia, d, r))} mi; P5 ${dados.moeda || 'US$'} ${moeda(perda(dados.p5_referencia, d, r))} mi; P95 ${dados.moeda || 'US$'} ${moeda(perda(dados.p95_referencia, d, r))} mi; ${moeda(excedencia(d, r) * 100)}% acima de ${dados.moeda || 'US$'} ${moeda(dados.limiar)} mi. Sem incluir o custo do controle.`;
@@ -192,6 +194,7 @@
   [dias, reducao, metrica].forEach(elemento => elemento.addEventListener('input', desenhar));
   reducao.addEventListener('input', desenharDistribuicao);
   volta.addEventListener('click', () => {
+    if (!dados) return;
     dias.value = dados.selecionado.dias; reducao.value = dados.selecionado.reducao; metrica.value = 'media'; selecionarCamera('isometrica'); desenharDistribuicao();
   });
   botoesCamera.forEach(botao => botao.addEventListener('click', () => selecionarCamera(botao.dataset.camera)));
@@ -224,8 +227,22 @@
     arrasto = null;
   });
   ['pointercancel', 'lostpointercapture'].forEach(nome => tela.addEventListener(nome, () => { arrasto = null; }));
+  function superficieValida(s) {
+    if (!s || !Array.isArray(s.dias) || s.dias.length < 2 || !Array.isArray(s.reducoes) || s.reducoes.length < 2 ||
+        !Array.isArray(s.amostras_ordenadas) || !s.amostras_ordenadas.length || !s.selecionado) return false;
+    const crescente = (valores, minimo, maximo) => valores.every((v, i) => Number.isFinite(v) && v >= minimo && v <= maximo && (i === 0 || v > valores[i - 1]));
+    const numeros = [s.fixo, s.media_referencia, s.p5_referencia, s.p95_referencia, s.limiar, s.selecionado.dias, s.selecionado.reducao];
+    if (!numeros.every(Number.isFinite) || s.fixo < 0 || s.fixo > 1 || s.media_referencia < 0 || s.p5_referencia < 0 ||
+        s.p95_referencia < s.p5_referencia || s.limiar < 0 || s.selecionado.dias < 0 || s.selecionado.dias > 30 ||
+        s.selecionado.reducao < 0 || s.selecionado.reducao > 100 || (s.dias_base !== undefined && (!Number.isFinite(s.dias_base) || s.dias_base <= 0)) ||
+        !crescente(s.dias, 0, 30) || s.dias[0] !== 0 || s.dias[s.dias.length - 1] !== 30 ||
+        !crescente(s.reducoes, 0, 100) || s.reducoes[0] !== 0 || s.reducoes[s.reducoes.length - 1] !== 100) return false;
+    if (!s.amostras_ordenadas.every((v, i) => Number.isFinite(v) && v >= 0 && (i === 0 || v >= s.amostras_ordenadas[i - 1]))) return false;
+    return [s.valores, s.p95].every(matriz => Array.isArray(matriz) && matriz.length === s.reducoes.length &&
+      matriz.every(linha => Array.isArray(linha) && linha.length === s.dias.length && linha.every(v => Number.isFinite(v) && v >= 0)));
+  }
   function atualizar(novos) {
-    if (!novos || !novos.valores || !novos.p95 || !novos.amostras_ordenadas || !novos.selecionado) return;
+    if (!superficieValida(novos)) return false;
     dados = novos;
     maximo = Math.max(1, ...dados.p95.flat(), ...dados.valores.flat());
     dias.value = dados.selecionado.dias;
@@ -235,7 +252,8 @@
     if (legenda) legenda.textContent = `Cor: cenários acima de ${dados.moeda || 'US$'} ${moeda(dados.limiar)} mi`;
     desenhar();
     desenharDistribuicao();
+    return true;
   }
-  document.addEventListener('sauron:superficie', evento => atualizar(evento.detail));
-  if (dados) atualizar(dados);
+  document.addEventListener('sauron:superficie', evento => { if (atualizar(evento.detail)) evento.preventDefault(); });
+  if (bloco && !atualizar(iniciais) && statusRenderizador) statusRenderizador.textContent = 'Visualização indisponível: dados da superfície incompatíveis.';
 })();
