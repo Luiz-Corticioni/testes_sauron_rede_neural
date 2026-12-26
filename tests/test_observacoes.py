@@ -123,6 +123,23 @@ class FluxoObservacoes(BancoTeste):
         return {"fonte": "scanner-laboratorio", "versao": "1.0", "observado_em": (timezone.now()-timedelta(days=1)).isoformat(),
                 "confianca": "MEDIA", "usuario": self.usuario}
 
+    def test_fixture_publica_openvas_extrai_lista_de_cves_sem_mutar_incidencias(self):
+        bruto = (Path(__file__).parent / 'fixtures' / 'openvas_publico_83ed119.csv').read_bytes()
+        self.assertEqual(hashlib.sha256(bruto).hexdigest(), '4ff858e7a9d2bfe3d60cb8a95cec357936711ae2e87ccc82a0ecd349edf0d29a')
+        antes = list(Incidencia.objects.values_list('pk', 'status'))
+        meta = self.meta() | {'fonte': 'fixture-openvas'}
+        previa = preparar('openvas', bruto, **meta)
+        self.assertEqual((len(previa['itens']), previa['ignorados']), (93, 0))
+        self.assertEqual(len({item['dados']['cve'] for item in previa['itens']}), 93)
+        self.assertIn('CVE-2025-36350', {item['dados']['cve'] for item in previa['itens']})
+        self.assertTrue(all(set(item['dados']) == {'cve', 'host', 'plugin', 'porta', 'protocolo', 'severidade_declarada'}
+                            for item in previa['itens']))
+        self.assertFalse(ObservacaoImportada.objects.exists())
+        self.assertEqual(importar('openvas', bruto, **meta)['novos'], 93)
+        self.assertEqual(importar('openvas', bruto, **meta)['repetidos'], 93)
+        self.assertEqual(ObservacaoImportada.objects.filter(formato='openvas').count(), 93)
+        self.assertEqual(list(Incidencia.objects.values_list('pk', 'status')), antes)
+
     def test_fixtures_publicas_trivy_e_grype_sao_observacoes_idempotentes(self):
         exemplos = (
             ('trivy', 'trivy_publico_e1fd17a.json', 'df62b2a1173b75dfa593da157e0cd5e2fffa5cf476cf7d422a416120b66019c5', {'CVE-2019-18224'}),

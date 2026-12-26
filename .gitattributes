@@ -9,3 +9,4 @@ tests/fixtures/trivy_publico_e1fd17a.json -text
 tests/fixtures/cyclonedx_16_publico_28ab4d5.json -text
 tests/fixtures/cyclonedx_16_publico_1074614.json -text
 tests/fixtures/cyclonedx_16_syft_34cc8f9.json -text
+tests/fixtures/openvas_publico_83ed119.csv -text

@@ -138,6 +138,11 @@ importação; outro exemplo OpenVEX com subcomponentes é recusado explicitament
 pois esse perfil não é suportado. Faltam exemplos públicos ou arquivos reais
 autorizados para outros perfis. Esses testes não demonstram compatibilidade
 universal ou homologação externa.
+Uma fixture pública de OpenVAS do DefectDojo, fixada por commit e hash com
+licença incluída, contém uma linha com 93 CVEs. Prévia, importação e repetição
+foram verificadas sem modificar incidências. Passaram 29 testes de observações
+em cada banco descartável. O exemplo não substitui exportações reais autorizadas
+nem demonstra compatibilidade com todas as versões ou formatos de OpenVAS.
 
 ## Etapa 3 — Fontes e conectores
 
