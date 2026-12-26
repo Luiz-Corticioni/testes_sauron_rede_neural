@@ -59,7 +59,7 @@ class GuardaRestauracao(SimpleTestCase):
 class RestauracaoPostgres(BancoTransacionalTeste):
     def test_backup_postgres_restaura_diretamente_e_reverte_cadeia_adulterada(self):
         from inventario.infraestrutura.backup import backup_sqlite
-        from inventario.infraestrutura.auditoria import verificar_cadeia
+        from inventario.infraestrutura.auditoria import registrar_evento, verificar_cadeia
         from inventario.infraestrutura.ancoras import ancorar
         from inventario.models import ComparacaoMonteCarlo, Sala
 
@@ -79,8 +79,12 @@ class RestauracaoPostgres(BancoTransacionalTeste):
                 identificador = ativo.pk
                 ancorar()
                 shutil.copyfile(origem_ancora, copia_ancora)
+                ancora_anterior = copia_ancora.read_bytes()
                 backup = backup_sqlite()
                 backup_versionado = backup_sqlite(versionado=True)
+                registrar_evento('ENSAIO_POSTERIOR', 'Ensaio', '1')
+                ancorar()
+                ancora_posterior = origem_ancora.read_bytes()
                 envelope = json.loads(Fernet(chave).decrypt(backup_versionado.read_bytes()))
                 envelope['migracoes'].append(['inventario', '9999_inexistente'])
                 versao_incompativel = Path(pasta) / 'migracoes-incompativeis.fernet'
@@ -111,10 +115,13 @@ class RestauracaoPostgres(BancoTransacionalTeste):
                         envelope_ancora = json.loads(copia_ancora.read_text(encoding='utf-8'))
                         envelope_ancora['hash'] = '0' * 64
                         copia_ancora.write_text(json.dumps(envelope_ancora) + '\n', encoding='utf-8')
-                        self.assertFalse(verificar_cadeia()['integra'])
+                        self.assertEqual(verificar_cadeia()['ancora'], 'assinatura de âncora inválida')
                         copia_ancora.unlink()
+                        self.assertEqual(verificar_cadeia()['ancora'], 'ausente')
+                        copia_ancora.write_bytes(ancora_posterior)
+                        self.assertEqual(verificar_cadeia()['ancora'], 'truncamento ou divergência de âncora')
                         self.assertFalse(verificar_cadeia()['integra'])
-                        shutil.copyfile(origem_ancora, copia_ancora)
+                        copia_ancora.write_bytes(ancora_anterior)
                         self.assertTrue(verificar_cadeia()['integra'])
                     comparacao = ComparacaoMonteCarlo.objects.get()
                     self.assertEqual(comparacao.documento['alternativas']['A']['seed'], 42)

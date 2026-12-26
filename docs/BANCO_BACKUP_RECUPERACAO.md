@@ -69,6 +69,10 @@ suportados; não é um dump nativo PostgreSQL nem um backup do volume inteiro.
 
 Proteja separadamente chaves e cópias, limite o acesso e teste a recuperação.
 O sucesso do comando e a comparação de bytes não substituem uma restauração.
+Uma âncora posterior ao backup pode apontar registros que o banco restaurado não
+contém e, corretamente, gerar divergência. Preserve a âncora e as cópias, apure
+o período ausente e avalie a recuperação com o responsável; não descarte a
+âncora posterior para fazer a verificação parecer bem-sucedida.
 O formato histórico não registra a revisão das migrações; o formato opcional v2
 inclui os nomes das migrações. Restauradores antigos não reconhecem v2. Não
 descarte backups existentes ao adotar o novo formato.

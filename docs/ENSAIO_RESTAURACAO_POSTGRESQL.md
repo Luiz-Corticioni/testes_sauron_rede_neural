@@ -116,6 +116,12 @@ em PostgreSQL 16 descartável; em SQLite passaram três e dois foram ignorados p
 exigirem PostgreSQL. O arquivo de âncora e o backup estavam no mesmo host e o
 teste não demonstra armazenamento independente ou recuperação integral.
 
+O ensaio também criou um evento e uma âncora depois do backup. Quando essa
+âncora posterior foi conferida contra o banco restaurado, a verificação apontou
+divergência. Isso é esperado se o backup não contém a história posterior: não
+descarte nem substitua uma âncora posterior para ocultar a divergência. Preserve
+as cópias, identifique o período ausente e avalie a recuperação com o responsável.
+
 Um backup cifrado gerado a partir de PostgreSQL foi restaurado em outro banco
 PostgreSQL descartável usando o fluxo anterior, com SQLite intermediário. O resultado continha 30 ativos, 8 vulnerabilidades,
 32 incidências, 8 observações EPSS e 134 registros de auditoria; a cadeia estava
