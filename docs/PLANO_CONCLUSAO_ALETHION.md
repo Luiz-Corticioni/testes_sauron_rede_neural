@@ -321,6 +321,9 @@ compilaram e 42 testes de interface, relatórios e MGM passaram no Windows e no
 Linux com SQLite. Mensagens geradas pelo código, CLI e outros documentos ainda
 precisam de revisão; identificadores técnicos e formatos históricos preservam
 o nome legado para compatibilidade.
+Também foram atualizadas duas orientações web geradas pelo código; 25 testes de
+comparação CVSS e interface passaram em Windows/SQLite. O valor `servico` da API
+de saúde e os textos de integrações externas não foram alterados nesta etapa.
 
 ## Etapa 8 — Fechamento técnico e publicação
 

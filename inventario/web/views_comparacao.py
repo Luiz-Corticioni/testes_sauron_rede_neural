@@ -23,7 +23,7 @@ class ComparacaoForm(forms.Form):
         required=False,
         max_length=2048,
         widget=forms.Textarea(attrs={"rows": 3}),
-        help_text="Se vazio, usa o vetor 3.1 da NVD. Cole somente as oito métricas base; o cálculo é feito pelo Sauron.",
+        help_text="Se vazio, usa o vetor 3.1 da NVD. Cole somente as oito métricas base; o cálculo é feito pelo Alethion.",
     )
     atualizar = forms.BooleanField(
         label="Atualizar pela internet",

@@ -7,7 +7,7 @@ GLOSSARIO = [
     ),
     (
         "CVSS 3.1 e 4.0",
-        "Notas de gravidade de 0 a 10, com métodos diferentes. O Sauron calcula a base 3.1 pelo vetor; a nota 4.0 vem da NVD e mantém o publicador. Diferença de nota não é probabilidade de ataque.",
+        "Notas de gravidade de 0 a 10, com métodos diferentes. O Alethion calcula a base 3.1 pelo vetor; a nota 4.0 vem da NVD e mantém o publicador. Diferença de nota não é probabilidade de ataque.",
     ),
     (
         "Vetor CVSS",
