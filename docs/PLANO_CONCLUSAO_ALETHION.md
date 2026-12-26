@@ -330,6 +330,12 @@ Outro ensaio restaurou um backup cifrado versionado em banco PostgreSQL vazio e
 conferiu alias, revisão e cópia local de um arquivo fictício. Como os bancos e a
 cópia estavam no mesmo host, recuperação integral e independência de backups
 continuam pendentes.
+Um teste automatizado posterior verificou a cópia de uma âncora externa após
+restauração PostgreSQL: cópia válida passou; âncora ausente ou adulterada foi
+recusada quando obrigatória. Cinco testes do módulo passaram em PostgreSQL;
+três passaram e dois foram ignorados em SQLite. O teste não demonstra recuperação
+de arquivos, configuração ou chaves em armazenamento independente. Consulte
+[restauração](ENSAIO_RESTAURACAO_POSTGRESQL.md).
 
 O [ensaio de carga de 26/12](ENSAIO_CARGA_ALETHION_2026-12-26.md) executou
 duas sequências sintéticas em Compose descartável. As 100 jornadas simultâneas

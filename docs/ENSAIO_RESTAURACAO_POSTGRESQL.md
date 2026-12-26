@@ -107,6 +107,15 @@ físico, os arquivos externos nem quem criou o backup; não substitui restauraç
 
 ## Evidências — 01/12/2026
 
+Em ensaio automatizado posterior, um backup versionado de PostgreSQL foi
+restaurado em banco de teste após copiar separadamente uma âncora de auditoria.
+A cadeia com a cópia da âncora passou na verificação; adulterar seu hash ou
+remover a cópia causou rejeição quando a âncora era obrigatória. A reposição da
+cópia original restabeleceu a verificação. Os cinco testes deste módulo passaram
+em PostgreSQL 16 descartável; em SQLite passaram três e dois foram ignorados por
+exigirem PostgreSQL. O arquivo de âncora e o backup estavam no mesmo host e o
+teste não demonstra armazenamento independente ou recuperação integral.
+
 Um backup cifrado gerado a partir de PostgreSQL foi restaurado em outro banco
 PostgreSQL descartável usando o fluxo anterior, com SQLite intermediário. O resultado continha 30 ativos, 8 vulnerabilidades,
 32 incidências, 8 observações EPSS e 134 registros de auditoria; a cadeia estava
