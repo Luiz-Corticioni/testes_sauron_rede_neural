@@ -8,6 +8,10 @@ from .base import BancoTeste
 
 
 class AuditoriaRevisada(BancoTeste):
+    def test_pagina_esclarece_o_limite_da_ancora(self):
+        pagina = self.client.get('/auditoria/')
+        self.assertContains(pagina, 'Uma âncora local válida pode cobrir somente parte da cadeia')
+
     def test_producao_exige_ancora_e_arquivo_vazio_falha(self):
         caminho = settings.DATA_DIR / "ancoras.jsonl"
         with override_settings(SAURON_AUDIT_ANCHOR_PATH=caminho, SAURON_EXIGIR_ANCORA=True):

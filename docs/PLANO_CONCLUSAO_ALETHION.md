@@ -351,6 +351,11 @@ recusada quando obrigatória. Cinco testes do módulo passaram em PostgreSQL;
 três passaram e dois foram ignorados em SQLite. O teste não demonstra recuperação
 de arquivos, configuração ou chaves em armazenamento independente. Consulte
 [restauração](ENSAIO_RESTAURACAO_POSTGRESQL.md).
+Na tela de auditoria, o resultado distingue elo rompido de falha ou ausência de
+âncora e esclarece que uma âncora local válida pode cobrir somente um prefixo.
+Sete testes Django de auditoria passaram em SQLite e um teste JavaScript cobre os
+estados, falha de conexão e reativação do botão; a verificação em PostgreSQL e
+o CI do commit correspondente devem ser conferidos separadamente.
 Um [ensaio separado](ENSAIO_RECUPERACAO_SEPARADA_LOCAL.md) restaurou o backup
 em outro contêiner PostgreSQL após remover a origem fictícia, conferindo âncora,
 arquivo, configuração de teste, usuário, permissão e TOTP. Origem, cópia e

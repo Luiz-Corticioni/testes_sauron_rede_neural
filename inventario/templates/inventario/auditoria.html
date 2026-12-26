@@ -4,7 +4,7 @@
 {% block content %}
 <section class="panel">
   <h1>Trilha de auditoria</h1>
-  <p>Os hashes detectam mudanças nos elos registrados. A verificação não impede SQL direto.</p>
+  <p>Os hashes detectam mudanças nos elos registrados. A verificação não impede SQL direto. Uma âncora local válida pode cobrir somente parte da cadeia e não comprova que a cópia independente seja a mais recente.</p>
   <button class="button" id="verify-audit" type="button">Verificar integridade da cadeia</button>
   <p id="audit-result" role="status" aria-live="polite"></p>
   <div class="table-wrap"><table>
