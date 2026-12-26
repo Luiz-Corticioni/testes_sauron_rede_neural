@@ -410,6 +410,15 @@ Windows/SQLite; a menção histórica aos PDFs foi preservada.
 
 **Prioridade:** essencial. **Depende das etapas 1–7.**
 
+Na base `bc6b50b`, a suíte Django local no Windows/SQLite executou 1.112
+testes, com 24 ignorados e nenhuma falha; passaram também `check`,
+`makemigrations --check --dry-run`, Ruff e os 17 scripts JavaScript `testar_*.cjs`.
+No [CI dessa base](https://github.com/Luiz-Corticioni/testes_sauron_rede_neural/actions/runs/51962184615),
+as validações Windows, Ubuntu e PostgreSQL passaram; o job de imagem ainda estava
+em execução ao registrar este resultado. O Docker local estava indisponível.
+Este ensaio não substitui a verificação do CI da versão final, nem recuperação
+independente, ensaio de carga representativa ou homologação externa.
+
 **Correção local de CI Windows:** a suíte reproduziu `WinError 32` ao limpar
 SQLite restaurado: o contexto de `sqlite3.connect()` encerra a transação, mas
 não fecha a conexão. Os testes de leitura de backups passaram a fechá-la
