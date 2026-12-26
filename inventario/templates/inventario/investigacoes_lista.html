@@ -1,5 +1,5 @@
 {% extends 'inventario/base.html' %}
-{% block title %}Investigações · Sauron{% endblock %}
+{% block title %}Investigações · Alethion{% endblock %}
 {% block content %}
 <section class="page-heading"><div><span class="kicker">TRIAGEM</span><h1>Investigações da incidência {{ incidencia.pk }}</h1><p>Investigações são registros humanos; abrir uma investigação não confirma um ataque nem altera a incidência.</p></div></section>
 <article class="panel"><h2>Contexto</h2><p>Ativo: <a href="{% url 'detalhe_ativo' incidencia.ativo_id %}">{{ incidencia.ativo.nome }}</a> · Vulnerabilidade: {{ incidencia.vulnerabilidade.cve_id|default:incidencia.vulnerabilidade_id }} · Estado: {{ incidencia.get_status_display }}</p><p><a href="{% url 'fila_decisoes' %}?incidencia={{ incidencia.pk|urlencode }}">Consultar esta incidência na fila</a>. A fila não inclui incidências corrigidas; um resultado vazio não comprova que a incidência deixou de existir. Outros filtros anteriores, como serviço, não são preservados neste retorno.</p></article>

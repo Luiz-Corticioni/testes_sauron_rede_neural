@@ -1,5 +1,5 @@
 {% extends "inventario/base.html" %}
-{% block title %}Ativos — Sauron{% endblock %}
+{% block title %}Ativos — Alethion{% endblock %}
 {% block content %}
 <section class="page-heading"><div><span class="kicker">OBJETOS DO DOMÍNIO</span><h1>Ativos de TI</h1><p>IDs, hostnames e alocação seguem regras verificáveis.</p></div>{% if perms.inventario.add_ativo %}<a class="button" href="{% url 'criar_ativo' %}">Novo ativo</a>{% endif %}</section>
 <form class="panel filters" method="get"><label for="busca">Buscar</label><input id="busca" name="q" value="{{ filtros.q }}" placeholder="ID, hostname, nome ou fabricante">{% include 'inventario/filtros_ativos.html' %}<button class="button">Aplicar filtros</button><a class="text-link" href="{% url 'ativos' %}">Limpar</a></form>

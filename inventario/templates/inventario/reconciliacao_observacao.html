@@ -1,5 +1,5 @@
 {% extends 'inventario/base.html' %}
-{% block title %}Reconciliar observação — Sauron{% endblock %}
+{% block title %}Reconciliar observação — Alethion{% endblock %}
 {% block content %}<section class="page-heading"><h1>Revisar possível associação a ativo</h1></section>
 <article class="panel"><p>Observação #{{ observacao.pk }} · fonte declarada {{ observacao.identidade_fonte }} · agente {{ observacao.dados.agente_id }} · alerta observado em {{ observacao.observado_em }}.</p>
 <p>Um identificador de agente pode ser reutilizado. Fonte e agente iguais são apenas pistas: confirme a identidade e o período com evidências independentes. A decisão não altera o inventário, os alertas, as incidências ou o grafo; ela se refere a esta observação e ao ativo escolhido.</p>

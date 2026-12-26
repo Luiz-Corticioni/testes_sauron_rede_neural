@@ -314,10 +314,13 @@ continuam pendentes.
 distintos de relatórios históricos. **Arquivos:** `README.md`, `docs/README.md`,
 `GUIA_MODULOS_ALETHION.md`, templates.
 
-**Resultado local parcial:** os relatórios técnico e executivo exportados e o
-título do histórico de importações exibem Alethion. Permanecem referências
-visíveis ao nome anterior em outras telas; identificadores técnicos e formatos
-históricos ainda usam o nome legado para preservar compatibilidade.
+**Resultado local parcial:** os relatórios técnico e executivo exportados,
+títulos e textos revisados em 75 templates exibem Alethion. A referência ao
+nome anterior foi mantida na explicação dos PDFs históricos. Os 115 templates
+compilaram e 42 testes de interface, relatórios e MGM passaram no Windows e no
+Linux com SQLite. Mensagens geradas pelo código, CLI e outros documentos ainda
+precisam de revisão; identificadores técnicos e formatos históricos preservam
+o nome legado para compatibilidade.
 
 ## Etapa 8 — Fechamento técnico e publicação
 

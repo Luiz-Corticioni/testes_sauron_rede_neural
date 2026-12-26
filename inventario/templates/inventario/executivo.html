@@ -1,5 +1,5 @@
 {% extends "inventario/base.html" %}
-{% block title %}Visão executiva · Sauron{% endblock %}
+{% block title %}Visão executiva · Alethion{% endblock %}
 {% block content %}<section class="page-heading"><div><span class="kicker">DIRETORIA · 30 DIAS</span><h1>Visão executiva</h1><p>Gerado em {{ gerado_em }}. Indicadores são apoio à decisão e não substituem análise especializada.</p></div></section>
 <form method="get" class="panel"><label for="execucao">Execução FAIR guardada</label><select id="execucao" name="execucao"><option value="">Mais recente</option>{% for item in execucoes %}<option value="{{ item.pk }}" {% if item.pk == execucao_selecionada %}selected{% endif %}>#{{ item.pk }} · {{ item.premissas_snapshot.nome }} · {{ item.criado_em }}</option>{% endfor %}</select><p>São listadas as 30 execuções mais recentes e, se for mais antiga, a execução selecionada.</p><button class="button secondary">Atualizar</button></form>
 {% include "inventario/componentes/executivo_resumo.html" %}

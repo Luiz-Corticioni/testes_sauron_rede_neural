@@ -1,5 +1,5 @@
 {% extends 'inventario/base.html' %}
-{% block title %}Comparar relatórios Trivy · Sauron{% endblock %}
+{% block title %}Comparar relatórios Trivy · Alethion{% endblock %}
 {% block content %}
 <section class="page-heading"><div><span class="kicker">OBSERVAÇÕES OFFLINE</span><h1>Comparar relatórios Trivy</h1><p>Compare dois arquivos JSON SchemaVersion 2 do mesmo alvo, classe e tipo. O resultado é uma prévia sem gravação.</p></div></section>
 <article class="panel"><p>O operador precisa confirmar origem e escopo. Achados ausentes no novo relatório não comprovam correção, cobertura ou identidade do ativo. CVEs não reconhecidas são contabilizadas como ignoradas.</p>{% if habilitado %}<form method="post" enctype="multipart/form-data" class="form">{% csrf_token %}{{ form.as_p }}<button class="button" type="submit">Comparar relatórios</button></form>{% else %}<p>Importação de observações desativada no servidor.</p>{% endif %}</article>

@@ -1,5 +1,5 @@
 {% extends 'inventario/base.html' %}
-{% block title %}Observação #{{ observacao.pk }} — Sauron{% endblock %}
+{% block title %}Observação #{{ observacao.pk }} — Alethion{% endblock %}
 {% block content %}<section class="page-heading"><div><span class="kicker">EVIDÊNCIA EXTERNA</span><h1>Observação #{{ observacao.pk }}</h1></div></section>
 <article class="panel"><p>Contrato {{ observacao.versao_contrato }} · {{ observacao.formato }} · {{ observacao.tipo }}</p><p>Fonte: {{ observacao.identidade_fonte }} · versão declarada: {{ observacao.versao_fonte }} · confiança: {{ observacao.get_confianca_display }}.</p><p>Observada: {{ observacao.observado_em }} · recebida: {{ observacao.recebido_em }} · idade aproximada: {{ observacao.observado_em|timesince }}.</p><p>Identificador: {{ observacao.identificador }} · conteúdo SHA-256: {{ observacao.conteudo_sha256 }} · erro: {{ observacao.erro|default:'nenhum registrado' }}.</p><dl>{% for chave, valor in observacao.dados.items %}<dt>{{ chave }}</dt><dd>{{ valor }}</dd>{% endfor %}</dl><p>Fonte e confiança são declarações. O conteúdo não confirma aplicabilidade nem percurso de ataque.</p></article>
 {% if pode_reconciliar %}<p><a class="button secondary" href="{% url 'reconciliar_observacao' observacao.pk %}">Revisar possível associação a ativo</a></p>{% endif %}

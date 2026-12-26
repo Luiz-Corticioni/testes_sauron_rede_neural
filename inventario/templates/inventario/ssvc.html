@@ -1,5 +1,5 @@
 {% extends "inventario/base.html" %}
-{% block title %}SSVC · {{ inc.pk }} — Sauron{% endblock %}
+{% block title %}SSVC · {{ inc.pk }} — Alethion{% endblock %}
 {% block content %}
 <section class="page-heading"><div><h1>SSVC · {{ inc.pk }}</h1><p>{{ inc.ativo.hostname }} · {{ inc.vulnerabilidade.cve_id|default:inc.vulnerabilidade_id }} · {{ inc.get_status_display }}</p><p>Prioridade de uma remediação ou mitigação nesta implantação. A avaliação não altera status, aceite de risco ou SLA.</p></div></section>
 <p><a href="{% url 'incidencias' %}">Voltar às incidências</a> · <a href="{% url 'detalhe_ativo' inc.ativo_id %}">Ativo</a> · <a href="{% url 'historico_epss' inc.vulnerabilidade_id %}">EPSS e origem</a></p>

@@ -1,5 +1,5 @@
 {% extends "inventario/base.html" %}
-{% block title %}Revisão de cobertura #{{ r.pk }} — Sauron{% endblock %}
+{% block title %}Revisão de cobertura #{{ r.pk }} — Alethion{% endblock %}
 {% block content %}
 <section class="page-heading"><div><h1>Revisão #{{ r.pk }} · {{ r.get_resultado_display }}</h1><p>{{ r.ativo_id }} · {{ r.perimetro.nome }} · {{ r.tipo }} {{ r.principal }}</p></div></section>
 <p><a href="{% url 'qualidade_relacoes' %}?perimetro={{ r.perimetro_id }}&amp;tipo={{ r.tipo|urlencode }}&amp;principal={{ r.principal|urlencode }}">Consultar estado atual do recorte</a></p>

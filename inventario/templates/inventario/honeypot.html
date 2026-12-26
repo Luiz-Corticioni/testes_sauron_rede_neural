@@ -1,5 +1,5 @@
 {% extends "inventario/base.html" %}
-{% block title %}Sensores de isca — Sauron{% endblock %}
+{% block title %}Sensores de isca — Alethion{% endblock %}
 {% block content %}<section class="page-heading"><div><span class="kicker">DEMONSTRAÇÃO CONTROLADA</span><h1>Sensores de isca</h1><p>Estes dados são importados manualmente. Uma interação isolada não comprova ataque; ausência de eventos não comprova segurança.</p></div></section>
 <article class="panel"><h2>Sensores cadastrados</h2>{% if perms.inventario.view_politicaretencaohoneypot and perms.inventario.change_politicaretencaohoneypot %}<p><a href="{% url 'honeypot_retencao' %}">Configurar retenção</a></p>{% endif %}{% if perms.inventario.add_sensorhoneypot %}<a class="button" href="{% url 'honeypot_novo' %}">Cadastrar sensor</a>{% endif %}
 <div class="table-wrap"><table><caption>Sensores (até 200)</caption><thead><tr><th>Nome</th><th>Localização</th><th>Responsável</th><th>Ativo vinculado</th><th>Ambiente</th><th>Situação</th><th>Ações</th></tr></thead><tbody>

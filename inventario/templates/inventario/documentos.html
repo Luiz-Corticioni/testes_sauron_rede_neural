@@ -1,5 +1,5 @@
 {% extends "inventario/base.html" %}
-{% block title %}SBOM e VEX — Sauron{% endblock %}
+{% block title %}SBOM e VEX — Alethion{% endblock %}
 {% block content %}<section class="page-heading"><div><h1>Documentos de componentes</h1><p>Inventário declarado por aplicação/implantação. Importar não comprova instalação ou vulnerabilidade e não altera incidências confirmadas.</p></div></section>
 <p><a href="{% url 'software' %}">Software</a> · <a href="{% url 'incidencias' %}">Incidências</a> · <a href="{% url 'comparar_sbom' %}">Comparar duas SBOMs arquivadas</a></p>
 {% if perms.inventario.add_software and perms.inventario.add_incidencia %}<p><a href="{% url 'scanner_importar' %}">Importar relatório Trivy, OSV-Scanner ou Grype offline</a></p>{% endif %}<article class="panel"><p>Perfil: CycloneDX JSON 1.5/1.6 plano, com PURL e versão exatas, até 300 componentes; OpenVEX v0.2.0 por PURL exata. Até 500 pares de componente e identificador CVE, GHSA ou PYSEC e 2 MB por documento. GHSA e PYSEC não são convertidos automaticamente em CVEs ou incidências. Metadados extras ficam arquivados, sem inferência automática.</p><p>Declarações VEX são alegações externas, com autoria não autenticada pelo importador. “not_affected” e “fixed” não encerram falhas nem removem risco automaticamente. Não há consultas externas nesta página.</p></article>

@@ -1,5 +1,5 @@
 {% extends 'inventario/base.html' %}
-{% block title %}{{ servico.nome }} — Sauron{% endblock %}
+{% block title %}{{ servico.nome }} — Alethion{% endblock %}
 {% block content %}
 <section class="page-heading"><div><span class="kicker">SERVIÇO DECLARADO</span><h1>{{ servico.nome }}</h1><p>{{ servico.descricao }}</p></div><span class="pill p{{ servico.criticidade }}">Criticidade {{ servico.criticidade }}/4</span></section>{% if perms.inventario.change_serviconegocio %}<p><a class="button secondary" href="{% url 'servico_negocio_editar' servico.pk %}">Editar serviço</a></p>{% endif %}
 <article class="panel"><h2>Contexto e recuperação</h2><p>Responsável: {{ servico.responsavel }}</p><p>Impacto declarado de interrupção: {{ servico.impacto_interrupcao }}</p><p>Objetivo declarado de recuperação: {% if servico.objetivo_recuperacao_horas != None %}{{ servico.objetivo_recuperacao_horas }} hora(s){% else %}não informado{% endif %}. Não representa um teste de recuperação nem uma garantia.</p><p>Perímetro: {{ servico.perimetro.nome }} · cadastrado em {{ servico.criado_em|date:'d/m/Y H:i' }}.</p></article>

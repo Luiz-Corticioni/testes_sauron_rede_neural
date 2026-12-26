@@ -1,5 +1,5 @@
 {% extends "inventario/base.html" %}
-{% block title %}Qualidade das evidências — Sauron{% endblock %}
+{% block title %}Qualidade das evidências — Alethion{% endblock %}
 {% block content %}
 <section class="page-heading"><div><h1>Qualidade das evidências</h1><p>Cobertura declarada, validade das revisões e lacunas do grafo.</p></div></section>
 <p><a href="{% url 'relacoes' %}">Relações</a>{% if perms.inventario.add_perimetrorelacoes %} · <a href="{% url 'criar_perimetrorelacoes' %}">Declarar perímetro</a>{% endif %}</p>

@@ -1,5 +1,5 @@
 {% extends "inventario/base.html" %}
-{% block title %}{{ ativo.hostname }} — Sauron{% endblock %}
+{% block title %}{{ ativo.hostname }} — Alethion{% endblock %}
 {% block content %}
 <div class="panel actions">{% if perms.inventario.change_ativo %}<a class="button" href="{% url 'editar_ativo' ativo.pk %}">Editar ativo</a>{% endif %} {% if perms.inventario.delete_ativo %}<a class="button secondary" href="{% url 'remover_ativo' ativo.pk %}">Excluir ativo</a>{% endif %} {% if perms.inventario.view_incidencia %}<a href="{% url 'incidencias' %}?q={{ ativo.hostname|urlencode }}">Ver incidências</a>{% endif %} {% if pode_importar_scanner %}<a href="{% url 'scanner_importar' %}?ativo={{ ativo.pk|urlencode }}">Importar relatório para este ativo</a>{% endif %} {% if pode_criar_cenario %}<a href="{% url 'cenario_financeiro_novo' %}?ativo={{ ativo.pk|urlencode }}">Criar cenário financeiro para este ativo</a>{% endif %}</div>
 <section class="page-heading"><div><span class="kicker">{{ ativo.get_tipo_display }}</span><h1>{{ ativo.hostname }}</h1><p>ID #{{ ativo.id_numerico }} · código {{ ativo.id }} · {{ ativo.ip|default:"sem IP" }} · {{ ativo.sala }}</p></div><span class="pill p{{ ativo.criticidade }}">Criticidade {{ ativo.criticidade }}</span></section>

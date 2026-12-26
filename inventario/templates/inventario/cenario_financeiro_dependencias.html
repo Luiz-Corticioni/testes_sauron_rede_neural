@@ -1,5 +1,5 @@
 {% extends "inventario/base.html" %}
-{% block title %}Dependências do cenário — Sauron{% endblock %}
+{% block title %}Dependências do cenário — Alethion{% endblock %}
 {% block content %}
 <section class="page-heading"><div><h1>Dependências de {{ cenario.ativo.nome }}</h1><p>Cenário: {{ cenario.nome }}. Consulte o alcance estrutural das relações de negócio declaradas.</p></div></section>
 <article class="panel"><p>Informe o escopo exato cadastrado nas relações. Na camada de negócio, a relação vai do fornecedor para o consumidor dependente. A análise inclui somente relações elegíveis no escopo selecionado.</p><form method="get" class="form">{{ form.as_p }}<button class="button" type="submit">Analisar relações</button></form><p><a href="{% url 'relacoes' %}">Consultar relações cadastradas</a> · <a href="{% url 'cenario_financeiro_detalhe' cenario.pk %}">Voltar ao cenário</a></p></article>

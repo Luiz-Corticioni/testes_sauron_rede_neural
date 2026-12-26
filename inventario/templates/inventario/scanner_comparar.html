@@ -1,4 +1,4 @@
-{% extends "inventario/base.html" %}{% block title %}Comparar scanners — Sauron{% endblock %}
+{% extends "inventario/base.html" %}{% block title %}Comparar scanners — Alethion{% endblock %}
 {% block content %}<section class="page-heading"><h1>Comparar relatórios Trivy importados</h1></section>
 <article class="panel"><p>Selecione varreduras do mesmo ativo, escopo, origem e conjunto de alvos explícitos. Os alvos são identificados por seus resumos SHA-256. Relatórios antigos sem identificação do alvo e OSV não são comparáveis aqui. A identidade dos alvos não comprova que as configurações, bases de dados ou cobertura da varredura sejam iguais: verifique esses pontos externamente.</p>
 <form method="get">{{ form.as_p }}<button class="button">Comparar</button></form>

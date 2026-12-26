@@ -1,5 +1,5 @@
 {% extends 'inventario/base.html' %}
-{% block title %}Investigação · Sauron{% endblock %}
+{% block title %}Investigação · Alethion{% endblock %}
 {% block content %}
 <section class="page-heading"><div><span class="kicker">INVESTIGAÇÃO HUMANA</span><h1>{{ investigacao.titulo }}</h1><p>Incidência {{ investigacao.incidencia_id }} · {{ investigacao.incidencia.ativo.nome }} · {{ investigacao.incidencia.vulnerabilidade.cve_id|default:investigacao.incidencia.vulnerabilidade_id }}</p></div></section>
 <article class="panel"><p>Aberta por {{ investigacao.autor }} em {{ investigacao.criada_em }}. Os registros são declarações de seus autores e não confirmam comprometimento por si só. Uma referência textual não armazena nem verifica o arquivo de evidência.</p><p><a href="{% url 'investigacoes_lista' investigacao.incidencia_id %}">Voltar às investigações</a></p></article>

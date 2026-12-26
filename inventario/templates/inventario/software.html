@@ -1,5 +1,5 @@
 {% extends "inventario/base.html" %}
-{% block title %}Software por ativo · Sauron{% endblock %}
+{% block title %}Software por ativo · Alethion{% endblock %}
 {% block content %}
 <section class="page-heading"><div><span class="kicker">O QUE FOI REGISTRADO POR ATIVO</span><h1>Software por ativo</h1><p>PURL identifica pacote e versão; CPE atende à consulta NVD. Registros importados são declarações: confira instalação, atualidade e escopo nos documentos de origem.</p></div></section>
 {% if perms.inventario.view_ativo and perms.inventario.view_vulnerabilidade and perms.inventario.view_incidencia %}<p><a href="{% url 'documentos' %}">Importar e consultar SBOM/VEX</a> · <a href="{% url 'avisos_sbom' %}">Consultar avisos por componente</a></p>{% endif %}

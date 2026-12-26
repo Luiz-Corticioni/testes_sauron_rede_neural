@@ -1,5 +1,5 @@
 {% extends 'inventario/base.html' %}
-{% block title %}Comparar SBOMs · Sauron{% endblock %}
+{% block title %}Comparar SBOMs · Alethion{% endblock %}
 {% block content %}
 <section class="page-heading"><div><span class="kicker">CADEIA DE SUPRIMENTOS</span><h1>Comparar SBOMs</h1><p>Compare declarações arquivadas de um mesmo ativo e escopo. Use os números exibidos em <a href="{% url 'documentos' %}">Documentos</a>.</p></div></section>
 <article class="panel"><p>Os documentos devem ser CycloneDX do perfil suportado. As PURLs incluem versões exatas; uma versão diferente aparece como uma identidade ausente e outra nova. Datas, origem e cobertura são declarações que exigem revisão.</p><form method="get">{{ form.as_p }}<button class="button" type="submit">Comparar</button></form></article>

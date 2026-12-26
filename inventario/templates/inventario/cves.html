@@ -1,6 +1,6 @@
 {% extends "inventario/base.html" %}
 {% load static %}
-{% block title %}CVE / KEV — Sauron{% endblock %}
+{% block title %}CVE / KEV — Alethion{% endblock %}
 {% block content %}
 <section class="page-heading"><div><span class="kicker">INTELIGÊNCIA EXTERNA</span><h1>Consultar vulnerabilidades</h1><p>Encontre uma CVE por código ou produto e confira a fonte e o CVSS.</p></div></section>
 {% if ativo_contexto %}<article class="panel"><h2>Pesquisa para {{ ativo_contexto.hostname }}</h2><p>Ativo #{{ ativo_contexto.id_numerico }} · {{ ativo_contexto.id }}. A consulta não confirma que este equipamento é afetado.</p><a href="{% url 'detalhe_ativo' ativo_contexto.pk %}">Voltar à ficha do ativo</a></article>{% endif %}
