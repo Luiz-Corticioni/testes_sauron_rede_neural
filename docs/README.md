@@ -33,6 +33,7 @@ etapas, seus critérios de aceite e as validações adiadas.
 | Escolher o banco e planejar backup ou recuperação | [Banco, backup e recuperação](BANCO_BACKUP_RECUPERACAO.md) |
 | Planejar a troca de SQLite para PostgreSQL com retorno | [Plano de troca e retorno](PLANO_TROCA_ROLLBACK_POSTGRESQL.md) |
 | Conferir o ensaio Compose mais recente e seus limites | [Aliases e PostgreSQL em 26/12/2026](ENSAIO_COMPOSE_ALIASES_2026-12-26.md) |
+| Examinar a carga sintética e os tempos observados | [Ensaio de carga de 26/12/2026](ENSAIO_CARGA_ALETHION_2026-12-26.md) |
 | Consultar a validação histórica de 08/12 | [Validação Alethion de 08/12/2026](VALIDACAO_ALETHION_2026-12-08.md) |
 | Consultar os testes locais da revisão anterior | [Validação local de 07/12/2026](VALIDACAO_LOCAL_2026-12-07.md) |
 | Preparar apresentação de 30 minutos e responder perguntas técnicas | [Roteiro de apresentação](ROTEIRO_APRESENTACAO.md) |

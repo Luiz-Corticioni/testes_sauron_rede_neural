@@ -1,0 +1,187 @@
+{
+  "commit_aplicacao": "1ba7b3f",
+  "data": "2026-12-26",
+  "escopo": "Sintético local; não é capacidade de produção",
+  "docker_cpus_disponiveis": 20,
+  "docker_memoria_bytes": 8191332352,
+  "web_cpus": 1,
+  "web_memoria_bytes": 536870912,
+  "repeticao_2": [
+    {
+      "fluxos": 20,
+      "concorrencia_cliente": 10,
+      "status": {
+        "sucesso_admin": 4,
+        "sucesso_comum": 16
+      },
+      "duracao_segundos": 15.95,
+      "p50_todos_s": 7.961,
+      "p95_todos_s": 8.469,
+      "max_s": 8.485,
+      "etapas_s": {
+        "csrf_login": {
+          "amostras": 20,
+          "p50_s": 0.172,
+          "p95_s": 0.203,
+          "max_s": 0.234
+        },
+        "barreira": {
+          "amostras": 20,
+          "p50_s": 0.0,
+          "p95_s": 0.016,
+          "max_s": 0.016
+        },
+        "senha": {
+          "amostras": 20,
+          "p50_s": 2.289,
+          "p95_s": 4.062,
+          "max_s": 4.281
+        },
+        "csrf_mfa": {
+          "amostras": 20,
+          "p50_s": 1.547,
+          "p95_s": 3.516,
+          "max_s": 3.594
+        },
+        "mfa": {
+          "amostras": 20,
+          "p50_s": 2.227,
+          "p95_s": 3.547,
+          "max_s": 3.797
+        },
+        "guia": {
+          "amostras": 20,
+          "p50_s": 1.547,
+          "p95_s": 2.922,
+          "max_s": 3.094
+        },
+        "api_ativos": {
+          "amostras": 20,
+          "p50_s": 0.07,
+          "p95_s": 0.125,
+          "max_s": 0.609
+        },
+        "admin": {
+          "amostras": 20,
+          "p50_s": 0.071,
+          "p95_s": 0.203,
+          "max_s": 0.219
+        }
+      },
+      "janelas_mfa": {
+        "resposta_302": {
+          "0": 20,
+          "1": 0,
+          "2_ou_mais": 0,
+          "indefinido": 0
+        },
+        "outra_resposta": {
+          "0": 0,
+          "1": 0,
+          "2_ou_mais": 0,
+          "indefinido": 0
+        }
+      }
+    },
+    {
+      "fluxos": 100,
+      "concorrencia_cliente": 100,
+      "status": {
+        "sucesso_admin": 4,
+        "sucesso_comum": 96
+      },
+      "duracao_segundos": 78.06,
+      "p50_todos_s": 77.344,
+      "p95_todos_s": 77.859,
+      "max_s": 78.015,
+      "etapas_s": {
+        "csrf_login": {
+          "amostras": 100,
+          "p50_s": 0.047,
+          "p95_s": 0.156,
+          "max_s": 0.172
+        },
+        "barreira": {
+          "amostras": 100,
+          "p50_s": 0.429,
+          "p95_s": 0.703,
+          "max_s": 0.719
+        },
+        "senha": {
+          "amostras": 100,
+          "p50_s": 20.094,
+          "p95_s": 36.172,
+          "max_s": 37.719
+        },
+        "csrf_mfa": {
+          "amostras": 100,
+          "p50_s": 17.953,
+          "p95_s": 35.328,
+          "max_s": 36.781
+        },
+        "mfa": {
+          "amostras": 100,
+          "p50_s": 19.445,
+          "p95_s": 35.016,
+          "max_s": 36.578
+        },
+        "guia": {
+          "amostras": 100,
+          "p50_s": 18.211,
+          "p95_s": 34.407,
+          "max_s": 35.703
+        },
+        "api_ativos": {
+          "amostras": 100,
+          "p50_s": 0.578,
+          "p95_s": 0.765,
+          "max_s": 1.032
+        },
+        "admin": {
+          "amostras": 100,
+          "p50_s": 0.586,
+          "p95_s": 0.625,
+          "max_s": 0.625
+        }
+      },
+      "janelas_mfa": {
+        "resposta_302": {
+          "0": 44,
+          "1": 56,
+          "2_ou_mais": 0,
+          "indefinido": 0
+        },
+        "outra_resposta": {
+          "0": 0,
+          "1": 0,
+          "2_ou_mais": 0,
+          "indefinido": 0
+        }
+      }
+    }
+  ],
+  "memoria_web_pico_acumulado_bytes": 324886528,
+  "eventos_memoria": {
+    "low": 0,
+    "high": 0,
+    "max": 0,
+    "oom": 0,
+    "oom_kill": 0,
+    "oom_group_kill": 0
+  },
+  "repeticao_1_resumo_parcial": [
+    {
+      "fluxos": 20,
+      "concorrencia_cliente": 10,
+      "sucessos": 20,
+      "p95_todos_s": 8.329
+    },
+    {
+      "fluxos": 100,
+      "concorrencia_cliente": 100,
+      "sucessos": 100,
+      "duracao_segundos": 76.0,
+      "p95_todos_s": 75.766
+    }
+  ]
+}
