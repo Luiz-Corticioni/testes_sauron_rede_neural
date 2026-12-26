@@ -131,6 +131,16 @@ class VisaoExecutiva(BancoTeste):
         evento = RegistroAuditoria.objects.filter(acao='EXPORTAR_EXECUTIVO').latest('id')
         self.assertEqual(evento.detalhes['execucao'], execucao.pk)
 
+    def test_inteiro_grande_em_resultado_historico_nao_interrompe_relatorio(self):
+        execucao = self.criar_cenario()
+        execucao.resultado['perda']['P95'] = 10**400
+        execucao.save(update_fields=['resultado'])
+        aviso = f'execução #{execucao.pk} não contém resultado financeiro válido'
+        self.assertContains(self.client.get('/executivo/', {'execucao': execucao.pk}), aviso)
+        resposta = self.client.post('/executivo/exportar/', {'destino': 'arquivo_local', 'execucao': execucao.pk})
+        self.assertContains(resposta, aviso)
+        self.assertNotContains(resposta, 'Perda média:')
+
     def test_invalidacao_de_permissao_na_trava(self):
         leitor = get_user_model().objects.create_user("revogado")
         permissoes = [p.split(".")[1] for p in LEITURA] + ["change_incidencia"]

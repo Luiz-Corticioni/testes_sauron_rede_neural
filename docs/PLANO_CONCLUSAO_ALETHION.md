@@ -241,6 +241,11 @@ do limite e do total auditado no relatório técnico. Permanecem a revisão de
 acessibilidade, a reabertura e comparação de outros registros e a avaliação com
 pessoas; um teste automatizado não valida a interpretação do relatório.
 
+Resultados históricos com inteiros grandes demais para conversão numérica são
+marcados como inválidos na visão e na exportação, em vez de interromper a página.
+O caso de regressão e os relatórios técnico e executivo passaram em 13 testes em
+cada banco descartável.
+
 O seletor da visão executiva mantém uma execução antiga selecionada mesmo fora
 das 30 mais recentes, para que a atualização e a exportação não mudem o recorte
 silenciosamente. Um teste abre e exporta uma execução após a criação de 30

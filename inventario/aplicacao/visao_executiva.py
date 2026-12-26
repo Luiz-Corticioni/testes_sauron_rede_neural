@@ -20,12 +20,21 @@ EXPORTACAO = (*LEITURA, "inventario.change_incidencia")
 DESTINOS = {"diretoria": "Diretoria", "revisao_interna": "Revisão interna", "arquivo_local": "Arquivo local"}
 
 
+def _perda_valida(valor):
+    if type(valor) not in (int, float) or valor < 0:
+        return False
+    try:
+        return isfinite(valor)
+    except OverflowError:
+        return False
+
+
 def financeiro(execucao):
     if not execucao:
         return None
     resultado = execucao.resultado if isinstance(execucao.resultado, dict) else {}
     perda = resultado.get("perda")
-    if not isinstance(perda, dict) or any(type(perda.get(k)) not in (int, float) or not isfinite(perda[k]) or perda[k] < 0 for k in ("media", "P5", "P95")):
+    if not isinstance(perda, dict) or any(not _perda_valida(perda.get(k)) for k in ("media", "P5", "P95")):
         return None
     if perda["P5"] > perda["P95"] or resultado.get("horizonte_dias") != 30:
         return None
