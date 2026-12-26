@@ -23,6 +23,12 @@ class SemRedirect(HTTPRedirectHandler):
         return None
 
 
+def endereco_local(porta):
+    if type(porta) is not int or not 1 <= porta <= 65535:
+        raise ValueError('Informe uma porta local entre 1 e 65535.')
+    return f'http://127.0.0.1:{porta}'
+
+
 def percentil95(valores):
     if not valores:
         raise ValueError('Não há amostras para calcular o percentil.')
@@ -134,8 +140,13 @@ def main():
                         help='Quantidade de contas sintéticas a exercitar.')
     parser.add_argument('--concorrencia', type=int, choices=(1, 5, 10, 20, 100), default=100,
                         help='Clientes simultâneos; deve dividir a quantidade de usuários.')
+    parser.add_argument('--porta', type=int, default=2230, help='Porta HTTP local do Compose descartável.')
     parser.add_argument('--log-gunicorn', type=Path, help='Log sintético com método, rota, status, microssegundos e X-Request-ID.')
     args = parser.parse_args()
+    try:
+        base = endereco_local(args.porta)
+    except ValueError as erro:
+        parser.error(str(erro))
     concorrencia = args.concorrencia
     dados = json.loads(Path("credentials.json").read_text(encoding="utf-8"))
     try:
@@ -160,7 +171,7 @@ def main():
 
         def pedir(caminho, dados_post=None):
             inicio = time.monotonic()
-            requisicao = Request("http://127.0.0.1:2230" + caminho,
+            requisicao = Request(base + caminho,
                 data=urlencode(dados_post).encode() if dados_post is not None else None)
             try:
                 resposta = cliente.open(requisicao, timeout=150)

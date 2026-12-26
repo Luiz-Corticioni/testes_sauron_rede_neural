@@ -8,6 +8,15 @@ from .base import BancoTeste
 
 
 class SegurancaCargaCompose(BancoTeste):
+    def test_porta_de_carga_e_validada_e_restrita_ao_loopback(self):
+        caminho = Path(__file__).resolve().parents[1] / 'scripts' / 'carga_compose' / 'cliente_100.py'
+        endereco = runpy.run_path(str(caminho))['endereco_local']
+        self.assertEqual(endereco(2230), 'http://127.0.0.1:2230')
+        self.assertEqual(endereco(65535), 'http://127.0.0.1:65535')
+        for invalida in (0, -1, 65536, True, '2230', None):
+            with self.subTest(porta=invalida), self.assertRaises(ValueError):
+                endereco(invalida)
+
     def test_verificacao_de_sessao_exige_api_autorizada_e_json_de_inventario(self):
         caminho = Path(__file__).resolve().parents[1] / 'scripts' / 'carga_compose' / 'cliente_100.py'
         validar = runpy.run_path(str(caminho))['resposta_inventario_valida']

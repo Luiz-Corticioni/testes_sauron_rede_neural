@@ -57,3 +57,15 @@ A auditoria foi verificada como íntegra sem âncora externa. Não foram testado
 TLS, SMTP, proxy, carga de negócio, múltiplos IPs ou o servidor universitário.
 Os dados e a variabilidade observada não justificam reduzir a segurança do MFA
 ou alterar os limites de produção sem novos ensaios.
+
+## Ajuste posterior do ensaio local — 26/12/2026
+
+A porta fixa `2230` estava ocupada em uma tentativa posterior; o Compose de
+ensaio não iniciou e seus recursos descartáveis foram removidos. O override
+agora aceita `SAURON_CARGA_PORT`; `0` solicita uma porta dinâmica ao Docker.
+Consulte a porta publicada com `docker compose port sauron 8000` usando os
+mesmos arquivos e projeto de ensaio, confira que o endereço é `127.0.0.1` e
+informe o número ao cliente com `--porta`. O padrão permanece `2230`, e o
+cliente aceita apenas portas válidas em loopback. Não aponte o cliente para uma
+instalação existente; a preparação continua exigindo banco vazio e contas
+fictícias. Nove testes dirigidos passaram em Windows e Linux com SQLite.
