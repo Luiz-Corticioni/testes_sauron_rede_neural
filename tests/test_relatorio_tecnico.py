@@ -1,4 +1,6 @@
 import hashlib
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
@@ -9,6 +11,28 @@ from .base import BancoTeste
 
 
 class RelatorioTecnicoTeste(BancoTeste):
+    def test_copia_reaberta_conserva_recorte_apos_alteracao_do_inventario(self):
+        pagina = self.client.get(reverse('fila_decisoes'))
+        self.assertContains(pagina, 'dados são consultados novamente no download')
+        self.assertContains(pagina, 'conteúdo exportado não é guardado')
+        anterior = self.client.post(reverse('exportar_tecnico'))
+        self.assertContains(anterior, 'Servidor')
+        self.assertContains(anterior, 'alterações simultâneas podem afetar as consultas')
+        hash_anterior = RegistroAuditoria.objects.filter(acao='EXPORTAR_TECNICO').latest('id').detalhes['sha256']
+        with TemporaryDirectory() as pasta:
+            caminho = Path(pasta) / 'relatorio.html'
+            caminho.write_bytes(anterior.content)
+            self.a.nome = 'Servidor atualizado'
+            self.a.save()
+            atual = self.client.post(reverse('exportar_tecnico'))
+            copia = caminho.read_bytes()
+        self.assertIn(b'Servidor atualizado', atual.content)
+        self.assertNotIn(b'Servidor atualizado', copia)
+        self.assertEqual(hashlib.sha256(copia).hexdigest(), hash_anterior)
+        hash_atual = RegistroAuditoria.objects.filter(acao='EXPORTAR_TECNICO').latest('id').detalhes['sha256']
+        self.assertEqual(hashlib.sha256(atual.content).hexdigest(), hash_atual)
+        self.assertNotEqual(hash_anterior, hash_atual)
+
     def test_exportacao_explica_limite_e_quantidade_nao_exibida(self):
         with patch('inventario.aplicacao.relatorio_tecnico.LIMITE', 1):
             resposta = self.client.post(reverse('exportar_tecnico'))

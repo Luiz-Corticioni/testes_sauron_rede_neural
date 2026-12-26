@@ -250,6 +250,11 @@ SQLite e PostgreSQL 16 descartável. A primeira tentativa PostgreSQL não inicio
 os testes porque o servidor local não oferecia o TLS exigido por padrão; a
 repetição usou `sslmode=disable` somente na conexão local descartável. Isso não
 valida configuração TLS nem consistência de consultas concorrentes em produção.
+O relatório técnico e sua tela também explicam essas limitações. Em teste, uma
+cópia HTML é gravada e reaberta após alterar o nome de um ativo: o conteúdo
+anterior e seu hash auditado permanecem iguais, e uma nova exportação reflete a
+alteração com outro hash. Os 15 testes dirigidos passaram nos dois bancos
+descartáveis; isso não garante armazenamento nem autentica a cópia por si só.
 
 Resultados históricos com inteiros grandes demais para conversão numérica são
 marcados como inválidos na visão e na exportação, em vez de interromper a página.
