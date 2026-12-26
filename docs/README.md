@@ -32,11 +32,12 @@ etapas, seus critérios de aceite e as validações adiadas.
 | Entender a proteção de redirecionamentos das fontes | [Segurança das consultas externas](SEGURANCA_REDIRECIONAMENTO_FONTES.md) |
 | Escolher o banco e planejar backup ou recuperação | [Banco, backup e recuperação](BANCO_BACKUP_RECUPERACAO.md) |
 | Planejar a troca de SQLite para PostgreSQL com retorno | [Plano de troca e retorno](PLANO_TROCA_ROLLBACK_POSTGRESQL.md) |
-| Conferir o último ensaio local registrado | [Validação Alethion de 08/12/2026](VALIDACAO_ALETHION_2026-12-08.md) |
+| Conferir o ensaio Compose mais recente e seus limites | [Aliases e PostgreSQL em 26/12/2026](ENSAIO_COMPOSE_ALIASES_2026-12-26.md) |
+| Consultar a validação histórica de 08/12 | [Validação Alethion de 08/12/2026](VALIDACAO_ALETHION_2026-12-08.md) |
 | Consultar os testes locais da revisão anterior | [Validação local de 07/12/2026](VALIDACAO_LOCAL_2026-12-07.md) |
 | Preparar apresentação de 30 minutos e responder perguntas técnicas | [Roteiro de apresentação](ROTEIRO_APRESENTACAO.md) |
 | Repetir o ensaio de backup em PostgreSQL descartável | [Restauração PostgreSQL](ENSAIO_RESTAURACAO_POSTGRESQL.md) |
-| Conferir o ensaio local recente do Compose PostgreSQL | [Ensaio de 24/12/2026](ENSAIO_COMPOSE_POSTGRES_2026-12-24.md) |
+| Consultar o ensaio Compose PostgreSQL anterior | [Ensaio de 24/12/2026](ENSAIO_COMPOSE_POSTGRES_2026-12-24.md) |
 | Consultar evidências históricas da entrega de 01/12 | [Validação da entrega](VALIDACAO_ENTREGA_2026-12-01.md) |
 | Comparar testes e migração em SQLite e PostgreSQL | [Paridade PostgreSQL](PARIDADE_POSTGRESQL_2026-12-02.md) |
 | Triar incidências e comparar dois relatórios Trivy | [Fila e comparação Trivy](EVOLUCAO_FILA_TRIVY.md) |
