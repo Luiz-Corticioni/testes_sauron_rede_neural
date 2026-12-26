@@ -16,6 +16,9 @@ até haver acesso à universidade e participantes. Multiempresa exige implementa
 e validação próprias; sua definição arquitetural não é funcionalidade pronta.
 O plano reúne as pendências identificadas, mas novos problemas podem surgir.
 
+Para continuidade após interrupção, consulte a [retomada priorizada](RETOMADA_PRIORIZADA_ALETHION.md),
+que destaca recuperação, capacidade, modelos e critérios de fechamento.
+
 ## Base já existente
 
 - Há áreas nomeadas, percursos e transferências pontuais de contexto entre ativo,
@@ -206,6 +209,12 @@ exercitou Aurora conturbada e MGM, redução, câmera e restauração; corrigiu-
 eixo zero da distribuição para respeitar a moeda do cenário. Faltam a revisão
 completa das premissas e fontes, inspeção visual dos demais cenários e backtest
 com histórico adequado; esses testes não demonstram calibração.
+
+Na base `5aa2ae0`, os módulos de Monte Carlo, integração, cenários Aurora e
+MGM executaram 38 testes em Windows/SQLite e 38 em PostgreSQL 16 descartável;
+seis scripts JavaScript para busca, dashboard, controles 3D, interação e WebGL
+também passaram. O PostgreSQL de teste usou conexão local sem TLS. São testes
+automatizados e não substituem inspeção visual, calibração ou dados autorizados.
 
 O núcleo agora recusa explicitamente mapas de probabilidades ou sorteios com
 tipo ou chave inválidos e IDs de incidência vazios, em vez de propagar exceções
