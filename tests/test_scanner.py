@@ -87,6 +87,7 @@ class ScannerTeste(BancoTeste):
         url = reverse('revisao_alias_scanner', args=[alias.pk])
         pagina = self.client.get(url)
         self.assertContains(pagina, alias.alvo_sha256)
+        self.assertContains(pagina, 'VendorIDs do mesmo achado')
         form = {'classificacao': 'INCONCLUSIVO', 'justificativa': 'Conferir a fonte',
                 'confirmacao': pagina.context['form'].initial['confirmacao']}
         self.assertEqual(self.client.post(url, form).status_code, 302)

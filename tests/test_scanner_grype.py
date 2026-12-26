@@ -110,6 +110,7 @@ class GrypeScannerTeste(BancoTeste):
         url = reverse('revisao_alias_scanner', args=[alias.pk])
         pagina = self.client.get(url)
         self.assertContains(pagina, arquivo.sha256_arquivo)
+        self.assertContains(pagina, 'vulnerabilidades relacionadas')
         form = {'classificacao': 'INCONCLUSIVO', 'justificativa': 'Fonte a conferir',
                 'confirmacao': pagina.context['form'].initial['confirmacao']}
         self.assertEqual(self.client.post(url, form).status_code, 302)

@@ -128,6 +128,8 @@ ativo e pacote declarados. Confirmações expiram em dez minutos e reenvios
 idênticos são idempotentes. Metadados ausentes ou divergentes bloqueiam novas
 revisões; mudanças são sinalizadas no histórico. O índice não associa o pacote a
 um software cadastrado nem cria equivalência global, incidência, EPSS ou KEV.
+A tela exibe scanner, origem, escopo, data observada e o tipo de relação
+extraída, para que a pessoa possa avaliar a procedência antes de decidir.
 
 O hash do arquivo não autentica a origem, e os bytes originais do scanner não são
 armazenados: a aplicação verifica a consistência com os metadados preservados,

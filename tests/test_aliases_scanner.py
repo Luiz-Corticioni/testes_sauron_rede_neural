@@ -33,6 +33,8 @@ class AliasScannerTeste(BancoTesteComBackup):
     def formulario(self):
         resposta = self.client.get(self.url)
         self.assertContains(resposta, 'CVE-2024-12345')
+        self.assertContains(resposta, 'origem declarada: OSV-Scanner: origem')
+        self.assertContains(resposta, 'mesmo registro de vulnerabilidade OSV')
         return {'classificacao': 'INCONCLUSIVO', 'justificativa': 'Examinar a fonte original',
                 'confirmacao': resposta.context['form'].initial['confirmacao']}
 

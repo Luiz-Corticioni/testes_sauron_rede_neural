@@ -1,6 +1,8 @@
 {% extends "inventario/base.html" %}{% block title %}Revisão de alias de scanner — Alethion{% endblock %}
 {% block content %}<section class="page-heading"><h1>Revisão de declaração GHSA–CVE</h1></section>
 <article class="panel"><p><strong>{{ alias.ghsa }} · {{ alias.cve }}</strong> · pacote declarado {{ alias.pacote }} {{ alias.versao }} · ativo {{ alias.arquivo.relatorio.ativo }}.</p>
+<p>Scanner: {{ alias.arquivo.relatorio.formato|upper }} · origem declarada: {{ alias.arquivo.relatorio.origem }} · escopo: {{ alias.arquivo.relatorio.escopo }} · data observada: {{ alias.arquivo.relatorio.observado_em }}.</p>
+<p>{% if alias.arquivo.relatorio.formato == 'osv' %}Os IDs foram declarados no mesmo registro de vulnerabilidade OSV.{% elif alias.arquivo.relatorio.formato == 'grype' %}Um ID é o principal do match Grype e o outro consta em suas vulnerabilidades relacionadas.{% elif alias.arquivo.relatorio.formato == 'trivy' %}Um ID é o principal do achado Trivy e o outro consta em VendorIDs do mesmo achado.{% endif %}</p>
 {% if alias.arquivo.relatorio.formato == 'trivy' %}<p>Alvo declarado (SHA-256): <code>{{ alias.alvo_sha256|default:'não informado' }}</code>. Um alvo não informado não distingue ocorrências com o mesmo pacote e par.</p>{% endif %}
 <p><a href="{% url 'scanner_avisos_arquivo' alias.arquivo.relatorio_id alias.arquivo_id %}">Arquivo de origem</a>: <code>{{ alias.arquivo.sha256_arquivo }}</code>. O arquivo original não está armazenado e seu hash não autentica o fornecedor.</p>
 <p>A associação é declarada pela fonte. Examine evidências independentes: esta revisão pertence ao arquivo e pacote, não cria equivalência global, associação ao software cadastrado ou alteração em incidências, EPSS e KEV.</p>
